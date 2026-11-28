@@ -67,9 +67,9 @@ SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 3
 
 Import the DOCX adapter with `from veilkit import docx` and call `docx.pseudonymize(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.restore(result.data, result.keyset_id, store)` with the same store.
 
-### DOCX performance
+## Performance
 
-In a synthetic 200-paragraph round trip on macOS ARM64 (Apple M2 Pro), P95 was **31.81 ms** with python-docx, with 20/20 output checks passing. The timed path includes encrypted SQLite keyset storage and restoration.
+See the [performance report](PERFORMANCE.md) for macOS P95 latency, CPU-only memory measurements, and the workloads behind them.
 
 ## Develop
 

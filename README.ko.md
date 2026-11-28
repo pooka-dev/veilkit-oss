@@ -67,9 +67,9 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 `from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.pseudonymize(path.read_bytes(), store)`로 가명처리합니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.restore(result.data, result.keyset_id, store)`를 호출합니다.
 
-### DOCX 성능
+## 성능
 
-macOS ARM64(Apple M2 Pro)에서 200문단 합성 문서를 왕복 처리한 P95는 python-docx에서 **31.81ms**였으며 출력 검증 20회를 통과했습니다. 측정에는 암호화 SQLite 키셋 저장과 복원이 포함됩니다.
+합성 워크로드별 macOS P95 지연시간과 macOS 호스트의 Linux 컨테이너에서 측정한 CPU 전용 메모리 사용량은 [성능 보고서](PERFORMANCE.md)에서 확인할 수 있습니다.
 
 ## 개발
 
