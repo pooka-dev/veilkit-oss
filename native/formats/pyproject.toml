@@ -6,6 +6,7 @@ build-backend = "maturin"
 name = "veilkit-native-formats"
 version = "0.1.0"
 description = "Optional Rust CSV, Markdown and PNG engines for Veilkit"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND Unicode-3.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]

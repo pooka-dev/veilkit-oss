@@ -78,6 +78,10 @@ uv run --locked --package veilkit --all-extras python -m unittest discover -s pa
 uv build --package veilkit
 ```
 
+## Releases
+
+Build and release instructions for GitHub, TestPyPI and PyPI are in the [release guide](RELEASING.md).
+
 ## License
 
 Veilkit is [MIT licensed](LICENSE). Optional Python dependencies are installed separately under their own terms. The native wheels include notices for their Rust dependencies. [Third-party licenses](THIRD_PARTY_NOTICES.md)

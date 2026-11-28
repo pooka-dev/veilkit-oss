@@ -78,6 +78,10 @@ uv run --locked --package veilkit --all-extras python -m unittest discover -s pa
 uv build --package veilkit
 ```
 
+## 릴리즈
+
+GitHub 릴리즈와 TestPyPI·PyPI의 버전별 배포 방법은 [릴리즈 안내](RELEASING.md)에 정리되어 있습니다.
+
 ## 라이선스
 
 Veilkit은 [MIT 라이선스](LICENSE)를 따릅니다. 선택형 Python 의존성은 각 라이선스에 따라 별도 설치됩니다. 네이티브 휠에는 Rust 의존성 고지가 포함됩니다. [제3자 라이선스](THIRD_PARTY_NOTICES.md)

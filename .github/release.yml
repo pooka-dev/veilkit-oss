@@ -1,14 +1,14 @@
 changelog:
   categories:
-    - title: 호환성이 깨지는 변경
+    - title: Breaking changes
       labels: [breaking-change]
-    - title: 기능 추가
+    - title: Features
       labels: ['type: feat']
-    - title: 버그 수정과 되돌리기
+    - title: Fixes and reverts
       labels: ['type: fix', 'type: revert']
-    - title: 성능 개선
+    - title: Performance
       labels: ['type: perf']
-    - title: 문서
+    - title: Documentation
       labels: ['type: docs']
-    - title: 기타 변경
+    - title: Other changes
       labels: ['*']

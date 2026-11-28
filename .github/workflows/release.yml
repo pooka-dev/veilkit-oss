@@ -1,0 +1,199 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core:
+    name: Build Python distribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Check the version and tag
+        id: version
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"
+            version=$(python .github/scripts/release_version.py --tag "$GITHUB_REF_NAME")
+          else
+            version=$(python .github/scripts/release_version.py)
+          fi
+          printf 'version=%s\ncommit=%s\n' "$version" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build and check the wheel and sdist
+        run: |
+          python -m pip install uv==0.9.26 twine==6.2.0
+          uv lock --check
+          uv build --package veilkit --out-dir dist
+          python -m twine check --strict dist/*
+          python -m pip install --no-deps dist/*.whl
+          python -m unittest discover -s packages/veilkit/tests -p test_text_core.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-core
+          path: dist/*
+          if-no-files-found: error
+
+  native:
+    name: Build and test ${{ matrix.platform.name }} wheels
+    needs: core
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: linux-x64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            manylinux: '2_28'
+            interpreter: python3.12
+          - name: macos-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            manylinux: ''
+            interpreter: python
+          - name: windows-x64
+            runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            manylinux: ''
+            interpreter: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Build the native formats wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b
+        with:
+          maturin-version: v1.13.3
+          rust-toolchain: '1.94.1'
+          target: ${{ matrix.platform.target }}
+          manylinux: ${{ matrix.platform.manylinux }}
+          args: --release --locked --manifest-path native/formats/Cargo.toml -i ${{ matrix.platform.interpreter }} --out native-dist
+      - name: Build the native XLSX wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b
+        with:
+          maturin-version: v1.13.3
+          rust-toolchain: '1.94.1'
+          target: ${{ matrix.platform.target }}
+          manylinux: ${{ matrix.platform.manylinux }}
+          args: --release --locked --manifest-path native/xlsx/Cargo.toml -i ${{ matrix.platform.interpreter }} --out native-dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-core
+          path: core-dist
+      - name: Test the built distributions
+        run: |
+          python -m pip install uv==0.9.26 twine==6.2.0
+          uv export --locked --all-extras --no-dev --no-emit-workspace --output-file release-requirements.txt
+          python -m pip install --only-binary=:all: --require-hashes -r release-requirements.txt
+          python -m pip install --no-deps core-dist/*.whl native-dist/*.whl
+          python -m pip check
+          python -c "import rocksdict, veilkit_native_formats, veilkit_native_xlsx"
+          python -m twine check --strict native-dist/*.whl
+          python -m unittest discover -s packages/veilkit/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-native-${{ matrix.platform.name }}
+          path: native-dist/*.whl
+          if-no-files-found: error
+
+  bundle:
+    name: Assemble verified release assets
+    needs: [core, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - name: Check asset names and write SHA-256 checksums
+        working-directory: dist
+        env:
+          VERSION: ${{ needs.core.outputs.version }}
+        run: |
+          shopt -s nullglob
+          files=(*.whl *.tar.gz)
+          [[ ${#files[@]} == 8 ]]
+          [[ -f "veilkit-$VERSION-py3-none-any.whl" && -f "veilkit-$VERSION.tar.gz" ]]
+          for distribution in veilkit_native_formats veilkit_native_xlsx; do
+            for platform in 'manylinux*x86_64' 'macosx*arm64' 'win_amd64'; do
+              wheels=("${distribution}-$VERSION-cp311-abi3-"$platform.whl)
+              [[ ${#wheels[@]} == 1 ]]
+            done
+          done
+          sha256sum "${files[@]}" > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: veilkit-release-bundle
+          path: dist/*
+          if-no-files-found: error
+
+  github-release:
+    name: Publish the GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [core, bundle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: veilkit-release-bundle
+          path: dist
+      - name: Attach verified assets and publish
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.core.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.core.outputs.commit }}
+        run: |
+          sha256sum --strict -c SHA256SUMS
+          current_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          [[ "$current_commit" == "$SOURCE_COMMIT" ]]
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output "$RUNNER_TEMP/published-checksums"
+              cmp SHA256SUMS "$RUNNER_TEMP/published-checksums"
+              exit 0
+            fi
+            gh release upload "$TAG" ./*.whl ./*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            flags=()
+            if [[ "$VERSION" == *rc* ]]; then flags+=(--prerelease); fi
+            gh release create "$TAG" ./*.whl ./*.tar.gz SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes \
+              --title "Veilkit $VERSION" "${flags[@]}"
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
