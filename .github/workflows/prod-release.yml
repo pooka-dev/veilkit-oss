@@ -1,7 +1,7 @@
 name: Production Release
 
 # Runs only when vars.RELEASE_ENABLED == 'true'.
-# Manual run (Actions UI "Run workflow" or `gh workflow run prod-release.yml -f bump=minor`).
+# Manual run on develop (Actions UI or `gh workflow run prod-release.yml --ref develop -f bump=minor`).
 #   1. Create a release commit (core + native pyproject.toml, native Cargo.toml / Cargo.lock, uv.lock) on top of the latest canary (= the build verified on sandbox)
 #   2. vX.Y.Z tag + draft GitHub Release — notes = every change since the previous stable
 #   3. Force-with-lease push main to the release commit
@@ -39,11 +39,11 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
-    if: vars.RELEASE_ENABLED == 'true'
+    if: vars.RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -61,7 +61,9 @@ jobs:
           repositories: ${{ github.event.repository.name }}
 
       - name: Export GH_TOKEN
-        run: echo "GH_TOKEN=${{ steps.app-token.outputs.token }}" >> "$GITHUB_ENV"
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token }}
+        run: printf 'GH_TOKEN=%s\n' "$TOKEN" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         with:
@@ -84,6 +86,16 @@ jobs:
           node .github/scripts/release.mjs stable --bump "$BUMP" --main origin/main ${BASE:+--base "$BASE"} \
             $([ "$SKIP_MAIN_CHECK" = "true" ] && echo --skip-main-check)
 
+      - name: Check the verified canary source
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          CANARY: ${{ steps.plan.outputs.base }}
+          SOURCE: ${{ steps.plan.outputs.base_sha }}
+        run: |
+          [[ "$(gh release view "$CANARY" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" == true ]]
+          verified=$(gh release download "$CANARY" --pattern verified-source.txt --output -)
+          [[ "$verified" == "$SOURCE" ]]
+
       - name: Release commit + tag + main push
         if: steps.plan.outputs.skip != 'true'
         env:
@@ -101,10 +113,9 @@ jobs:
           # shellcheck disable=SC2086
           node .github/scripts/release.mjs set-version "$VERSION" $VERSION_FILES
           python3 .github/scripts/release_version.py --tag "$TAG"
-          git commit -am "chore(release): $TAG [skip ci]"
+          git commit -am "chore(release): $TAG"
           git tag -a "$TAG" -m "$TAG"
-          git push --force-with-lease="main:$(git rev-parse origin/main)" origin HEAD:refs/heads/main
-          git push origin "refs/tags/$TAG"
+          git push --atomic --force-with-lease="main:$(git rev-parse origin/main)" origin HEAD:refs/heads/main "refs/tags/$TAG"
 
       - name: GitHub Release
         if: steps.plan.outputs.skip != 'true'

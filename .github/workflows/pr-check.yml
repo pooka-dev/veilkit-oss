@@ -62,7 +62,7 @@ jobs:
       - name: Run adapter tests against the installed wheel
         run: |
           wheels=("$RUNNER_TEMP/veilkit-dist"/veilkit-*.whl)
-          python -m pip install "${wheels[0]}[all,rocksdb]"
+          python -m pip install "${wheels[0]}[all,phone,rocksdb]" python-pptx==1.0.2
           python -m unittest discover -s packages/veilkit/tests
 
   native-xlsx:

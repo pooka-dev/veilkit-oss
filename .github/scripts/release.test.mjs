@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   bump,
@@ -251,6 +252,21 @@ describe('mainOnlyCommits', () => {
 
   it('ignores main commits already cherry-picked into base and release commits', () => {
     assert.deepEqual(mainOnlyCommits('main', 'develop', run), []);
+  });
+
+  it('selects a tagged canary for production and rejects a branch', () => {
+    const script = fileURLToPath(new URL('./release.mjs', import.meta.url));
+    const stable = (base) => execFileSync(process.execPath, [
+      script, 'stable', '--main', 'main', '--base', base,
+    ], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, RUNNER_TEMP: dir },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    run('tag', 'v0.1.1-canary.1');
+    assert.match(stable('v0.1.1-canary.1'), /base=v0\.1\.1-canary\.1/);
+    assert.throws(() => stable('develop'), /Choose an existing canary tag/);
   });
 
   it('reports hotfix commits whose patch is missing from base', () => {

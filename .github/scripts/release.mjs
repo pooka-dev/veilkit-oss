@@ -386,9 +386,9 @@ function cmdStable(args) {
   const { stables, canaries } = classifyTags(listTags());
 
   const base = argValue(args, '--base', canaries.at(-1)?.tag);
-  if (!base)
+  if (!canaries.some((entry) => entry.tag === base))
     throw new Error(
-      'No canary to release — develop needs a sandbox pre-release first',
+      'Choose an existing canary tag from a successful Sandbox Release.',
     );
 
   // Re-run idempotency: base already in the latest stable = an earlier run finished the tag / main push.

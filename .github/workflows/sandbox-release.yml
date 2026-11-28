@@ -2,10 +2,10 @@ name: Sandbox Release
 
 # Runs only when vars.RELEASE_ENABLED == 'true' (assumes the develop / main branch flow).
 # develop push (merge) → canary pre-release (vX.Y.Z-canary.N).
-# No deploy target — the canary tag / pre-release marks the build verified on develop.
+# The canary prerelease records the source verified by the release build matrix.
 # X.Y.Z = latest stable patch+1. Notes = commits since the previous tag, grouped by conventional type.
 # If the commit already has a canary tag (re-run), tagging is skipped.
-# If only docs / ci commits landed since the previous tag, both publish and deploy are skipped (release.mjs NON_DEPLOY_TYPES).
+# If only docs / ci commits landed since the previous tag, release.mjs skips the canary.
 # Canary tags are pushed with GITHUB_TOKEN, so they never trigger release.yml (it also ignores v*-canary.* tags).
 
 on:
@@ -18,16 +18,19 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    if: vars.RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/develop'
+    uses: ./.github/workflows/build-release.yml
+
   prerelease:
-    if: vars.RELEASE_ENABLED == 'true'
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      tag: ${{ steps.plan.outputs.tag }}
-      deploy: ${{ steps.plan.outputs.deploy }}
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -44,23 +47,37 @@ jobs:
         id: plan
         run: node .github/scripts/release.mjs canary
 
-      - name: Tag + pre-release
-        if: steps.plan.outputs.skip != 'true'
+      - name: Record the verified canary source
+        if: steps.plan.outputs.tag != ''
         env:
           TAG: ${{ steps.plan.outputs.tag }}
+          SKIP_TAG: ${{ steps.plan.outputs.skip }}
           NOTES: ${{ steps.plan.outputs.notes_file }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "$TAG"
-          git push origin "refs/tags/$TAG"
-          gh release create "$TAG" --prerelease --verify-tag --title "$TAG" --notes-file "$NOTES"
+          if [[ "$SKIP_TAG" != true ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "$TAG"
+            git push origin "refs/tags/$TAG"
+          fi
 
-      # Re-run recovery — if the previous run failed after pushing the tag, HEAD has only the tag (plan = skip)
-      - name: Ensure pre-release exists
-        if: steps.plan.outputs.skip == 'true' && steps.plan.outputs.tag != ''
-        env:
-          TAG: ${{ steps.plan.outputs.tag }}
-        run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --verify-tag --title "$TAG" \
-            --notes "Created by a re-run (recovering a failed pre-release step). Compare with the previous canary for changes."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [[ -n "$NOTES" ]]; then
+              gh release create "$TAG" --draft --prerelease --verify-tag --title "$TAG" --notes-file "$NOTES"
+            else
+              gh release create "$TAG" --draft --prerelease --verify-tag --title "$TAG" --generate-notes
+            fi
+          fi
+          if verified=$(gh release download "$TAG" --pattern verified-source.txt --output - 2>/dev/null); then
+            if [[ "$verified" != "$GITHUB_SHA" ]]; then
+              echo "::error::The canary's verified source differs from this build."
+              exit 1
+            fi
+          else
+            printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/verified-source.txt"
+            gh release upload "$TAG" "$RUNNER_TEMP/verified-source.txt"
+          fi
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          if [[ "$draft" == true ]]; then
+            gh release edit "$TAG" --draft=false
+          fi
