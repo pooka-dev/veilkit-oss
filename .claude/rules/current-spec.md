@@ -1,9 +1,9 @@
 # Current Spec
 
-로컬 `docs/specs/`에는 사용자와 호출자가 관찰할 수 있는 동작을 기록한다. 공개 설치·실행과 지원 범위는 [README](../../README.md)에도 반영한다.
+Record behavior observable by users and callers in local `docs/specs/`. Also document public installation, usage, and supported scope in the [README](../../README.md).
 
-- 코드, 구성, 테스트와 실행 결과에서 계약을 확인한다. 입력·출력, 상태 전이, 오류, 제한, 필요한 권한과 의존성을 적용 범위에 맞춰 기록한다.
-- 동작을 바꾼 작업에서 해당 사양을 갱신하고 작업 문서의 `spec`에 경로를 연결한다. 사양 변경이 없으면 그 사유를 남긴다.
-- 새 사양은 로컬 `docs/specs/_templates/`의 모듈·흐름·화면 양식 중 가까운 것을 사용하고 인덱스에 추가한다. `code`에 실제 근거 경로를 기록한다.
-- 화면 변경은 재현 조건, 대상 환경과 상태를 적는다. 시각 검증이 필요한 변경은 실제로 확인한 스크린샷이나 실행 증거를 연결하고 확인하지 못한 범위를 남긴다.
-- 확정한 경계 동작은 `## 예외 케이스`에, 현재 제약은 `## 알려진 한계`에 기록한다. 같은 사양을 최신 구현에 맞게 갱신한다. 변경 이력은 Git에서 확인하며, 결정 이유는 ADR에 연결한다.
+- Verify the contract against code, configuration, tests, and actual results. Document applicable inputs, outputs, state transitions, errors, limits, required permissions, and dependencies.
+- When behavior changes, update the relevant spec and link its path in the task file's `spec` field. If the spec needs no update, record why.
+- For a new spec, use the most relevant module, flow, or screen template from local `docs/specs/_templates/` and add it to the index. Put the actual source paths in `code`.
+- For UI changes, document the reproduction steps, target environment, and relevant state. When visual verification is required, link screenshots or evidence from the actual run and record any coverage gaps.
+- Document confirmed edge cases and current limitations in the corresponding sections of the spec. Keep the spec aligned with the latest implementation. Use Git to inspect changes over time and link decision rationale from the ADR.

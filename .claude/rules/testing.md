@@ -1,7 +1,7 @@
 # Testing
 
-- 저장소의 문서, 빌드 설정, CI가 정한 명령과 실행 위치를 먼저 확인한다. 변경한 경로에 가까운 검사부터 실행하고 공개 계약이나 통합 경로에 영향이 있으면 범위를 넓힌다.
-- 테스트를 추가할 때는 완료 조건이나 실제 회귀 경로를 확인한다. 버그 수정은 가능한 경우 실패를 재현하고 수정 후 같은 검사로 확인한다.
-- 동작을 관찰할 수 있는 진입점을 사용한다. 네트워크, 시간, 난수, 외부 시스템의 결과는 프로젝트가 지원하는 방식으로 제어한다. 상태 변경이 중요하면 저장과 실패·재시도 결과도 확인한다.
-- 테스트 데이터는 운영 데이터와 자격 증명 없이 재현할 수 있게 준비한다. 서비스가 필요한 검증은 격리된 환경에서 진행한다.
-- 실행한 명령, 결과, 재현 조건을 열린 작업에 적는다. 완료 후 필요한 근거는 관련 사양, ADR, 검증 문서나 PR에 연결한다. 검사 도구나 환경이 준비되지 않았으면 실제로 확인한 범위와 남은 항목을 명시한다.
+- Check the repository documentation, build configuration, and CI for test commands and where to run them. Start with checks closest to the change. Expand coverage when the work affects public contracts or integration paths.
+- Add tests that verify completion criteria or exercise a real regression path. For bug fixes, reproduce the failure where possible and rerun the same check after the fix.
+- Test through entry points that expose observable behavior. Control networking, time, randomness, and external system results using mechanisms supported by the project. For important state changes, check persisted state as well as the results of failures and retries.
+- Use reproducible test data free of production data and credentials. Run checks that require services in an isolated environment.
+- Record commands, results, and reproduction conditions in the open task. At completion, link necessary evidence from the relevant spec, ADR, verification document, or pull request. If a tool or environment is unavailable, state what was verified and what remains.

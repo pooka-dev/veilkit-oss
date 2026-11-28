@@ -1,6 +1,6 @@
 ---
 name: ship-task
-description: 구현이 끝난 agent-work 작업의 출고 조건과 체크포인트를 확인하고 완료 기록을 준비한다.
+description: Check completion criteria and checkpoints for an implemented agent-work task and prepare its completion record.
 ---
 
-공용 [Ship Task](../../../.agents/skills/ship-task/SKILL.md)를 읽고 적용한다. 독립 리뷰는 [adversarial-reviewer](../../agents/adversarial-reviewer.md)를 새 컨텍스트에서 실행한다.
+Read and apply the shared [Ship Task](../../../.agents/skills/ship-task/SKILL.md) skill. Run the [adversarial reviewer](../../agents/adversarial-reviewer.md) in a fresh context for the independent review.

@@ -1,32 +1,32 @@
 # Adversarial Review
 
-완료 절차에서 독립 리뷰는 적어도 한 번 진행한다. 구현 설명의 영향을 받지 않는 별도 세션이나 에이전트에 변경 범위, 작업의 목표·범위·Acceptance, 관련 현재 사양을 전달한다. diff 본문이나 읽을 수 있는 패치 파일과 신규 파일 경로를 함께 넘긴다.
+Perform at least one independent review before completion. Give a separate session or agent the change scope, task goal, acceptance criteria, and relevant current spec. Use a fresh context so the implementation explanation does not bias the review. Include the diff or a readable patch and the paths to new files.
 
-## 리뷰어가 확인할 내용
+## Review Checklist
 
-1. diff와 호출자, 공개 인터페이스, 기존 데이터 계약을 읽는다. 작업의 완료 조건과 현재 사양을 근거로 삼고, 사양이 변경 대상이면 기존 계약과 새 작업 조건을 함께 확인한다.
-2. 정상 경로와 오류·경계 입력, 권한과 민감 데이터, 취소·재시도·동시성, 기존 호출자와 데이터의 회귀를 변경에 맞춰 확인한다. UI에서는 적용되는 로딩·빈 화면·오류·접근성·화면 크기도 살핀다.
-3. 각 결함은 영향을 받는 실제 경로와 재현 가능한 조건을 연결한다. 저장소를 읽으면서 검토하고, 별도 검증이 필요한 경우 명령과 조건을 보고한다.
-4. 결과는 아래 형식으로 반환한다. 확인한 범위에서 결함을 발견하지 못했으면 그 결과를 적는다.
+1. Read the diff, the affected calling code, public interfaces, and existing data contracts. Review against the task's completion criteria and current spec. When the spec changes, check both the existing contract and the new requirements.
+2. Check the applicable normal, error, and edge cases. Review permissions, sensitive data, cancellation, retries, concurrency, and regressions for existing callers and data. For UI changes, check relevant loading, empty and error states, accessibility, and screen sizes.
+3. Link each finding to the affected path and a reproducible condition. Read the repository as needed and include the command and conditions for any checks that still need to run.
+4. Use the format below. If you found no defects in the scope you reviewed, say so.
 
 ```text
 ## Findings
-[blocking|major|minor] <파일:행> <결함 요약>
-  조건 <입력이나 상태>
-  결과 <사용자나 호출자가 겪는 문제>
-  근거 <호출 경로, 사양 또는 검사 결과>
+[blocking|major|minor] <file:line> <summary>
+  Condition <input or state>
+  Impact <effect on users or callers>
+  Evidence <call path, spec, or check result>
 
-## 확인 필요
-- <검증하지 못한 조건과 확인 방법>
+## Verification Needed
+- <unverified condition and how to check it>
 
-## 검토 범위
-- <확인한 계약, 경계, 보안, 사양, 회귀>
+## Review Scope
+- <contracts, boundaries, security, specs, and regressions checked>
 ```
 
-`blocking`은 완료 조건 위반, 핵심 동작 실패, 권한 침해, 데이터 손실 등 출고를 막는 결함이다. `major`는 실제 사용 경로에서 영향을 주는 결함, `minor`는 제한된 입력이나 경로의 결함이다.
+A `blocking` finding prevents shipping, such as an unmet completion criterion, failure in a core path, unauthorized access, or data loss. A `major` finding affects an actual usage path. A `minor` finding affects a limited input or path.
 
-## 구현 담당자가 기록할 내용
+## Implementation Follow-up
 
-각 항목을 수용, 반박, 이월 중 하나로 처리하고 열린 작업의 체크포인트에 근거를 남긴다. 수용한 항목은 수정 후 검증한다. 반박에는 코드, 테스트, 사양 중 근거가 필요하다. 범위 밖 항목을 이월하면 후속 작업을 연결하고, 출고를 막는 항목은 해결한다.
+Accept, dispute, or defer each finding and record evidence in the open task's checkpoints. Verify accepted findings after fixing them. Support disputed findings with code, tests, or the spec. Link follow-up work for deferred findings outside the task scope. Resolve all shipping blockers.
 
-수정 경로는 독립 컨텍스트에서 다시 확인한다. 출고를 막는 항목이 모두 해결되면 `review`에 `passed (YYYY-MM-DD, rounds N)`을 기록한다. 리뷰가 불가능했으면 사유와 남은 범위를 열린 작업에 적는다. 완료 시 사용자에게 보장하는 예외는 현행 사양에 반영하고, 유지할 결정과 검증 근거를 해당 ADR이나 검증 문서에 연결한다.
+Recheck fixes in an independent context. Once all blockers are resolved, record `passed (YYYY-MM-DD, rounds N)` in `review`. If review was unavailable, record why and what remains in the open task. At completion, update the current spec with any user-facing exceptions and link lasting decisions and verification evidence from the relevant ADR or verification document.

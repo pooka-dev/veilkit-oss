@@ -1,24 +1,24 @@
-# Commit & PR
+# Commit & Pull Request
 
-커밋과 PR에는 변경 목적과 검증 근거가 보여야 한다. 커밋, 푸시, PR 생성은 사용자가 승인한 범위에서 수행한다.
+Commits and pull requests should show the purpose of the change and how it was verified. Commit, push, or open a pull request within the scope the user authorized.
 
-## 커밋
+## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/) 형식을 사용한다. 적용할 범위가 있으면 scope를 쓰고, 공개 계약이 깨지면 `!` 또는 `BREAKING CHANGE:`로 알린다.
+Use [Conventional Commits](https://www.conventionalcommits.org/). Add a scope where applicable. Signal a breaking public contract change with `!` or `BREAKING CHANGE:`.
 
 ```text
 fix(config): keep the previous value after a failed reload
 
 Refs: <task-id>
-Spec: <docs/specs 경로 또는 none>
-ADR: <ADR 번호 또는 none>
+Spec: <docs/specs path or none>
+ADR: <ADR number or none>
 ```
 
-- `Refs:`에는 작업 ID를 기록한다. `Spec:`과 `ADR:`에는 출고 기록을 연결한다. 변경이 없는 경우에는 `none`을 쓸 수 있다.
-- 승인된 커밋에는 관련 코드, 현행 사양과 결정을 함께 넣고 스테이징된 diff를 확인한다. squash할 때도 해당 기록의 참조를 남긴다.
-- 로컬 검사를 우회하거나 공유 브랜치의 이력을 재작성하지 않는다.
+- Put the task ID in `Refs:`. Link the shipping records in `Spec:` and `ADR:`. Use `none` where there is no change to record.
+- Include the relevant code, current spec, and decisions in the authorized commit. Review the staged diff and preserve these references when squashing.
+- Keep local checks enabled and preserve the history of shared branches.
 
-## PR
+## Pull Requests
 
-- 브랜치와 머지 방식은 적용 대상 저장소의 정책에 따른다. PR 제목에는 커밋과 같은 형식을 적용한다.
-- [.github PR 템플릿](../../.github/pull_request_template.md)에 변경 내용, 작업 ID, 해당 사양·ADR 링크, 검증 결과와 남은 확인 항목을 기록한다.
+- Use the target repository's branch and merge policies. Format pull request titles like commit titles.
+- Use the [pull request template](../../.github/pull_request_template.md) to record the changes, task ID, relevant spec and ADR links, verification results, and any outstanding checks.

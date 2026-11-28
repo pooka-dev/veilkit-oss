@@ -1,3 +1,3 @@
-# Claude Code 프로젝트 지침
+# Claude Code Project Instructions
 
 @AGENTS.md
