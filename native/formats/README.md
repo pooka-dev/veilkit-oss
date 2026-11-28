@@ -1,0 +1,16 @@
+# Optional native format engines
+
+Use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build and install from the repository root.
+
+```sh
+cargo check --locked --manifest-path native/formats/Cargo.toml
+uvx --from maturin==1.13.3 maturin build --release --locked \
+  --manifest-path native/formats/Cargo.toml --out dist/native-formats
+python -m pip install ./packages/veilkit dist/native-formats/veilkit_native_formats-*.whl
+```
+
+Install the wheel for the target OS and architecture alongside Veilkit. It supplies `veilkit.csv`, `veilkit.markdown` and the optional Rust pixel engine in `veilkit.image.redact`. Install the image extra to use the image adapter. CSV and Markdown use the normal Veilkit keyset backend.
+
+Markdown restoration with `polisher=` requires a wheel built from this checkout. If a wheel with the same version is already installed, apply the rebuilt wheel with `python -m pip install --force-reinstall --no-deps dist/native-formats/veilkit_native_formats-*.whl`.
+
+[Public format overview](../../README.md#formats-and-options)

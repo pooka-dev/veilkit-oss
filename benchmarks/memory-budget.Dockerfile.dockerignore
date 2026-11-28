@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!native/
+!native/xlsx/
+!native/xlsx/**
+native/xlsx/target/
+!packages/
+!packages/veilkit/
+!packages/veilkit/**
+packages/veilkit/build/
+**/__pycache__/
+**/*.egg-info/

@@ -1,0 +1,171 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check PR title
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|revert|docs|test|build|ci|style|chore)(\([^()]+\))?!?: [^[:space:]]'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo '::warning::Use a Conventional Commits title, for example fix(parser): handle empty input.'
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check changes for whitespace errors
+        # The PR test merge commit has the base as its first parent.
+        run: git diff --check --no-ext-diff --no-textconv HEAD^1 HEAD --
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Build and install the core package
+        run: |
+          python -m pip install build
+          python -m build packages/veilkit --outdir "$RUNNER_TEMP/veilkit-dist"
+          python -m pip install "$RUNNER_TEMP/veilkit-dist"/veilkit-*.whl
+
+      - name: Run dependency-free core tests
+        run: python -m unittest discover -s packages/veilkit/tests -p test_text_core.py
+
+      - name: Run adapter tests against the installed wheel
+        run: |
+          wheels=("$RUNNER_TEMP/veilkit-dist"/veilkit-*.whl)
+          python -m pip install "${wheels[0]}[all,rocksdb]" "pypdf>=6,<8" "reportlab>=4.4,<6"
+          python -m unittest discover -s packages/veilkit/tests
+
+      - name: Run benchmark correctness tests
+        run: python -m unittest discover -s benchmarks/tests
+
+  native-xlsx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: "3.12"
+
+      - name: Build the native XLSX wheel and run workbook tests
+        run: |
+          python -m pip install maturin==1.13.3
+          rustup toolchain install 1.94.1 --profile minimal
+          RUSTUP_TOOLCHAIN=1.94.1 maturin build --release --locked \
+            --manifest-path native/xlsx/Cargo.toml --out "$RUNNER_TEMP/native-xlsx"
+          python -m pip install './packages/veilkit[xlsx]' "$RUNNER_TEMP"/native-xlsx/*.whl
+          python -c 'from veilkit_native_xlsx import rewrite_workbook'
+          python -m unittest discover -s packages/veilkit/tests -p test_xlsx_umya.py
+
+      - name: Check the optional native and office format backends
+        run: |
+          RUSTUP_TOOLCHAIN=1.94.1 maturin build --release --locked \
+            --manifest-path native/formats/Cargo.toml --out "$RUNNER_TEMP/native-formats"
+          python -m pip install './packages/veilkit[dictionary,docx-oxide,pdf-oxide,image,polish-ko]' \
+            'reportlab>=4.4,<6' "$RUNNER_TEMP"/native-formats/*.whl
+          python -c 'import ahocorasick, office_oxide, pdf_oxide, pikepdf, veilkit_native_formats'
+          python -m unittest discover -s packages/veilkit/tests -p test_optional_winners.py
+          python -m unittest discover -s packages/veilkit/tests -p test_prose.py
+
+  rocksdb-desktop:
+    name: RocksDB wheels (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: "3.12"
+
+      - name: Download the locked RocksDB wheels and build Veilkit
+        shell: bash
+        run: |
+          python -m pip install --only-binary=:all: build uv==0.9.26
+          uv export --locked --package veilkit --extra rocksdb --no-dev --no-emit-workspace --output-file rocksdb-requirements.txt
+          python -m pip download --only-binary=:all: --require-hashes --dest rocksdb-wheelhouse -r rocksdb-requirements.txt
+          python -m build --wheel packages/veilkit --outdir rocksdb-wheelhouse
+
+      - name: Install offline and test storage against the built wheel
+        shell: bash
+        run: |
+          python -m pip install --no-index --only-binary=:all: --require-hashes --find-links rocksdb-wheelhouse -r rocksdb-requirements.txt
+          python -m pip install --no-index --no-deps rocksdb-wheelhouse/veilkit-*.whl
+          python -m pip check
+          python -c "import cryptography, orjson, rocksdict"
+          python -m unittest discover -s packages/veilkit/tests -p test_rocks_store.py
+
+  windows-ocr:
+    name: Windows x64 native OCR smoke
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install the locked OCR runtime
+        run: |
+          python -m pip install uv==0.9.26
+          uv sync --locked --no-dev --package veilkit --extra ocr
+          uv run --locked --no-dev --package veilkit --extra ocr python -m benchmarks.platform_ocr_replay --help
+          uv run --locked --no-dev --package veilkit --extra ocr python -m unittest discover -s benchmarks/tests -p test_candidate_measurements.py
+
+      - name: Verify native inference and output pixels
+        shell: pwsh
+        env:
+          VEILKIT_TEST_LIVE_OCR: "1"
+        run: |
+          $env:VEILKIT_OCR_MODEL_DIR = Join-Path $env:RUNNER_TEMP 'veilkit-ocr-models'
+          New-Item -ItemType Directory -Force -Path $env:VEILKIT_OCR_MODEL_DIR | Out-Null
+          $base = 'https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5'
+          foreach ($asset in @('det/ch_PP-OCRv5_det_mobile.onnx', 'rec/korean_PP-OCRv5_rec_mobile.onnx')) {
+            $output = Join-Path $env:VEILKIT_OCR_MODEL_DIR ($asset.Split('/')[-1])
+            curl.exe --fail --silent --show-error --location --retry 2 --max-time 90 "$base/$asset" --output $output
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          uv run --locked --no-dev --package veilkit --extra ocr python -m unittest discover -s packages/veilkit/tests -p test_image_native.py

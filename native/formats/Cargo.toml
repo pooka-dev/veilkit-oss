@@ -1,0 +1,16 @@
+[package]
+name = "veilkit-native-formats"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[lib]
+name = "veilkit_native_formats"
+crate-type = ["cdylib"]
+
+[dependencies]
+csv = "=1.4.0"
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+pulldown-cmark = { version = "=0.13.6", default-features = false }
+pyo3 = { version = "=0.28.3", features = ["abi3-py311"] }

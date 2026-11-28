@@ -1,0 +1,224 @@
+import sqlite3
+import unittest
+from contextlib import closing
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from veilkit import SQLiteKeysetStore
+
+try:
+    from docx import Document
+except ModuleNotFoundError as exc:
+    raise unittest.SkipTest("Install the docx extra") from exc
+
+from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from veilkit import docx
+
+
+def _serialize(document):
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
+def _replace_body_xml(data, edit):
+    result = BytesIO()
+    with ZipFile(BytesIO(data)) as source, ZipFile(result, "w") as output:
+        for member in source.infolist():
+            value = source.read(member)
+            if member.filename == "word/document.xml":
+                value = edit(value)
+            output.writestr(member, value)
+    return result.getvalue()
+
+
+class DocxTests(unittest.TestCase):
+    def setUp(self):
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        self.path = directory / "keysets.sqlite3"
+        self.store = SQLiteKeysetStore(self.path, plaintext=True)
+        self.document = Document()
+
+    def test_edits_across_runs_and_preserves_formatting_and_whitespace(self):
+        paragraph = self.document.add_paragraph()
+        paragraph.add_run("연락 ")
+        paragraph.add_run("user").bold = True
+        paragraph.add_run("@example.org today").italic = True
+
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        masked = Document(BytesIO(result.data)).paragraphs[0]
+        token = f"[[veilkit:{result.keyset_id}:1]]"
+        self.assertEqual(masked.text, f"연락 {token} today")
+        self.assertEqual(masked.runs[1].text, token)
+        self.assertTrue(masked.runs[1].bold)
+        self.assertEqual(masked.runs[2].text, " today")
+        self.assertTrue(masked.runs[2].italic)
+        self.assertEqual(masked.runs[2]._r[1].get(qn("xml:space")), "preserve")
+
+        restored = docx.restore(
+            result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
+        )
+        reopened = Document(BytesIO(restored)).paragraphs[0]
+        self.assertEqual(reopened.text, paragraph.text)
+        self.assertEqual(reopened.runs[1].text, "user@example.org")
+        self.assertTrue(reopened.runs[1].bold)
+        self.assertTrue(reopened.runs[2].italic)
+
+    def test_one_keyset_covers_nested_tables_headers_and_footers(self):
+        value = "user@example.org"
+        cell = self.document.add_table(1, 1).cell(0, 0)
+        cell.add_table(1, 1).cell(0, 0).text = value
+        section = self.document.sections[0]
+        section.header.paragraphs[0].text = value
+        section.footer.paragraphs[0].text = "010-0000-0000"
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        masked = Document(BytesIO(result.data))
+        token = f"[[veilkit:{result.keyset_id}:1]]"
+        self.assertEqual(masked.tables[0].cell(0, 0).tables[0].cell(0, 0).text, token)
+        self.assertEqual(masked.sections[0].header.paragraphs[0].text, token)
+        self.assertEqual(
+            masked.sections[0].footer.paragraphs[0].text,
+            f"[[veilkit:{result.keyset_id}:2]]",
+        )
+        restored = docx.restore(result.data, result.keyset_id, self.store)
+        reopened = Document(BytesIO(restored))
+        self.assertEqual(reopened.tables[0].cell(0, 0).tables[0].cell(0, 0).text, value)
+        self.assertEqual(reopened.sections[0].header.paragraphs[0].text, value)
+        self.assertEqual(
+            reopened.sections[0].footer.paragraphs[0].text, "010-0000-0000"
+        )
+
+    def test_visible_hyperlink_labels_are_edited_without_altering_the_target(self):
+        paragraph = self.document.add_paragraph()
+        target = "https://example.org/contact"
+        relation = paragraph.part.relate_to(
+            target, RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+        )
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("r:id"), relation)
+        for value in ("user", "@example.org"):
+            run = OxmlElement("w:r")
+            text = OxmlElement("w:t")
+            text.text = value
+            run.append(text)
+            link.append(run)
+        paragraph._p.append(link)
+
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        masked = Document(BytesIO(result.data)).paragraphs[0].hyperlinks[0]
+        self.assertEqual(masked.text, f"[[veilkit:{result.keyset_id}:1]]")
+        self.assertEqual(masked.url, target)
+        restored = docx.restore(result.data, result.keyset_id, self.store)
+        reopened = Document(BytesIO(restored)).paragraphs[0].hyperlinks[0]
+        self.assertEqual(reopened.text, "user@example.org")
+        self.assertEqual(reopened.url, target)
+
+    def test_tabs_and_line_breaks_block_cross_run_matches(self):
+        paragraph = self.document.add_paragraph()
+        paragraph.add_run("user\t")
+        paragraph.add_run("@example.org\n")
+        paragraph.add_run("second").add_break()
+        paragraph.add_run("@example.org")
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        self.assertEqual(
+            Document(BytesIO(result.data)).paragraphs[0].text, paragraph.text
+        )
+
+    def test_nonbreaking_hyphens_are_detected_inside_phone_numbers(self):
+        paragraph = self.document.add_paragraph()
+        label = paragraph.add_run("follow")
+        label._r.append(OxmlElement("w:noBreakHyphen"))
+        label.add_text("up ")
+        first = paragraph.add_run("010")
+        first.bold = True
+        first._r.append(OxmlElement("w:noBreakHyphen"))
+        middle = paragraph.add_run("0000")
+        middle._r.append(OxmlElement("w:noBreakHyphen"))
+        paragraph.add_run("0000")
+
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        masked = Document(BytesIO(result.data)).paragraphs[0]
+        token = f"[[veilkit:{result.keyset_id}:1]]"
+        self.assertEqual(masked.text, f"follow-up {token}")
+        self.assertEqual(masked.runs[1].text, token)
+        self.assertEqual(len(list(masked._p.iter(qn("w:noBreakHyphen")))), 1)
+
+        data = docx.restore(
+            result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
+        )
+        restored = Document(BytesIO(data)).paragraphs[0]
+        self.assertEqual(restored.text, "follow-up 010-0000-0000")
+        self.assertTrue(restored.runs[1].bold)
+        self.assertEqual(restored.runs[1].text, "010-0000-0000")
+        self.assertEqual(len(list(restored._p.iter(qn("w:noBreakHyphen")))), 1)
+
+    def test_optional_hyphens_join_text_at_zero_width(self):
+        def marker_offsets(paragraph):
+            offset = 0
+            offsets = []
+            for node in paragraph._p.iter():
+                if node.tag == qn("w:t"):
+                    offset += len(node.text or "")
+                elif node.tag == qn("w:softHyphen"):
+                    offsets.append(offset)
+            return offsets
+
+        paragraph = self.document.add_paragraph()
+        first = paragraph.add_run("Label [")
+        first.bold = True
+        first._r.append(OxmlElement("w:softHyphen"))
+        first.add_text("hold")
+        first._r.append(OxmlElement("w:softHyphen"))
+        first.add_text("out")
+        second = paragraph.add_run()
+        second._r.append(OxmlElement("w:softHyphen"))
+        second.add_text("@example.test")
+        second._r.append(OxmlElement("w:softHyphen"))
+        second.add_text("] public")
+        original = "Label [holdout@example.test] public"
+        self.assertEqual(paragraph.text, original)
+
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        token = f"[[veilkit:{result.keyset_id}:1]]"
+        masked = Document(BytesIO(result.data)).paragraphs[0]
+        self.assertEqual(masked.text, f"Label [{token}] public")
+        self.assertTrue(masked.runs[0].bold)
+        self.assertEqual(
+            marker_offsets(masked), [len("Label ["), len("Label [") + len(token)]
+        )
+        restored = docx.restore(
+            result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
+        )
+        reopened = Document(BytesIO(restored)).paragraphs[0]
+        self.assertEqual(reopened.text, original)
+        self.assertEqual(
+            marker_offsets(reopened), [len("Label ["), original.index("]")]
+        )
+
+    def test_rejects_invalid_parts_without_saving_a_keyset(self):
+        self.document.add_paragraph("user@example.org")
+        source = _serialize(self.document)
+        with_dtd = _replace_body_xml(
+            source, lambda data: data.replace(b"?>", b"?><!DOCTYPE w:document>", 1)
+        )
+        no_body = _replace_body_xml(
+            source,
+            lambda data: data.replace(b"<w:body>", b"<w:invalid>").replace(
+                b"</w:body>", b"</w:invalid>"
+            ),
+        )
+
+        with self.assertRaisesRegex(ValueError, "ZIP"):
+            docx.pseudonymize(b"not a ZIP", self.store)
+        with self.assertRaisesRegex(ValueError, "DTDs"):
+            docx.pseudonymize(with_dtd, self.store)
+        with self.assertRaisesRegex(ValueError, "one body"):
+            docx.pseudonymize(no_body, self.store)
+        with closing(sqlite3.connect(self.path)) as connection:
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM keysets").fetchone(), (0,)
+            )

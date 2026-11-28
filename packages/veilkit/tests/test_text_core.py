@@ -1,0 +1,261 @@
+import os
+import random
+import sqlite3
+import stat
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from veilkit import (
+    KeysetNotFoundError,
+    SQLiteKeysetStore,
+    detect_pii,
+    pseudonymize,
+    restore,
+)
+from veilkit._detection import _RULES, _merge_matches, _rule_candidates
+
+
+class DetectionTests(unittest.TestCase):
+    def test_rule_landmarks_match_a_full_scan_on_mixed_unicode(self):
+        randomizer = random.Random(261127013)
+        fragments = (
+            "...a!b@example.test",
+            "식별-000229-3000000",
+            "000-00-00000",
+            "3782 822463 10005",
+            "4000 0000 0000 0000 006",
+            "+82 (2) 0000-0000",
+            "계좌 12-34-56",
+            "여권 M123A4567",
+            "192.0.2.237.",
+            "공개 🚀 안내",
+            "２８０",
+            "١٢.",
+            "broken @",
+            "\0",
+            "\ud800",
+        )
+        for _ in range(1200):
+            separator = randomizer.choice(("\n", " ", " · ", "", "\t", ",", "-"))
+            text = separator.join(
+                randomizer.choices(fragments, k=randomizer.randrange(1, 8))
+            )
+            self.assertEqual(
+                detect_pii(text), _merge_matches(_rule_candidates(text, _RULES))
+            )
+
+    def test_detects_pooka_rule_categories(self):
+        examples = [
+            ("문의user@example.org", "EMAIL", "user@example.org"),
+            ("메일 first!last@example.org", "EMAIL", "first!last@example.org"),
+            ("메일 ...user@example.org", "EMAIL", "user@example.org"),
+            ("주민등록번호 000229-3000000", "RRN", "000229-3000000"),
+            ("주민번호-000229-3000000", "RRN", "000229-3000000"),
+            ("사업자 000-00-00000", "BIZNO", "000-00-00000"),
+            ("카드 4111-1111-1111-1111", "CARD", "4111-1111-1111-1111"),
+            ("전화 +82-10-0000-0000", "PHONE", "+82-10-0000-0000"),
+            ("전화 (02) 0000-0000", "PHONE", "(02) 0000-0000"),
+            ("전화 +82 (2) 0000-0000", "PHONE", "+82 (2) 0000-0000"),
+            ("계좌 123-45-67890", "ACCOUNT", "123-45-67890"),
+            ("여권 M00000000", "PASSPORT", "M00000000"),
+            ("IP 192.0.2.1.", "IP", "192.0.2.1"),
+        ]
+        text = "🙂 " + ", ".join(example[0] for example in examples)
+        actual = [
+            (match.kind, text[match.start : match.end]) for match in detect_pii(text)
+        ]
+        self.assertEqual(actual, [(kind, value) for _, kind, value in examples])
+
+    def test_rejects_invalid_or_out_of_context_candidates(self):
+        self.assertEqual(
+            detect_pii(
+                "000230-3000001, 000-00-00001, 4111-1111-1111-1112, "
+                "123-45-67890, M00000000, 999.0.2.1, 010\n0000-0000, "
+                "900000-000229-3000000"
+            ),
+            [],
+        )
+
+    def test_covers_a_longer_account_overlapping_a_phone(self):
+        value = "010-0000-0000-123456"
+        text = f"계좌 {value} 끝"
+        (match,) = detect_pii(text)
+        self.assertEqual(text[match.start : match.end], value)
+
+    def test_detects_grouped_card_followed_by_phone(self):
+        text = "4111 1111 1111 1111 010-0000-0000"
+        actual = [
+            (match.kind, text[match.start : match.end]) for match in detect_pii(text)
+        ]
+        self.assertEqual(
+            actual, [("CARD", "4111 1111 1111 1111"), ("PHONE", "010-0000-0000")]
+        )
+
+    def test_detects_cards_without_consuming_separate_numeric_fields(self):
+        for prefix, card, suffix in (
+            ("2", "4111111111111111", "3"),
+            ("2", "3782 822463 10005", "2"),
+            ("1", "4000 0000 0000 0000 006", "12"),
+            ("2", "4000 0000 0000 0000 006", "12"),
+            ("1234", "4111 1111 1111 1111", "3"),
+        ):
+            with self.subTest(prefix=prefix, card=card, suffix=suffix):
+                text = f"카드 {prefix} {card} {suffix}"
+                (match,) = detect_pii(text)
+                self.assertEqual(match.kind, "CARD")
+                self.assertEqual(text[match.start : match.end], card)
+
+
+class KeysetTests(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.path = Path(directory) / "keysets.sqlite3"
+        self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_requires_an_encryption_key_by_default_before_creating_a_file(self):
+        path = self.path.with_name("missing-key.sqlite3")
+        for settings in ({}, {"key": None}, {"plaintext": False}):
+            with self.subTest(settings=settings):
+                with self.assertRaisesRegex(ValueError, "encryption key is required"):
+                    SQLiteKeysetStore(path, **settings)
+                self.assertFalse(path.exists())
+
+    def test_rejects_ambiguous_plaintext_settings_before_creating_a_file(self):
+        path = self.path.with_name("ambiguous-mode.sqlite3")
+        with self.assertRaisesRegex(TypeError, "plaintext must be a bool"):
+            SQLiteKeysetStore(path, plaintext="false")
+        with self.assertRaisesRegex(ValueError, "with plaintext=True"):
+            SQLiteKeysetStore(path, key=b"x" * 32, plaintext=True)
+        self.assertFalse(path.exists())
+
+    def test_restores_repeated_values_and_preserves_other_text_after_reopening(self):
+        original = "🙂 user@example.org\r\n연락 010-0000-0000 / user@example.org"
+        masked = pseudonymize(original, self.store)
+        email = f"[[veilkit:{masked.keyset_id}:1]]"
+        phone = f"[[veilkit:{masked.keyset_id}:2]]"
+        self.assertEqual(masked.text, f"🙂 {email}\r\n연락 {phone} / {email}")
+        self.assertEqual(
+            restore(
+                masked.text, masked.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
+            ),
+            original,
+        )
+
+    def test_restores_reordered_tokens_and_leaves_unrecognized_tokens(self):
+        first = pseudonymize("user@example.org 또는 010-0000-0000", self.store)
+        email, _, phone = first.text.split()
+        second = pseudonymize("user@example.org", self.store)
+        self.assertNotEqual(email, second.text)
+        unknown = f"[[veilkit:{first.keyset_id}:3]]"
+        altered = f"[[veilkit:{first.keyset_id}:01]]"
+        output = f"{phone}, {email}, {email}, {second.text}, {unknown}, {altered}"
+        self.assertEqual(
+            restore(output, first.keyset_id, self.store),
+            f"010-0000-0000, user@example.org, user@example.org, {second.text}, {unknown}, {altered}",
+        )
+        self.assertEqual(restore(first.text, second.keyset_id, self.store), first.text)
+
+    def test_persists_keysets_without_matches(self):
+        for text in ("", "공개 안내문"):
+            with self.subTest(text=text):
+                masked = pseudonymize(text, self.store)
+                self.assertEqual(masked.text, text)
+                self.assertEqual(
+                    restore(
+                        masked.text,
+                        masked.keyset_id,
+                        SQLiteKeysetStore(self.path, plaintext=True),
+                    ),
+                    text,
+                )
+
+    def test_missing_ordinal_does_not_shift_the_remaining_mappings(self):
+        masked = pseudonymize("user@example.org / 010-0000-0000", self.store)
+        email, _, _ = masked.text.split()
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            connection.execute(
+                "DELETE FROM keyset_entries WHERE keyset_id = ? AND ordinal = 1",
+                (masked.keyset_id,),
+            )
+        self.assertEqual(
+            restore(masked.text, masked.keyset_id, self.store),
+            f"{email} / 010-0000-0000",
+        )
+
+    def test_rejects_missing_and_malformed_keyset_ids(self):
+        other_store = SQLiteKeysetStore(
+            self.path.with_name("other.sqlite3"), plaintext=True
+        )
+        masked = pseudonymize("user@example.org", other_store)
+        with self.assertRaises(KeysetNotFoundError):
+            restore(masked.text, masked.keyset_id, self.store)
+        with self.assertRaises(ValueError):
+            restore(masked.text, "bad-keyset-id", self.store)
+
+    def test_database_does_not_store_the_entire_input(self):
+        pseudonymize("비공개 메모 user@example.org / user@example.org", self.store)
+        with closing(sqlite3.connect(self.path)) as connection:
+            self.assertEqual(
+                connection.execute("SELECT original FROM keyset_entries").fetchall(),
+                [("user@example.org",)],
+            )
+
+    def test_write_failure_rolls_back_the_whole_keyset(self):
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            connection.execute(
+                """
+                CREATE TRIGGER fail_second_entry
+                BEFORE INSERT ON keyset_entries
+                WHEN NEW.ordinal = 2
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced test failure');
+                END
+                """
+            )
+        original = "user@example.org 및 010-0000-0000"
+        with self.assertRaises(sqlite3.IntegrityError):
+            pseudonymize(original, self.store)
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM keysets").fetchone(), (0,)
+            )
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM keyset_entries").fetchone(),
+                (0,),
+            )
+            connection.execute("DROP TRIGGER fail_second_entry")
+        result = pseudonymize(original, self.store)
+        self.assertEqual(restore(result.text, result.keyset_id, self.store), original)
+
+    def test_rejects_an_unrelated_sqlite_database_without_changes(self):
+        path = self.path.with_name("unrelated.sqlite3")
+        with closing(sqlite3.connect(path)) as connection, connection:
+            connection.execute("CREATE TABLE unrelated (value TEXT)")
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            SQLiteKeysetStore(path, plaintext=True)
+        self.assertEqual(path.read_bytes(), before)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file modes required")
+    def test_creates_a_private_database(self):
+        mode = stat.S_IMODE(self.path.stat().st_mode)
+        self.assertEqual(mode & 0o077, 0)
+
+    def test_concurrent_writers_get_independent_keysets(self):
+        path = self.path.with_name("new.sqlite3")
+        originals = [f"문의 user{number}@example.org" for number in range(12)]
+
+        def write(original):
+            return pseudonymize(original, SQLiteKeysetStore(path, plaintext=True))
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            results = list(executor.map(write, originals))
+        self.assertEqual(len({result.keyset_id for result in results}), len(originals))
+        reopened = SQLiteKeysetStore(path, plaintext=True)
+        self.assertEqual(
+            [restore(result.text, result.keyset_id, reopened) for result in results],
+            originals,
+        )
