@@ -2,7 +2,8 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    # Canary pre-release tags (prod-release.yml / sandbox-release.yml) are not package releases
+    tags: ['v*', '!v*-canary.*']
   workflow_dispatch:
 
 permissions:

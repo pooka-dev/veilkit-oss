@@ -1,0 +1,66 @@
+name: Sandbox Release
+
+# Runs only when vars.RELEASE_ENABLED == 'true' (assumes the develop / main branch flow).
+# develop push (merge) → canary pre-release (vX.Y.Z-canary.N).
+# No deploy target — the canary tag / pre-release marks the build verified on develop.
+# X.Y.Z = latest stable patch+1. Notes = commits since the previous tag, grouped by conventional type.
+# If the commit already has a canary tag (re-run), tagging is skipped.
+# If only docs / ci commits landed since the previous tag, both publish and deploy are skipped (release.mjs NON_DEPLOY_TYPES).
+# Canary tags are pushed with GITHUB_TOKEN, so they never trigger release.yml (it also ignores v*-canary.* tags).
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: release-sandbox
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  prerelease:
+    if: vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      deploy: ${{ steps.plan.outputs.deploy }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Plan canary version
+        id: plan
+        run: node .github/scripts/release.mjs canary
+
+      - name: Tag + pre-release
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          NOTES: ${{ steps.plan.outputs.notes_file }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" --prerelease --verify-tag --title "$TAG" --notes-file "$NOTES"
+
+      # Re-run recovery — if the previous run failed after pushing the tag, HEAD has only the tag (plan = skip)
+      - name: Ensure pre-release exists
+        if: steps.plan.outputs.skip == 'true' && steps.plan.outputs.tag != ''
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --verify-tag --title "$TAG" \
+            --notes "Created by a re-run (recovering a failed pre-release step). Compare with the previous canary for changes."

@@ -1,0 +1,38 @@
+# actions/labeler — path-based PR labels (pr-automation.yml).
+# Type labels (type: feat, ...) are added separately from the PR title.
+
+'core':
+  - changed-files:
+      - any-glob-to-any-file: packages/veilkit/**
+
+'native':
+  - changed-files:
+      - any-glob-to-any-file: native/**
+
+'benchmarks':
+  - changed-files:
+      - any-glob-to-any-file:
+          - benchmarks/**
+          - experiments/**
+
+'agent-work':
+  - changed-files:
+      - any-glob-to-any-file: agent-work/**
+
+'ci':
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+
+'docs':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - docs/**
+
+'dependencies':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/pyproject.toml'
+          - uv.lock
+          - '**/Cargo.toml'
+          - '**/Cargo.lock'
