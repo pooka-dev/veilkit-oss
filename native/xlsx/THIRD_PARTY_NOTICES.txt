@@ -1842,12 +1842,12 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT
 
-- pyo3-build-config 0.28.3
-- pyo3-ffi 0.28.3
-- pyo3-macros-backend 0.28.3
-- pyo3-macros 0.28.3
-- pyo3 0.28.3
-- pyo3 0.28.3
+- pyo3-build-config 0.29.3
+- pyo3-ffi 0.29.3
+- pyo3-macros-backend 0.29.3
+- pyo3-macros 0.29.3
+- pyo3 0.29.3
+- pyo3 0.29.3
 
 Copyright (c) 2023-present PyO3 Project and Contributors.  https://github.com/PyO3
 
