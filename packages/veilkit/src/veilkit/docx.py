@@ -4,13 +4,13 @@ from collections.abc import Iterator
 from functools import partial
 from io import BytesIO
 from typing import Literal
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile
 
 from docx import Document
 from docx.opc.exceptions import OpcError
 from docx.oxml.exceptions import InvalidXmlError
 from docx.parts.hdrftr import FooterPart, HeaderPart
-from lxml.etree import XMLParser, XMLSyntaxError, _Element, fromstring, tostring
+from lxml.etree import XMLSyntaxError, _Element
 
 from ._files import (
     EditText,
@@ -178,83 +178,23 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
     return result
 
 
-def _rewrite_oxide(data: bytes, edit: EditText) -> bytes:
-    try:
-        from office_oxide import EditableDocument
-    except ImportError:
-        raise ImportError(
-            "Install veilkit[docx-oxide] to select Office Oxide"
-        ) from None
-
-    replacements: dict[str, str] = {}
-
-    def record(text: str, whole: bool) -> list[TextEdit]:
-        edits = edit(text, whole)
-        for start, stop, changed in edits:
-            replacements[text[start:stop]] = changed
-        return edits
-
-    expected = _rewrite(data, record)
-    try:
-        document = EditableDocument.from_bytes(data, "docx")
-        for original in sorted(replacements, key=len, reverse=True):
-            document.replace_text(original, replacements[original])
-        result = document.to_bytes()
-    except (RuntimeError, TypeError, ValueError):
-        raise ValueError("Office Oxide could not rewrite the DOCX") from None
-    check_zip(result)
-    with ZipFile(BytesIO(expected)) as reference, ZipFile(BytesIO(result)) as produced:
-        if set(reference.namelist()) != set(produced.namelist()):
-            raise ValueError("Office Oxide changed the DOCX package scope")
-        for name in reference.namelist():
-            target, observed = reference.read(name), produced.read(name)
-            if target == observed:
-                continue
-            if name.endswith((".xml", ".rels")):
-                try:
-                    parser = XMLParser(
-                        resolve_entities=False,
-                        no_network=True,
-                        remove_blank_text=name == "[Content_Types].xml"
-                        or name.endswith(".rels"),
-                    )
-                    roots = [
-                        fromstring(payload, parser) for payload in (target, observed)
-                    ]
-                    if not any(
-                        root.getroottree().docinfo.doctype for root in roots
-                    ) and tostring(roots[0], method="c14n") == tostring(
-                        roots[1], method="c14n"
-                    ):
-                        continue
-                except (XMLSyntaxError, ValueError):
-                    pass
-            raise ValueError(
-                "Office Oxide output differs from the verified DOCX edit scope"
-            )
-    return result
-
-
-_Engine = Literal["python-docx", "office-oxide"]
-
-
-def _writer(engine: _Engine):
-    if engine == "python-docx":
-        return _rewrite
-    if engine == "office-oxide":
-        return _rewrite_oxide
-    raise ValueError("DOCX engine must be python-docx or office-oxide")
-
-
 def pseudonymize(
-    data: bytes, store: KeysetStore, *, engine: _Engine = "python-docx"
+    data: bytes, store: KeysetStore, *, engine: Literal["python-docx"] = "python-docx"
 ) -> PseudonymizedFile:
     """Replace detected text in the document body, headers, and footers."""
-    return pseudonymize_file(store, partial(_writer(engine), data))
+    if engine != "python-docx":
+        raise ValueError("DOCX engine must be python-docx")
+    return pseudonymize_file(store, partial(_rewrite, data))
 
 
 def restore(
-    data: bytes, keyset_id: str, store: KeysetStore, *, engine: _Engine = "python-docx"
+    data: bytes,
+    keyset_id: str,
+    store: KeysetStore,
+    *,
+    engine: Literal["python-docx"] = "python-docx",
 ) -> bytes:
     """Restore known tokens in the document body, headers, and footers."""
-    return restore_file(keyset_id, store, partial(_writer(engine), data))
+    if engine != "python-docx":
+        raise ValueError("DOCX engine must be python-docx")
+    return restore_file(keyset_id, store, partial(_rewrite, data))

@@ -249,7 +249,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
         self._assert_empty_store()
 
 
-@unittest.skipUnless(_NATIVE_WHEEL, "Install the experimental native XLSX wheel")
+@unittest.skipUnless(_NATIVE_WHEEL, "Install the native XLSX wheel")
 class XlsxBulkTests(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())

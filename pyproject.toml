@@ -1,5 +1,2 @@
 [tool.uv.workspace]
 members = ["packages/*"]
-
-[dependency-groups]
-dev = ["pypdf>=6,<8", "reportlab>=4.4,<6", "xlsxwriter==3.3.4"]

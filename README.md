@@ -58,35 +58,26 @@ SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 3
 | Format | Install | Scope |
 | --- | --- | --- |
 | XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.xlsx_bulk` for values-only export. |
-| PDF | `[pdf]` | Digital text and explicit scan redaction with PyMuPDF. `[pdf-oxide]` adds an opt-in path for simple digital pages. |
-| DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. `[docx-oxide]` adds `engine="office-oxide"`. |
+| DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
-| Image | `[image]` | Explicit-coordinate permanent redaction. Automatic OCR via `[ocr]` is in development. |
+| Image | `[image]` | Permanent redaction of explicit pixel regions. |
 
-`[dictionary]` adds literal dictionary matching. `[polish-ko]` adds local Korean grammar analysis. OCR uses Apple Vision on macOS and RapidOCR ONNX on Windows and Linux. RapidOCR needs locally provisioned detection and Korean recognition models. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+`[dictionary]` adds literal dictionary matching. Korean grammar repair uses a separately installed Kiwi analyzer. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
-Import the DOCX adapter with `from veilkit import docx` and call `docx.pseudonymize(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.restore(result.data, result.keyset_id, store)` with the same store and engine.
+Import the DOCX adapter with `from veilkit import docx` and call `docx.pseudonymize(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.restore(result.data, result.keyset_id, store)` with the same store.
 
 ### DOCX performance
 
-In a synthetic 200-paragraph round trip on macOS ARM64 (Apple M2 Pro), P95 was **31.81 ms** with the default python-docx path and **38.69 ms** with optional Office Oxide. Both passed 20/20 output checks. The timed path includes encrypted SQLite keyset storage and restoration.
+In a synthetic 200-paragraph round trip on macOS ARM64 (Apple M2 Pro), P95 was **31.81 ms** with python-docx, with 20/20 output checks passing. The timed path includes encrypted SQLite keyset storage and restoration.
 
 ## Develop
 
 ```sh
-uv run --locked --package veilkit --extra all python -m unittest discover -s packages/veilkit/tests
+uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
-```
-
-To replay the supported storage backends on synthetic keysets, select SQLite and RocksDB explicitly.
-
-```sh
-uv run --locked --package veilkit --extra rocksdb python -m benchmarks.local_keysets \
-  --backend sqlite-current --backend rocks-veilkit --sizes 100 --samples 3 --warmups 1 \
-  --out /tmp/veilkit-keysets.json
 ```
 
 ## License
 
-Veilkit is [MIT licensed](LICENSE). The `[pdf]`, `[pdf-oxide]`, and `[all]` extras install PyMuPDF, which is available under AGPL-3.0 or Artifex commercial terms. [PyMuPDF licensing](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright)
+Veilkit is [MIT licensed](LICENSE). Optional Python dependencies are installed separately under their own terms. The native wheels include notices for their Rust dependencies. [Third-party licenses](THIRD_PARTY_NOTICES.md)

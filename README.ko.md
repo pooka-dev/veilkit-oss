@@ -58,35 +58,26 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 | 포맷 | 설치 | 범위 |
 | --- | --- | --- |
 | XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.xlsx_bulk` 사용 가능 |
-| PDF | `[pdf]` | PyMuPDF 기반 텍스트 처리와 지정 스캔 영역 가림. 단순 디지털 PDF에는 `[pdf-oxide]` 선택 가능 |
-| DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트. `[docx-oxide]` 설치 후 `engine="office-oxide"` 선택 가능 |
+| DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
-| 이미지 | `[image]` | 지정 영역 영구 가림. `[ocr]` 자동 탐지는 개발 중 |
+| 이미지 | `[image]` | 지정 픽셀 영역 영구 가림 |
 
-`[dictionary]`는 리터럴 사전 탐지, `[polish-ko]`는 로컬 한국어 조사 분석을 추가합니다. OCR은 macOS에서 Apple Vision, Windows·Linux에서 RapidOCR ONNX를 사용합니다. RapidOCR은 로컬에 준비한 탐지 모델과 한국어 인식 모델을 사용합니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+`[dictionary]`는 리터럴 사전 탐지를 추가합니다. 한국어 조사 보정에는 별도 설치한 Kiwi 분석기가 필요합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
-`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.pseudonymize(path.read_bytes(), store)`로 가명처리합니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소와 엔진을 사용해 `docx.restore(result.data, result.keyset_id, store)`를 호출합니다.
+`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.pseudonymize(path.read_bytes(), store)`로 가명처리합니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.restore(result.data, result.keyset_id, store)`를 호출합니다.
 
 ### DOCX 성능
 
-macOS ARM64(Apple M2 Pro)에서 200문단 합성 문서를 왕복 처리한 P95는 기본 python-docx **31.81ms**, 선택형 Office Oxide **38.69ms**였습니다. 각 경로는 출력 검증 20회를 통과했습니다. 측정에는 암호화 SQLite 키셋 저장과 복원이 포함됩니다.
+macOS ARM64(Apple M2 Pro)에서 200문단 합성 문서를 왕복 처리한 P95는 python-docx에서 **31.81ms**였으며 출력 검증 20회를 통과했습니다. 측정에는 암호화 SQLite 키셋 저장과 복원이 포함됩니다.
 
 ## 개발
 
 ```sh
-uv run --locked --package veilkit --extra all python -m unittest discover -s packages/veilkit/tests
+uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
-```
-
-합성 키셋으로 지원 저장소를 재검증하려면 SQLite와 RocksDB 경로를 지정합니다.
-
-```sh
-uv run --locked --package veilkit --extra rocksdb python -m benchmarks.local_keysets \
-  --backend sqlite-current --backend rocks-veilkit --sizes 100 --samples 3 --warmups 1 \
-  --out /tmp/veilkit-keysets.json
 ```
 
 ## 라이선스
 
-Veilkit은 [MIT 라이선스](LICENSE)를 따릅니다. `[pdf]`, `[pdf-oxide]`, `[all]`로 설치되는 PyMuPDF에는 AGPL-3.0 또는 Artifex 상용 조건이 적용됩니다. [PyMuPDF 라이선스](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright)
+Veilkit은 [MIT 라이선스](LICENSE)를 따릅니다. 선택형 Python 의존성은 각 라이선스에 따라 별도 설치됩니다. 네이티브 휠에는 Rust 의존성 고지가 포함됩니다. [제3자 라이선스](THIRD_PARTY_NOTICES.md)

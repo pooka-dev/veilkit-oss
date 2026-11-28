@@ -1,29 +1,16 @@
-"""Detect local OCR regions and permanently redact image pixels."""
+"""Permanently redact explicit image regions."""
 
-import re
-from collections import defaultdict
 from collections.abc import Iterable
-from csv import QUOTE_NONE, DictReader
 from dataclasses import dataclass
-from io import BytesIO, StringIO
-from os import PathLike
-from subprocess import CalledProcessError, TimeoutExpired, run
-from threading import TIMEOUT_MAX
+from io import BytesIO
 from typing import Literal
 from warnings import catch_warnings, simplefilter
 
 from PIL import ExifTags, Image, ImageDraw, ImageOps
 
-from ._detection import detect_pii
-
 _FORMATS = ("PNG", "JPEG", "WEBP")
 _FILE_LIMIT = 16 * 1024 * 1024
 _PIXEL_LIMIT = 20_000_000
-_OCR_LANGUAGE = re.compile(r"[A-Za-z0-9_]+(?:\+[A-Za-z0-9_]+)*")
-_OCR_FAILURE = (
-    "Local OCR failed. Check Tesseract, the requested language data, and the timeout."
-)
-OCRBackend = Literal["auto", "vision", "vision-word", "rapidocr", "tesseract"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,129 +72,21 @@ def _require_inside(region: Region, image: Image.Image) -> None:
         raise ValueError("Region extends outside the orientation-corrected image")
 
 
-def _ocr_lines(
-    image: Image.Image, language: str, timeout: float
-) -> Iterable[list[tuple[str, Region]]]:
-    png = BytesIO()
-    image.save(png, format="PNG")
-    try:
-        output = run(
-            [
-                "tesseract",
-                "stdin",
-                "stdout",
-                "-l",
-                language,
-                "-c",
-                "tessedit_create_tsv=1",
-            ],
-            input=png.getvalue(),
-            capture_output=True,
-            timeout=timeout,
-            check=True,
-        )
-        tsv = output.stdout.decode("utf-8")
-    except (OSError, CalledProcessError, TimeoutExpired, UnicodeDecodeError):
-        raise RuntimeError(_OCR_FAILURE) from None
-    # Tesseract can succeed even when a requested model fails to load.
-    if b"Failed loading language" in output.stderr:
-        raise RuntimeError(_OCR_FAILURE)
-
-    lines: dict[tuple[int, ...], list[tuple[str, Region]]] = defaultdict(list)
-    axes = ("page_num", "block_num", "par_num", "line_num")
-    coordinates = ("left", "top", "width", "height")
-    rows = DictReader(StringIO(tsv), delimiter="\t", quoting=QUOTE_NONE)
-    if not {*axes, *coordinates, "text", "level"} <= set(rows.fieldnames or ()):
-        raise RuntimeError("Local OCR returned invalid TSV")
-    for row in rows:
-        word = (row["text"] or "").strip()
-        if row["level"] != "5" or not word:
-            continue
-        left, top, width, height = (int(row[key]) for key in coordinates)
-        if width <= 0 or height <= 0:
-            continue
-        box = Region(left, top, left + width, top + height)
-        _require_inside(box, image)
-        line = tuple(int(row[key]) for key in axes)
-        lines[line].append((word, box))
-    return lines.values()
-
-
-def _detect(
-    image: Image.Image,
-    language: str,
-    timeout: float,
-    backend: OCRBackend,
-    model_dir: str | PathLike[str] | None,
-) -> list[Region]:
-    from . import _image_ocr
-
-    if not isinstance(language, str) or _OCR_LANGUAGE.fullmatch(language) is None:
-        raise ValueError("OCR language must be a code or a '+'-separated list of codes")
-    if type(timeout) not in (int, float) or not 0 < timeout <= TIMEOUT_MAX:
-        raise ValueError("OCR timeout must be positive and within the supported range")
-    selected = _image_ocr.select(backend)
-    if selected != "tesseract":
-        return _image_ocr.detect(image, selected, language, timeout, model_dir)
-
-    regions: list[Region] = []
-    for line in _ocr_lines(image, language, timeout):
-        spans: list[tuple[int, int, Region]] = []
-        offset = 0
-        for word, box in line:
-            end = offset + len(word)
-            spans.append((offset, end, box))
-            offset = end + 1
-
-        for match in detect_pii(" ".join(word for word, _ in line)):
-            boxes = [
-                box
-                for start, end, box in spans
-                if start < match.end and end > match.start
-            ]
-            if boxes:
-                regions.append(
-                    Region(
-                        min(box.left for box in boxes),
-                        min(box.top for box in boxes),
-                        max(box.right for box in boxes),
-                        max(box.bottom for box in boxes),
-                    )
-                )
-    return regions
-
-
-def detect_regions(
-    data: bytes,
-    *,
-    language: str = "kor+eng",
-    timeout: float = 10,
-    backend: OCRBackend = "auto",
-    model_dir: str | PathLike[str] | None = None,
-) -> list[Region]:
-    """Return image regions for structured PII detected in local OCR text."""
-    return _detect(_decode(data), language, timeout, backend, model_dir)
-
-
 def redact(
     data: bytes,
-    regions: Iterable[Region] | None = None,
+    regions: Iterable[Region],
     *,
     padding: int = 2,
-    language: str = "kor+eng",
-    timeout: float = 10,
-    backend: OCRBackend = "auto",
-    model_dir: str | PathLike[str] | None = None,
     pixel_engine: Literal["pillow", "rust"] = "pillow",
 ) -> bytes:
-    """Paint explicit or OCR-detected regions black and return a fresh PNG."""
+    """Paint explicit regions black and return a fresh PNG."""
     if type(padding) is not int or padding < 0:
         raise ValueError("Padding must be a nonnegative integer")
+    if regions is None:
+        raise ValueError("Explicit regions are required")
     if pixel_engine == "rust":
         from . import _native_formats
 
-        if regions is None:
-            raise ValueError("The Rust PNG engine requires explicit regions")
         if len(data) > _FILE_LIMIT:
             raise ValueError("Image exceeds the 16 MiB input limit")
         boxes = []
@@ -223,8 +102,6 @@ def redact(
     if pixel_engine != "pillow":
         raise ValueError("Pixel engine must be pillow or rust")
     image = _decode(data)
-    if regions is None:
-        regions = _detect(image, language, timeout, backend, model_dir)
     draw = ImageDraw.Draw(image)
     for region in regions:
         _require_inside(region, image)

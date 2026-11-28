@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import os
 from contextlib import closing
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
 from threading import Lock
-from types import ModuleType
 from typing import TYPE_CHECKING, Self
 
 from ._keyset_crypto import (
     _AUTHENTICATION_FAILED,
     _KEY_SALT_BYTES,
+    _SURROGATE,
     KeysetAuthenticationError,
     _KeysetCipher,
     _validated_entries,
@@ -48,24 +49,24 @@ def _sync_directory(path: Path) -> None:
 
 
 class _RocksCipher(_KeysetCipher):
-    def __init__(self, key: bytes, salt: bytes, codec: ModuleType) -> None:
-        self._json = codec
+    def __init__(self, key: bytes, salt: bytes) -> None:
         super().__init__(key, salt, namespace=_NAMESPACE)
 
     def seal_originals(self, keyset_id: str, originals: tuple[str, ...]) -> bytes:
         if any(type(value) is not str for value in originals):
             raise ValueError("Keyset values must be valid UTF-8 text.")
         try:
-            data = self._json.dumps(originals)
-        except self._json.JSONEncodeError:
+            data = json.dumps(originals, ensure_ascii=False, separators=(",", ":"))
+            encoded = data.encode("utf-8")
+        except UnicodeEncodeError:
             raise ValueError("Keyset values must be valid UTF-8 text.") from None
-        return self._encrypt(data, self._keyset_aad(keyset_id))
+        return self._encrypt(encoded, self._keyset_aad(keyset_id))
 
     def open_mapping(self, keyset_id: str, payload: bytes) -> dict[str, str]:
         plaintext = self._decrypt(payload, self._keyset_aad(keyset_id))
         try:
-            data = self._json.loads(plaintext)
-        except self._json.JSONDecodeError:
+            data = json.loads(plaintext.decode("utf-8"))
+        except (ValueError, RecursionError):
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
         if not isinstance(data, list):
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
@@ -73,7 +74,7 @@ class _RocksCipher(_KeysetCipher):
             # Migrated keysets can have gaps in their ordinals.
             entries = _validated_entries(data)
         else:
-            if any(type(value) is not str for value in data):
+            if any(type(value) is not str or _SURROGATE.search(value) for value in data):
                 raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
             entries = enumerate(data, start=1)
         return {str(ordinal): original for ordinal, original in entries}
@@ -103,7 +104,6 @@ class RocksDBKeysetStore:
         validate_key(key)
         _require_encrypted_path(path)
         try:
-            import orjson
             from rocksdict import (
                 AccessType,
                 DBCompressionType,
@@ -140,7 +140,7 @@ class RocksDBKeysetStore:
             if metadata is None:
                 raise ValueError(_UNSUPPORTED)
             salt = metadata[:_KEY_SALT_BYTES]
-            cipher = _RocksCipher(key, salt, orjson)
+            cipher = _RocksCipher(key, salt)
             cipher.verify_key_check(metadata[_KEY_SALT_BYTES:])
 
         writes = WriteOptions()
@@ -160,7 +160,7 @@ class RocksDBKeysetStore:
                 if next(iter(database.keys()), None) is not None:
                     raise ValueError(_UNSUPPORTED)
                 salt = os.urandom(_KEY_SALT_BYTES)
-                cipher = _RocksCipher(key, salt, orjson)
+                cipher = _RocksCipher(key, salt)
                 if not migrating:
                     database.put(_HEADER, salt + cipher.new_key_check())
                 _sync_directory(path.parent)

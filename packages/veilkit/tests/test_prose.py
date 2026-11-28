@@ -243,24 +243,17 @@ class ProsePolishTests(unittest.TestCase):
                 )
                 tokenize.assert_called_once_with("제주는 확인했다.")
 
-    @unittest.skipUnless(find_spec("kiwipiepy"), "Install veilkit[polish-ko]")
-    def test_real_kiwi_checks_five_families_hints_and_supplements(self):
-        korean = ProsePolisher(
-            "ko", korean_readings={"IBM": "아이비엠", "2026-01": "이천이십육년 일월"}
-        )
-        cases = (
-            (f"{_token(1)}는 확인했다.", "민준은 확인했다."),
-            (f"{_token(1)}가 들어왔다.", "민준이 들어왔다."),
-            (f"{_token(1)}를 불렀다.", "민준을 불렀다."),
-            (f"{_token(1)}와 지수가 들어왔다.", "민준과 지수가 들어왔다."),
-            (f"{_token(1)}로만 이동했다.", "민준으로만 이동했다."),
-            (f"{_token(15)}는 확인했다.", "IBM은 확인했다."),
-            (f"{_token(11)}으로 이동했다.", "2026-01로 이동했다."),
-            (f"{_token(8)}는 확인했다.", "XQ9는 확인했다."),
-        )
-        for source, expected in cases:
-            with self.subTest(source=source):
-                self.assertEqual(korean.restore(source, _KEYSET, self.store), expected)
+    def test_korean_repairs_a_confirmed_particle_with_a_local_tokenizer(self):
+        source = f"{_token(1)}는 확인했다."
+        tokens = [
+            SimpleNamespace(form="제주", tag="NNP", start=0, len=2),
+            SimpleNamespace(form="는", tag="JX", start=2, len=1),
+        ]
+        with patch("veilkit.prose._tokenize", return_value=tokens):
+            self.assertEqual(
+                ProsePolisher("ko").restore(source, _KEYSET, self.store),
+                "민준은 확인했다.",
+            )
 
     @unittest.skipUnless(
         find_spec("veilkit_native_formats"), "Build the native format wheel"

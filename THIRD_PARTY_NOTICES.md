@@ -1,0 +1,40 @@
+# Third-party licenses
+
+The Veilkit Python distribution is MIT. Its base install has no third-party runtime dependencies. Optional Python dependencies are installed as separate upstream distributions. The table describes the locked dependencies for local verification. Each upstream distribution carries its own terms and may contain separate notices for its bundled components.
+
+| Installation | Dependency licenses |
+| --- | --- |
+| `[encryption]` | cryptography (Apache-2.0 or BSD-3-Clause), cffi (MIT-0), pycparser (BSD-3-Clause) |
+| `[rocksdb]` | Encryption dependencies plus RocksDict (MIT). Its embedded RocksDB has an Apache-2.0 option. |
+| `[dictionary]` | pyahocorasick (BSD-3-Clause and public-domain components) |
+| `[xlsx]` | openpyxl and et_xmlfile (MIT), defusedxml (PSF License v2), lxml (BSD-3-Clause) |
+| `[docx]` | python-docx (MIT), lxml (BSD-3-Clause), typing-extensions (PSF-2.0) |
+| `[hwpx]` | lxml (BSD-3-Clause) |
+| `[image]` | Pillow (MIT-CMU) |
+
+For a downstream application that bundles the upstream wheels, consult the notices in the exact platform artifacts, including [lxml's component notices](https://github.com/lxml/lxml/blob/lxml-6.1.3/LICENSES.txt) and [Pillow's bundled libraries](https://pillow.readthedocs.io/en/stable/installation.html#external-libraries). Veilkit wheels do not bundle those Python dependencies. Korean grammar repair can use a separately installed Kiwi analyzer. Its model and dependencies retain their own terms, including [tqdm's MPL-2.0 and MIT terms](https://tqdm.github.io/licence/).
+
+## Native wheels
+
+Veilkit's Rust source is MIT. The native wheels include the dependency license texts and notices for their locked Cargo graphs.
+
+- [CSV, Markdown and PNG](native/formats/THIRD_PARTY_NOTICES.txt)
+- [XLSX](native/xlsx/THIRD_PARTY_NOTICES.txt)
+
+Regenerate these files with cargo-about 0.9.3 when changing either Cargo.lock. Run the command from the repository root for `formats` and `xlsx`.
+
+```sh
+crate=xlsx
+notice="native/$crate/THIRD_PARTY_NOTICES.txt"
+cargo about generate --locked --fail --all-features \
+  --manifest-path "native/$crate/Cargo.toml" --config native/about.toml \
+  native/third-party.hbs --output-file "$notice"
+python - "$notice" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+lines = (line.rstrip() for line in path.read_text(encoding="utf-8").splitlines())
+path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+PY
+```

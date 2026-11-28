@@ -28,7 +28,7 @@ _OTHER = "010-0000-0000"
 
 
 @unittest.skipUnless(
-    all(find_spec(name) for name in ("cryptography", "orjson", "rocksdict")),
+    all(find_spec(name) for name in ("cryptography", "rocksdict")),
     "Install the rocksdb extra",
 )
 class RocksKeysetStoreTests(unittest.TestCase):

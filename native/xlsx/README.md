@@ -45,13 +45,3 @@ restored = xlsx.restore(masked.data, masked.keyset_id, store, engine="umya")
 ```
 
 The adapter prunes unused shared strings and invalidates text formula caches before returning the workbook.
-
-## Replay the workbook benchmark
-
-Run the verified public API replay from the repository root. The locked development group provides XlsxWriter for synthetic fixture generation.
-
-```sh
-uv run --locked --package veilkit --extra all --with "$bulk_wheel" \
-  python -m benchmarks.format_engine_replay --rows 2000 --samples 3 --warmups 1 \
-  --out /tmp/veilkit-format-replay.json
-```

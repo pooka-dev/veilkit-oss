@@ -8,7 +8,8 @@ version = "0.1.0"
 description = "Optional Rust XLSX engines for Veilkit"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "MIT AND Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND BSD-3-Clause AND Unicode-3.0 AND Zlib"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 
 [tool.maturin]
 features = ["python"]

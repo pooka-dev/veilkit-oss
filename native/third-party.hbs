@@ -1,0 +1,14 @@
+# Third-party Rust licenses
+
+This notice covers the locked dependency graph of this native wheel.
+
+{{#each licenses}}
+## {{id}}
+
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}
