@@ -31,11 +31,15 @@ jobs:
     name: Verify the released Python artifacts
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      needs-upload: ${{ steps.assets.outputs.needs-upload }}
     steps:
       - name: Download the wheel and sdist from the published release
+        id: assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          REGISTRY_HOST: ${{ inputs.registry == 'testpypi' && 'test.pypi.org' || 'pypi.org' }}
         run: |
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(rc(0|[1-9][0-9]*))?$ ]]
           [[ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" == false ]]
@@ -49,17 +53,37 @@ jobs:
             awk -v file="$file" '$2 == file {print; count++} END {exit count != 1}' SHA256SUMS \
               | sha256sum --strict -c -
           done
+          status_code=$(curl --silent --show-error --max-time 20 --write-out '%{http_code}' \
+            --output registry.json "https://$REGISTRY_HOST/pypi/veilkit/$version/json")
+          if [[ "$status_code" == 404 ]]; then
+            printf '{"urls":[]}\n' > registry.json
+          else
+            [[ "$status_code" == 200 ]]
+          fi
+          mkdir pending
+          upload=false
+          for file in "$wheel" "$sdist"; do
+            published=$(jq -r --arg name "$file" '.urls[] | select(.filename == $name) | .digests.sha256' registry.json)
+            if [[ -n "$published" ]]; then
+              printf '%s  %s\n' "$published" "$file" | sha256sum --strict -c -
+            else
+              cp "$file" pending/
+              upload=true
+            fi
+          done
+          printf 'needs-upload=%s\n' "$upload" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.assets.outputs.needs-upload == 'true'
         with:
           name: pypi-core-dist
-          path: |
-            work/*.whl
-            work/*.tar.gz
+          path: work/pending/*
+          overwrite: true
           if-no-files-found: error
 
   publish:
     name: Publish through PyPI Trusted Publishing
     needs: collect
+    if: needs.collect.outputs.needs-upload == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: ${{ inputs.registry }}
