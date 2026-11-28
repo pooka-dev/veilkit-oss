@@ -1,4 +1,4 @@
-"""Pseudonymize native OWPML text in a HWPX package."""
+"""Veil native OWPML text in a HWPX package."""
 
 import re
 from collections.abc import Iterator
@@ -12,15 +12,17 @@ from zlib import error as ZlibError
 
 from lxml import etree
 
+from ._detection import DictionaryMatcher
 from ._files import (
     EditText,
     PseudonymizedFile,
     check_zip,
-    pseudonymize_file,
-    restore_file,
     rewrite_text_nodes,
+    unveil_file,
+    veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._text import _Pseudonymizer
 
 _HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 _SEC = "{http://www.hancom.co.kr/hwpml/2011/section}sec"
@@ -207,11 +209,23 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
     return result
 
 
-def pseudonymize(data: bytes, store: KeysetStore) -> PseudonymizedFile:
+def veil(
+    data: bytes,
+    store: KeysetStore,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+) -> PseudonymizedFile:
     """Replace detected text in HWPX sections using one persisted keyset."""
-    return pseudonymize_file(store, partial(_rewrite, data))
+    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    return veil_file(store, partial(_rewrite, data), veiler)
 
 
-def restore(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
+def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
     """Restore known tokens in HWPX sections."""
-    return restore_file(keyset_id, store, partial(_rewrite, data))
+    return unveil_file(keyset_id, store, partial(_rewrite, data))
+
+
+pseudonymize = veil
+restore = unveil

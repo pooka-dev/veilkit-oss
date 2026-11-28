@@ -1,6 +1,6 @@
-"""Detect, pseudonymize, and restore sensitive text locally."""
+"""Detect, veil, and unveil sensitive text locally."""
 
-from ._detection import DictionaryMatcher, PiiMatch, detect_pii
+from ._detection import DictionaryMatcher, PiiMatch, detect, detect_pii
 from ._files import PseudonymizedFile
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_migration import migrate_keyset_store
@@ -14,6 +14,9 @@ from ._text import (
     pseudonymize,
     restore,
     restore_with_spans,
+    unveil,
+    unveil_with_spans,
+    veil,
 )
 
 __all__ = [
@@ -28,9 +31,13 @@ __all__ = [
     "RestoredText",
     "RocksDBKeysetStore",
     "SQLiteKeysetStore",
+    "detect",
     "detect_pii",
     "migrate_keyset_store",
     "pseudonymize",
     "restore",
     "restore_with_spans",
+    "unveil",
+    "unveil_with_spans",
+    "veil",
 ]

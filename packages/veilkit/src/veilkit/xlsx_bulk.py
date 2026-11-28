@@ -3,9 +3,10 @@
 from types import ModuleType
 from typing import Literal
 
+from ._detection import DictionaryMatcher
 from ._files import PseudonymizedFile, apply_edits, check_zip
 from ._keyset_store import KeysetStore
-from ._text import _load_keyset, _Pseudonymizer
+from ._text import _Pseudonymizer, _load_keyset, _xlsx_cell_value_prefix
 from .xlsx import _MAX_COLUMN, _MAX_ROW, _bounds, _preflight, _validate_scope
 
 
@@ -19,7 +20,7 @@ def _backend() -> ModuleType:
     return veilkit_native_xlsx
 
 
-def pseudonymize(
+def veil(
     data: bytes,
     store: KeysetStore,
     *,
@@ -28,14 +29,19 @@ def pseudonymize(
     columns: tuple[int, int] | None = None,
     header_rows: int = 1,
     mode: Literal["all", "pii"] = "all",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
 ) -> PseudonymizedFile:
     """Read, mask and export cell values to a newly generated XLSX workbook."""
-    _validate_scope(sheet, header_rows, mode)
+    _validate_scope(sheet, header_rows)
+    if mode not in ("all", "pii"):
+        raise ValueError("mode must be 'pii' or 'all'")
     row_bounds = _bounds(rows, _MAX_ROW, "rows")
     column_bounds = _bounds(columns, _MAX_COLUMN, "columns")
     native = _backend()
     _preflight(data, validate_grid=True)
-    pseudonymizer = _Pseudonymizer()
+    pseudonymizer = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
 
     def edit_batch(texts: list[str]) -> list[str]:
         return [apply_edits(text, pseudonymizer.edits(text, False)) for text in texts]
@@ -57,11 +63,18 @@ def pseudonymize(
     return PseudonymizedFile(output, pseudonymizer.keyset_id)
 
 
-def restore(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
+def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
     """Restore exact keyset tokens and export the recovered workbook values."""
     native = _backend()
     originals = _load_keyset(keyset_id, store)
+    cell_prefix = _xlsx_cell_value_prefix(keyset_id)
+    if any(value.startswith(cell_prefix) for value in originals.values()):
+        raise ValueError("XLSX typed cell keysets require the openpyxl engine")
     _preflight(data, validate_grid=True)
     output = native.restore(data, keyset_id, originals)
     check_zip(output)
     return output
+
+
+pseudonymize = veil
+restore = unveil

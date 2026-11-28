@@ -7,18 +7,61 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from veilkit import (
     KeysetNotFoundError,
     SQLiteKeysetStore,
+    detect,
     detect_pii,
     pseudonymize,
     restore,
+    unveil,
+    unveil_with_spans,
+    veil,
 )
 from veilkit._detection import _RULES, _merge_matches, _rule_candidates
 
 
 class DetectionTests(unittest.TestCase):
+    def test_numbers_cover_unicode_decimals_and_preserve_pii_priority(self):
+        token = f"[[veilkit:{'a' * 32}:1]]"
+        source = f"demo8@example.org {token} -1,234.50 ６．０ ١٬٠٠٠٫٥ +.5 1.2e-4 1.e-3."
+        self.assertEqual([match.kind for match in detect(source)], ["EMAIL"])
+        self.assertEqual(
+            [
+                (match.kind, source[match.start : match.end])
+                for match in detect(source, numbers=True)
+            ],
+            [
+                ("EMAIL", "demo8@example.org"),
+                ("NUMBER", "-1,234.50"),
+                ("NUMBER", "６．０"),
+                ("NUMBER", "١٬٠٠٠٫٥"),
+                ("NUMBER", "+.5"),
+                ("NUMBER", "1.2e-4"),
+                ("NUMBER", "1.e-3"),
+            ],
+        )
+
+    def test_nouns_use_source_offsets_and_keep_particles(self):
+        token = f"[[veilkit:{'a' * 32}:cell:1]]"
+        source = f"{token}🙂 부산에서 고양이 두 마리를 봤다"
+        tokens = [
+            SimpleNamespace(start=2, len=2, tag="NNP"),
+            SimpleNamespace(start=4, len=2, tag="JKB"),
+            SimpleNamespace(start=7, len=3, tag="NNG"),
+            SimpleNamespace(start=11, len=1, tag="MM"),
+            SimpleNamespace(start=13, len=2, tag="NNB"),
+        ]
+        with patch("veilkit._detection._tokenize_korean", return_value=tokens):
+            found = detect(source, nouns=True)
+        self.assertEqual(
+            [(match.kind, source[match.start : match.end]) for match in found],
+            [("NOUN", "부산"), ("NOUN", "고양이"), ("NOUN", "마리")],
+        )
+
     def test_rule_landmarks_match_a_full_scan_on_mixed_unicode(self):
         randomizer = random.Random(261127013)
         fragments = (
@@ -114,6 +157,27 @@ class KeysetTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_new_names_restore_legacy_keys_and_optional_matches(self):
+        source = "금액 -34.50, 참조 ９, 연락처 demo@example.org"
+        legacy = pseudonymize(source, self.store)
+        self.assertEqual(unveil(legacy.text, legacy.keyset_id, self.store), source)
+        self.assertEqual(detect(source), detect_pii(source))
+
+        result = veil(legacy.text, self.store, numbers=True)
+        self.assertIn(legacy.text.split()[-1], result.text)
+        self.assertNotIn("-34.50", result.text)
+        self.assertNotIn("９", result.text)
+        self.assertEqual(restore(result.text, result.keyset_id, self.store), legacy.text)
+        trace = unveil_with_spans(result.text, result.keyset_id, self.store)
+        self.assertEqual(trace.text, legacy.text)
+        self.assertEqual([span.original for span in trace.spans], ["-34.50", "９"])
+
+    def test_detector_flags_reject_non_booleans(self):
+        with self.assertRaisesRegex(TypeError, "must be booleans"):
+            detect("", numbers=1)
+        with self.assertRaisesRegex(TypeError, "must be booleans"):
+            veil("", self.store, nouns="false")
 
     def test_requires_an_encryption_key_by_default_before_creating_a_file(self):
         path = self.path.with_name("missing-key.sqlite3")

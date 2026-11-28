@@ -1,6 +1,6 @@
 # veilkit
 
-Detect structured PII in plain text, replace it with scoped tokens, and restore it from a local keyset. The base package uses the Python 3.11+ standard library.
+Use `detect` to find sensitive spans, `veil` to replace them with scoped tokens, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
 
 Optional extras add XLSX, DOCX, HWPX, and explicit image redaction. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported.
 
@@ -10,6 +10,8 @@ SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and ope
 
 SQLite is the default storage choice for POOKA. Applications pass a store explicitly to the Veilkit API. Independent local processes can use the same encrypted SQLite keyset file. To use another database, provide an adapter that implements `KeysetStore` and pass it as `store` to the text and document APIs.
 
-Use `restore_with_spans` to get exact text and offsets. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation. Install `kiwipiepy` separately to enable Korean analysis.
+Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
+
+Use `xlsx.veil(data, store, mode="all_cells")` with the default openpyxl engine to veil populated data rows below the first header row, then `xlsx.unveil` to restore the cell values and types.
 
 See the [veilkit repository](https://github.com/pooka-dev/veilkit-oss) for the quickstart and roadmap.

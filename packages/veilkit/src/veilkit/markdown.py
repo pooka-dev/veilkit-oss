@@ -1,18 +1,19 @@
-"""Pseudonymize literal CommonMark prose with the optional Rust wheel."""
+"""Veil literal CommonMark prose with the optional Rust wheel."""
 
 import re
 from functools import partial
 
 from . import _native_formats
+from ._detection import DictionaryMatcher
 from ._files import (
     EditText,
     PseudonymizedFile,
     apply_edits,
-    pseudonymize_file,
-    restore_file,
+    unveil_file,
+    veil_file,
 )
 from ._keyset_store import KeysetStore
-from ._text import _trace_restoration
+from ._text import _Pseudonymizer, _trace_restoration
 from .prose import ProsePolisher, _has_ambiguous_quotes
 
 _LIMIT = 16 * 1024 * 1024
@@ -75,12 +76,20 @@ def _rewrite(
     return output
 
 
-def pseudonymize(data: bytes, store: KeysetStore) -> PseudonymizedFile:
-    """Replace detected PII in literal prose without rewriting markup."""
-    return pseudonymize_file(store, partial(_rewrite, data))
+def veil(
+    data: bytes,
+    store: KeysetStore,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+) -> PseudonymizedFile:
+    """Replace detected spans in literal prose without rewriting markup."""
+    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    return veil_file(store, partial(_rewrite, data), veiler)
 
 
-def restore(
+def unveil(
     data: bytes,
     keyset_id: str,
     store: KeysetStore,
@@ -88,8 +97,12 @@ def restore(
     polisher: ProsePolisher | None = None,
 ) -> bytes:
     """Restore known tokens in literal prose with optional adjacent grammar repair."""
-    return restore_file(
+    return unveil_file(
         keyset_id,
         store,
         partial(_rewrite, data, restore_tokens=True, polisher=polisher),
     )
+
+
+pseudonymize = veil
+restore = unveil

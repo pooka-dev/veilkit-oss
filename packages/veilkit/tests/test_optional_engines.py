@@ -12,10 +12,13 @@ from veilkit import (
     DictionaryMatcher,
     SQLiteKeysetStore,
     csv,
+    detect,
     detect_pii,
     markdown,
     pseudonymize,
     restore,
+    unveil,
+    veil,
 )
 
 
@@ -52,10 +55,42 @@ class DictionaryTests(OptionalTests):
         )
 
 
+@unittest.skipUnless(find_spec("kiwipiepy"), "Install kiwipiepy")
+class NounDetectionTests(OptionalTests):
+    def test_local_korean_analyzer_round_trips_nouns_and_numbers(self):
+        source = "🙂 고양이가 산책을 했다. 눈금은 -3.5였다."
+        matches = detect(source, nouns=True, numbers=True)
+        self.assertIn(
+            ("NOUN", "고양이"), [(m.kind, source[m.start : m.end]) for m in matches]
+        )
+        masked = veil(source, self.store, nouns=True, numbers=True)
+        self.assertNotIn("고양이", masked.text)
+        self.assertNotIn("-3.5", masked.text)
+        self.assertIn("가", masked.text)
+        self.assertEqual(unveil(masked.text, masked.keyset_id, self.store), source)
+
+
 @unittest.skipUnless(
     find_spec("veilkit_native_formats"), "Install the optional native-format wheel"
 )
 class NativeFormatTests(OptionalTests):
+    def test_number_detection_preserves_native_csv_and_markdown_syntax(self):
+        csv_data = b'Amount,Unit\r\n"-1,234.56",kg\r\n'
+        masked_csv = csv.veil(csv_data, self.store, numbers=True)
+        self.assertNotIn(b"1,234.56", masked_csv.data)
+        self.assertEqual(
+            csv.unveil(masked_csv.data, masked_csv.keyset_id, self.store), csv_data
+        )
+
+        markdown_data = b"The amount is -1,234.56. `3.4` stays as code.\n"
+        masked_markup = markdown.veil(markdown_data, self.store, numbers=True)
+        self.assertNotIn(b"1,234.56", masked_markup.data)
+        self.assertIn(b"`3.4`", masked_markup.data)
+        self.assertEqual(
+            markdown.unveil(masked_markup.data, masked_markup.keyset_id, self.store),
+            markdown_data,
+        )
+
     def test_csv_scopes_quoted_utf8_fields_and_keeps_the_header(self):
         source = (
             BOM_UTF8

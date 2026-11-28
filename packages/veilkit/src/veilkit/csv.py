@@ -1,18 +1,20 @@
-"""Pseudonymize UTF-8 comma-separated records with the optional Rust wheel."""
+"""Veil UTF-8 comma-separated records with the optional Rust wheel."""
 
 from codecs import BOM_UTF8
 from functools import partial
 from typing import Literal
 
 from . import _native_formats
+from ._detection import DictionaryMatcher
 from ._files import (
     EditText,
     PseudonymizedFile,
     apply_edits,
-    pseudonymize_file,
-    restore_file,
+    unveil_file,
+    veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._text import _Pseudonymizer
 
 _LIMIT = 16 * 1024 * 1024
 
@@ -40,13 +42,16 @@ def _rewrite(
     return output
 
 
-def pseudonymize(
+def veil(
     data: bytes,
     store: KeysetStore,
     *,
     header: bool = True,
     columns: tuple[int, int] | None = None,
     mode: Literal["pii", "all"] = "pii",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
 ) -> PseudonymizedFile:
     """Mask cells in the inclusive one-based column scope."""
     if type(header) is not bool or mode not in ("all", "pii"):
@@ -58,18 +63,24 @@ def pseudonymize(
         or not 1 <= columns[0] <= columns[1] <= _LIMIT
     ):
         raise ValueError("CSV columns must be an inclusive one-based pair")
-    return pseudonymize_file(
+    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    return veil_file(
         store,
         partial(_rewrite, data, header=header, columns=columns, whole=mode == "all"),
+        veiler,
     )
 
 
-def restore(
+def unveil(
     data: bytes, keyset_id: str, store: KeysetStore, *, header: bool = True
 ) -> bytes:
     """Restore tokens across the CSV data rows."""
     if type(header) is not bool:
         raise ValueError("CSV header must be a boolean")
-    return restore_file(
+    return unveil_file(
         keyset_id, store, partial(_rewrite, data, header=header, columns=None)
     )
+
+
+pseudonymize = veil
+restore = unveil

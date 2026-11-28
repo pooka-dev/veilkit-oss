@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from ._detection import DictionaryMatcher, detect_pii
+from ._detection import DictionaryMatcher, _validate_options, detect
 from ._keyset_store import _KEYSET_ID, KeysetStore
 
 TextEdit = tuple[int, int, str]
@@ -41,10 +41,21 @@ def _token_prefix(keyset_id: str) -> str:
     return f"[[veilkit:{keyset_id}:"
 
 
+def _xlsx_cell_value_prefix(keyset_id: str) -> str:
+    # A regular original cannot contain the token prefix of its own keyset.
+    return "\x00" + _token_prefix(keyset_id) + "xlsx-cell-v1:"
+
+
 class _Pseudonymizer:
     def __init__(
-        self, text: str = "", dictionary: DictionaryMatcher | None = None
+        self,
+        text: str = "",
+        dictionary: DictionaryMatcher | None = None,
+        *,
+        nouns: bool = False,
+        numbers: bool = False,
     ) -> None:
+        _validate_options(nouns, numbers)
         self.keyset_id = uuid4().hex
         self.prefix = _token_prefix(self.keyset_id)
         while self.prefix in text:
@@ -52,6 +63,11 @@ class _Pseudonymizer:
             self.prefix = _token_prefix(self.keyset_id)
         self.ordinals: dict[str, int] = {}
         self.dictionary = dictionary
+        self.nouns = nouns
+        self.numbers = numbers
+
+    def ordinal(self, original: str) -> int:
+        return self.ordinals.setdefault(original, len(self.ordinals) + 1)
 
     def edits(self, text: str, whole: bool) -> list[TextEdit]:
         if self.prefix in text:
@@ -61,16 +77,14 @@ class _Pseudonymizer:
         if whole and text:
             spans = [(0, len(text))]
         else:
-            matches = (
-                detect_pii(text)
-                if self.dictionary is None
-                else detect_pii(text, dictionary=self.dictionary)
+            matches = detect(
+                text, dictionary=self.dictionary, nouns=self.nouns, numbers=self.numbers
             )
             spans = [(match.start, match.end) for match in matches]
         edits: list[TextEdit] = []
         for start, end in spans:
             original = text[start:end]
-            ordinal = self.ordinals.setdefault(original, len(self.ordinals) + 1)
+            ordinal = self.ordinal(original)
             edits.append((start, end, f"{self.prefix}{ordinal}]]"))
         return edits
 
@@ -88,11 +102,16 @@ def apply_edits(text: str, edits: list[TextEdit]) -> str:
     return "".join(parts)
 
 
-def pseudonymize(
-    text: str, store: KeysetStore, *, dictionary: DictionaryMatcher | None = None
+def veil(
+    text: str,
+    store: KeysetStore,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
 ) -> PseudonymizedText:
-    """Replace supported PII with tokens and persist their originals."""
-    pseudonymizer = _Pseudonymizer(text, dictionary)
+    """Replace detected spans with tokens and persist their originals."""
+    pseudonymizer = _Pseudonymizer(text, dictionary, nouns=nouns, numbers=numbers)
     result = PseudonymizedText(
         apply_edits(text, pseudonymizer.edits(text, False)), pseudonymizer.keyset_id
     )
@@ -108,22 +127,27 @@ def _load_keyset(keyset_id: str, store: KeysetStore) -> dict[str, str]:
     return store._load(keyset_id)
 
 
-def _restorer(keyset_id: str, store: KeysetStore) -> EditText:
-    by_ordinal = _load_keyset(keyset_id, store)
+def _restoration_edits(keyset_id: str, by_ordinal: dict[str, str]) -> EditText:
     prefix = re.escape(_token_prefix(keyset_id))
     tokens = re.compile(prefix + r"([1-9][0-9]*)\]\]")
+    cell_prefix = _xlsx_cell_value_prefix(keyset_id)
 
     def edits(text: str, _whole: bool) -> list[TextEdit]:
         return [
-            (match.start(), match.end(), by_ordinal[match[1]])
+            (match.start(), match.end(), original)
             for match in tokens.finditer(text)
-            if match[1] in by_ordinal
+            if (original := by_ordinal.get(match[1])) is not None
+            and not original.startswith(cell_prefix)
         ]
 
     return edits
 
 
-def restore(text: str, keyset_id: str, store: KeysetStore) -> str:
+def _restorer(keyset_id: str, store: KeysetStore) -> EditText:
+    return _restoration_edits(keyset_id, _load_keyset(keyset_id, store))
+
+
+def unveil(text: str, keyset_id: str, store: KeysetStore) -> str:
     """Restore exact tokens from the selected keyset in a single pass."""
     return apply_edits(text, _restorer(keyset_id, store)(text, False))
 
@@ -139,6 +163,11 @@ def _trace_restoration(text: str, edits: list[TextEdit]) -> RestoredText:
     return RestoredText(apply_edits(text, edits), tuple(spans))
 
 
-def restore_with_spans(text: str, keyset_id: str, store: KeysetStore) -> RestoredText:
+def unveil_with_spans(text: str, keyset_id: str, store: KeysetStore) -> RestoredText:
     """Restore exact tokens and record spans in the resulting string."""
     return _trace_restoration(text, _restorer(keyset_id, store)(text, False))
+
+
+pseudonymize = veil
+restore = unveil
+restore_with_spans = unveil_with_spans

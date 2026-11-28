@@ -27,19 +27,19 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore
+from veilkit import SQLiteKeysetStore, detect, unveil, veil
 
 source = "연락처 010-0000-0000, demo@example.com"
-assert [match.kind for match in detect_pii(source)] == ["PHONE", "EMAIL"]
+assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
 key = token_bytes(32)
 
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = pseudonymize(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key))
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)
-    assert restore(masked.text, masked.keyset_id, reopened) == source
+    assert unveil(masked.text, masked.keyset_id, reopened) == source
     print("Exact restoration verified")
 ```
 
@@ -51,7 +51,21 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 평문은 `SQLiteKeysetStore(path, plaintext=True)`로 명시적으로 선택합니다. 기존 평문 파일도 이 방식으로 열 수 있습니다. `migrate_keyset_store(old_path, new_path, key=key)`를 사용하면 키셋 ID를 유지하면서 기존 DB를 암호화한 새 파일로 복사합니다.
 
-`[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `restore_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
+`[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `unveil_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
+
+`detect_pii`, `pseudonymize`, `restore`, `restore_with_spans`는 호환용 이름으로 계속 쓸 수 있습니다. 복원 가능한 파일 어댑터도 두 이름을 모두 제공하며, 새 `unveil`에서 기존 키셋을 열 수 있습니다.
+
+## 가릴 범위 선택
+
+기본 탐지 대상은 이메일, 한국 전화번호, 주민등록번호, 사업자등록번호, 카드번호, IPv4 주소입니다. 한국 계좌번호와 여권번호는 주변 키워드를 함께 확인합니다.
+
+- 이름, 주소, 사번처럼 미리 아는 값은 `dictionary=DictionaryMatcher([...])`로 지정합니다. `veilkit[dictionary]`를 설치하세요.
+- `nouns=True`는 Kiwi가 분류한 한국어 일반명사·고유명사·의존명사를 가립니다. 로컬 분석에 필요한 `kiwipiepy`를 별도로 설치하세요. [Kiwi 문서](https://bab2min.github.io/kiwipiepy/v0.24.0/kr/)
+- `numbers=True`는 유니코드 십진 숫자로 적은 값을 가립니다. 부호, 천 단위 구분, 소수, 지수 표기를 지원합니다.
+
+옵션을 함께 켤 수 있으며 파일 어댑터의 탐지 모드에서도 지원하는 텍스트에 적용됩니다. AI가 내용을 요약하거나 금액을 비교·합산해야 한다면 기본 탐지에 사전이나 필요한 열 범위를 더하는 편이 적합합니다. 명사와 숫자를 넓게 가리면 분석에 필요한 문맥과 값도 함께 사라집니다.
+
+주소·우편번호, 생년월일, 사번·고객번호, 개인과 연결되는 건강·금융 기록도 가림 대상이 될 수 있습니다. 미리 아는 값은 사전에 넣고 구조화된 자료는 해당 필드를 지정하세요. [NIST 개인정보 식별 가이드](https://csrc.nist.gov/pubs/sp/800/122/final)
 
 ## 지원 포맷과 옵션
 
@@ -63,9 +77,22 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
 | 이미지 | `[image]` | 지정 픽셀 영역 영구 가림 |
 
-`[dictionary]`는 리터럴 사전 탐지를 추가합니다. 한국어 조사 보정에는 별도 설치한 Kiwi 분석기가 필요합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
-`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.pseudonymize(path.read_bytes(), store)`로 가명처리합니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.restore(result.data, result.keyset_id, store)`를 호출합니다.
+`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다.
+
+### XLSX 데이터 행 가리기
+
+```python
+from veilkit import xlsx
+
+masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
+restored = xlsx.unveil(masked.data, masked.keyset_id, store)
+```
+
+기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
+
+`mode="all"`은 텍스트 셀 전체를 가립니다. 기본 탐지 모드에서 `numbers=True`를 쓰면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
 
 ## 성능
 

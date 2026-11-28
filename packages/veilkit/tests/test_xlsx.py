@@ -1,13 +1,15 @@
 import sqlite3
 import unittest
 from contextlib import closing
+from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from xml.etree.ElementTree import Element, fromstring, tostring
 from zipfile import ZipFile
 
-from veilkit import SQLiteKeysetStore
+from veilkit import SQLiteKeysetStore, unveil
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -17,7 +19,8 @@ except ModuleNotFoundError as exc:
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Font
-from veilkit import xlsx
+from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
+from veilkit import xlsx, xlsx_bulk
 
 
 def _serialize(workbook):
@@ -106,6 +109,182 @@ class XlsxTests(unittest.TestCase):
         self.assertEqual(sheet["C1"].value, "#REF!")
         self.assertEqual(sheet["C1"].data_type, "s")
         self.assertEqual(sheet["D1"].data_type, "f")
+
+    def test_veil_all_cells_preserves_headers_and_restores_value_types(self):
+        self.workbook.iso_dates = True
+        header = ["Example header", 2026, date(2026, 4, 5)]
+        self.sheet.append(header)
+        self.sheet.append(
+            [
+                "Example value",
+                -137.125,
+                False,
+                date(2026, 2, 3),
+                datetime(2026, 2, 3, 14, 15),
+                time(12, 34, 56),
+                timedelta(days=2, seconds=12),
+                "#N/A",
+                '="Example formula literal"',
+                ArrayFormula("J2:J2", "=ABS(B2)"),
+                DataTableFormula("K2:K3", r1="$B$2"),
+                CellRichText(["Example ", TextBlock(InlineFont(b=True), "rich text")]),
+                "=Example literal",
+                -137.125,
+            ]
+        )
+        self.sheet["M2"].data_type = "s"
+        self.sheet["E2"].number_format = "General"
+        self.sheet["B2"].number_format = "#,##0.000"
+        self.sheet["B2"].font = Font(bold=True)
+        hidden = self.workbook.create_sheet("Hidden")
+        hidden.sheet_state = "hidden"
+        hidden.append(["Other header"])
+        hidden.append(["Other value"])
+        data = _serialize(self.workbook)
+
+        result = xlsx.veil(data, self.store, mode="all_cells")
+        masked = load_workbook(BytesIO(result.data), rich_text=True)
+        self.addCleanup(masked.close)
+        self.assertEqual([cell.value for cell in masked.active[1][:3]], header)
+        self.assertTrue(
+            all(
+                cell.value.startswith(f"[[veilkit:{result.keyset_id}:")
+                for cell in masked.active[2]
+            )
+        )
+        self.assertEqual(masked.active["B2"].value, masked.active["N2"].value)
+        self.assertIsNone(masked.active["B3"].value)
+        self.assertTrue(masked.active["B2"].font.bold)
+        self.assertEqual(masked["Hidden"]["A1"].value, "Other header")
+        self.assertTrue(masked["Hidden"]["A2"].value.startswith("[[veilkit:"))
+        with ZipFile(BytesIO(result.data)) as archive:
+            worksheet = archive.read("xl/worksheets/sheet1.xml")
+            for value in (
+                b"Example value",
+                b"-137.125",
+                b"Example formula literal",
+                b"rich text",
+            ):
+                self.assertNotIn(value, worksheet)
+
+        reopened = SQLiteKeysetStore(self.path, plaintext=True)
+        restored_data = xlsx.unveil(result.data, result.keyset_id, reopened)
+        original = load_workbook(BytesIO(data), rich_text=True)
+        restored = load_workbook(BytesIO(restored_data), rich_text=True)
+        self.addCleanup(original.close)
+        self.addCleanup(restored.close)
+        for expected, actual in zip(original.active[2], restored.active[2], strict=True):
+            with self.subTest(cell=expected.coordinate):
+                self.assertEqual(actual.data_type, expected.data_type)
+                if isinstance(expected.value, (ArrayFormula, DataTableFormula)):
+                    self.assertEqual(vars(actual.value), vars(expected.value))
+                else:
+                    self.assertIs(type(actual.value), type(expected.value))
+                    self.assertEqual(actual.value, expected.value)
+        self.assertTrue(restored.active["B2"].font.bold)
+        self.assertEqual(restored.active["B2"].number_format, "#,##0.000")
+        self.assertEqual(restored.active["E2"].number_format, "General")
+        self.assertEqual(restored["Hidden"]["A2"].value, "Other value")
+
+    def test_all_cells_preserves_numeric_precision_epoch_datetimes_and_durations(self):
+        self.workbook.iso_dates = True
+        epoch_time = datetime(1899, 12, 30, 8, 15)
+        self.sheet.append([0.3, "Duration", "Datetime", "ID", "Float"])
+        self.sheet.append([0.3, 0, epoch_time, 123, 42])
+        self.sheet["B2"].number_format = "h:mm:ss"
+
+        def inject_values(xml):
+            root = fromstring(xml)
+            for coordinate, raw in (
+                ("A1", "0.30000000000000004"),
+                ("A2", "0.30000000000000004"),
+                ("D2", "12345678901234567"),
+                ("E2", "42.0"),
+            ):
+                root.find(f".//{{*}}c[@r='{coordinate}']/{{*}}v").text = raw
+            duration = root.find(".//{*}c[@r='B2']")
+            duration.set("t", "d")
+            node = Element(duration.tag.removesuffix("c") + "v")
+            node.text = "PT5M"
+            duration[:] = [node]
+            return tostring(root)
+
+        data = _replace_xml_part(
+            _serialize(self.workbook), "xl/worksheets/sheet1.xml", inject_values
+        )
+        masked = xlsx.veil(data, self.store, mode="all_cells")
+        restored = load_workbook(
+            BytesIO(xlsx.unveil(masked.data, masked.keyset_id, self.store))
+        )
+        self.addCleanup(restored.close)
+        for coordinate, value in (
+            ("A1", 0.30000000000000004),
+            ("A2", 0.30000000000000004),
+            ("B2", timedelta(minutes=5)),
+            ("C2", epoch_time),
+            ("D2", 12345678901234567),
+            ("E2", 42.0),
+        ):
+            with self.subTest(cell=coordinate):
+                actual = restored.active[coordinate].value
+                self.assertIs(type(actual), type(value))
+                self.assertEqual(actual, value)
+
+    def test_all_cells_rejects_values_outside_the_xlsx_grid_without_saving(self):
+        self.sheet["XFE2"] = "Outside the grid"
+        with self.assertRaisesRegex(ValueError, "outside the XLSX grid"):
+            xlsx.veil(_serialize(self.workbook), self.store, mode="all_cells")
+        with closing(sqlite3.connect(self.path)) as connection:
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM keysets").fetchone(), (0,)
+            )
+
+    def test_numbers_cover_text_and_native_numeric_cells_in_scope(self):
+        self.sheet.append([12, "Header 2026"])
+        self.sheet.append([42.5, "총액 42.5", 75])
+        self.sheet.append([False, "=2+2"])
+        data = _serialize(self.workbook)
+        result = xlsx.veil(data, self.store, numbers=True, columns=(1, 2))
+        with self.assertRaisesRegex(ValueError, "requires the openpyxl engine"):
+            xlsx.veil(data, self.store, mode="all_cells", engine="umya")
+        with self.assertRaisesRegex(ValueError, "require the openpyxl engine"):
+            xlsx.unveil(result.data, result.keyset_id, self.store, engine="umya")
+        with (
+            patch.object(xlsx_bulk, "_backend"),
+            self.assertRaisesRegex(ValueError, "require the openpyxl engine"),
+        ):
+            xlsx_bulk.unveil(result.data, result.keyset_id, self.store)
+
+        legacy = xlsx.pseudonymize(data, self.store, mode="all", numbers=True)
+        legacy_workbook = load_workbook(BytesIO(legacy.data))
+        self.addCleanup(legacy_workbook.close)
+        self.assertEqual(legacy_workbook.active["A2"].value, 42.5)
+
+        masked = load_workbook(BytesIO(result.data))
+        self.addCleanup(masked.close)
+        self.assertEqual(masked.active["A1"].value, 12)
+        self.assertEqual(masked.active["B1"].value, "Header 2026")
+        self.assertTrue(masked.active["A2"].value.startswith("[[veilkit:"))
+        self.assertTrue(masked.active["B2"].value.startswith("총액 [[veilkit:"))
+        self.assertEqual(masked.active["C2"].value, 75)
+        self.assertIs(masked.active["A3"].value, False)
+        self.assertEqual(masked.active["B3"].value, "=2+2")
+
+        token = masked.active["A2"].value
+        altered = token.replace(":cell:", ":")
+        self.assertEqual(unveil(altered, result.keyset_id, self.store), altered)
+        masked.active["A2"].value = CellRichText(
+            [TextBlock(InlineFont(b=True), token[:12]), token[12:]]
+        )
+        masked.active["D2"] = altered
+        restored = load_workbook(
+            BytesIO(xlsx.restore(_serialize(masked), result.keyset_id, self.store))
+        )
+        self.addCleanup(restored.close)
+        self.assertEqual(restored.active["A2"].value, 42.5)
+        self.assertEqual(restored.active["A2"].data_type, "n")
+        self.assertEqual(restored.active["B2"].value, "총액 42.5")
+        self.assertEqual(restored.active["D2"].value, altered)
 
     def test_detects_across_rich_text_runs(self):
         self.sheet["A2"] = CellRichText(

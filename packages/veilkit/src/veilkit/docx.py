@@ -1,4 +1,4 @@
-"""Pseudonymize text runs in a Word document."""
+"""Veil text runs in a Word document."""
 
 from collections.abc import Iterator
 from functools import partial
@@ -12,16 +12,17 @@ from docx.oxml.exceptions import InvalidXmlError
 from docx.parts.hdrftr import FooterPart, HeaderPart
 from lxml.etree import XMLSyntaxError, _Element
 
+from ._detection import DictionaryMatcher
 from ._files import (
     EditText,
     PseudonymizedFile,
     check_zip,
-    pseudonymize_file,
-    restore_file,
     rewrite_text_nodes,
+    unveil_file,
+    veil_file,
 )
 from ._keyset_store import KeysetStore
-from ._text import TextEdit
+from ._text import TextEdit, _Pseudonymizer
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _P = _W + "p"
@@ -178,16 +179,23 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
     return result
 
 
-def pseudonymize(
-    data: bytes, store: KeysetStore, *, engine: Literal["python-docx"] = "python-docx"
+def veil(
+    data: bytes,
+    store: KeysetStore,
+    *,
+    engine: Literal["python-docx"] = "python-docx",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
 ) -> PseudonymizedFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
-    return pseudonymize_file(store, partial(_rewrite, data))
+    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    return veil_file(store, partial(_rewrite, data), veiler)
 
 
-def restore(
+def unveil(
     data: bytes,
     keyset_id: str,
     store: KeysetStore,
@@ -197,4 +205,8 @@ def restore(
     """Restore known tokens in the document body, headers, and footers."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
-    return restore_file(keyset_id, store, partial(_rewrite, data))
+    return unveil_file(keyset_id, store, partial(_rewrite, data))
+
+
+pseudonymize = veil
+restore = unveil

@@ -16,9 +16,9 @@ __all__ = [
     "PseudonymizedFile",
     "apply_edits",
     "check_zip",
-    "pseudonymize_file",
-    "restore_file",
     "rewrite_text_nodes",
+    "unveil_file",
+    "veil_file",
 ]
 
 
@@ -30,16 +30,15 @@ class PseudonymizedFile:
     keyset_id: str
 
 
-def pseudonymize_file(
-    store: KeysetStore, rewrite: Callable[[EditText], bytes]
+def veil_file(
+    store: KeysetStore, rewrite: Callable[[EditText], bytes], veiler: _Pseudonymizer
 ) -> PseudonymizedFile:
-    pseudonymizer = _Pseudonymizer()
-    data = rewrite(pseudonymizer.edits)
-    pseudonymizer.save(store)
-    return PseudonymizedFile(data, pseudonymizer.keyset_id)
+    data = rewrite(veiler.edits)
+    veiler.save(store)
+    return PseudonymizedFile(data, veiler.keyset_id)
 
 
-def restore_file(
+def unveil_file(
     keyset_id: str, store: KeysetStore, rewrite: Callable[[EditText], bytes]
 ) -> bytes:
     return rewrite(_restorer(keyset_id, store))

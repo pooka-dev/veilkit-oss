@@ -1,10 +1,13 @@
-"""Pseudonymize selected text cells in an XLSX workbook."""
+"""Veil selected cells in an XLSX workbook."""
 
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 from functools import partial
 from io import BytesIO
+from math import isfinite
 from posixpath import dirname, join, normpath
 from typing import Literal
 from xml.etree.ElementTree import ParseError
@@ -13,28 +16,43 @@ from zipfile import BadZipFile, ZipFile
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import DefusedXMLParser, fromstring
 from openpyxl import load_workbook
+from openpyxl.cell.cell import Cell
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.packaging.manifest import Manifest
 from openpyxl.packaging.relationship import RelationshipList, get_rels_path
 from openpyxl.packaging.workbook import WorkbookPackage
 from openpyxl.reader.excel import _find_workbook_part
-from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelta_format
+from openpyxl.styles.numbers import (
+    BUILTIN_FORMATS,
+    FORMAT_DATE_TIMEDELTA,
+    is_date_format,
+    is_timedelta_format,
+)
 from openpyxl.utils.cell import range_boundaries
+from openpyxl.utils.datetime import to_excel
 from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.workbook import Workbook
 from openpyxl.xml.constants import ARC_CONTENT_TYPES
 
+from . import _xlsx_cell_values
+from ._detection import DictionaryMatcher
 from ._files import (
     EditText,
     PseudonymizedFile,
     apply_edits,
     check_zip,
-    pseudonymize_file,
-    restore_file,
     rewrite_text_nodes,
+    veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._text import (
+    _Pseudonymizer,
+    _load_keyset,
+    _restoration_edits,
+    _token_prefix,
+    _xlsx_cell_value_prefix,
+)
 
 _MAX_ROW = 1_048_576
 _MAX_COLUMN = 16_384
@@ -437,6 +455,62 @@ def _edit_value(
     )
 
 
+def _veil_cell(cell: Cell, veiler: _Pseudonymizer, *, whole: bool) -> bool:
+    if cell.value is None or cell.value == "" or (not whole and cell.data_type != "n"):
+        return False
+    if cell.data_type == "s" and len(str(cell.value)) > _MAX_CELL_TEXT:
+        raise ValueError("XLSX cell exceeds the text limit")
+    original = _xlsx_cell_values.pack(cell)
+    if veiler.prefix in original:
+        raise ValueError("An input cell contains the newly generated token prefix")
+    ordinal = veiler.ordinal(_xlsx_cell_value_prefix(veiler.keyset_id) + original)
+    cell.value = f"{veiler.prefix}cell:{ordinal}]]"
+    return True
+
+
+def _unveil_cell(
+    cell: Cell, tokens: re.Pattern[str], originals: dict[str, str]
+) -> bool:
+    if cell.data_type != "s" or not isinstance(cell.value, (str, CellRichText)):
+        return False
+    token = tokens.fullmatch(str(cell.value))
+    if token is None:
+        return False
+    original = originals.get(token[1])
+    if original is None:
+        return False
+    _xlsx_cell_values.restore_value(cell, original)
+    return True
+
+
+def _prepare_workbook_for_write(workbook: Workbook) -> None:
+    for worksheet in workbook.worksheets:
+        for cell in worksheet._cells.values():
+            if not 1 <= cell.row <= _MAX_ROW or not 1 <= cell.column <= _MAX_COLUMN:
+                raise ValueError("Cell coordinate is outside the XLSX grid")
+            value = cell.value
+            if cell.data_type == "n" and type(value) in (int, float):
+                if type(value) is float and not isfinite(value):
+                    raise ValueError("Unsupported XLSX cell value")
+                # The openpyxl writer rounds numbers to 16 significant digits.
+                cell._value = str(value)
+            elif isinstance(value, timedelta) and not is_timedelta_format(
+                cell.number_format
+            ):
+                cell.number_format = FORMAT_DATE_TIMEDELTA
+            elif isinstance(value, (date, time)) and (
+                type(value) is date
+                or not is_date_format(cell.number_format)
+                or is_timedelta_format(cell.number_format)
+                or (
+                    isinstance(value, datetime)
+                    and 0 <= to_excel(value, workbook.epoch) < 1
+                )
+            ):
+                # Use ISO for dates or times that a numeric serial would retype.
+                workbook.iso_dates = True
+
+
 def _rewrite(
     data: bytes,
     edit: EditText,
@@ -446,6 +520,7 @@ def _rewrite(
     columns: tuple[int, int] = (1, _MAX_COLUMN),
     header_rows: int = 0,
     whole: bool = False,
+    edit_cell: Callable[[Cell], bool] | None = None,
 ) -> bytes:
     workbook = _load(data)
     try:
@@ -460,10 +535,15 @@ def _rewrite(
             # iter_rows visits the entire rectangular extent, even on sparse sheets.
             for cell in worksheet._cells.values():
                 if (
-                    cell.data_type != "s"
-                    or not isinstance(cell.value, (str, CellRichText))
+                    not isinstance(cell, Cell)
                     or not first_row <= cell.row <= rows[1]
                     or not columns[0] <= cell.column <= columns[1]
+                ):
+                    continue
+                if edit_cell is not None and edit_cell(cell):
+                    continue
+                if cell.data_type != "s" or not isinstance(
+                    cell.value, (str, CellRichText)
                 ):
                     continue
                 updated = _edit_value(cell.value, edit, whole)
@@ -475,6 +555,7 @@ def _rewrite(
                 # openpyxl can infer formulas or errors from restored strings.
                 cell.data_type = "s"
 
+        _prepare_workbook_for_write(workbook)
         output = BytesIO()
         workbook.save(output)
         result = output.getvalue()
@@ -558,18 +639,16 @@ def _writer(engine: str):
     raise ValueError("engine must be 'openpyxl' or 'umya'")
 
 
-def _validate_scope(sheet: str | None, header_rows: int, mode: str) -> None:
+def _validate_scope(sheet: str | None, header_rows: int) -> None:
     if sheet is not None and not isinstance(sheet, str):
         raise ValueError("sheet must be a worksheet name or None")
     if type(header_rows) is not int or not 0 <= header_rows <= _MAX_ROW:
         raise ValueError(
             "header_rows must be a nonnegative integer within the XLSX grid"
         )
-    if mode not in ("pii", "all"):
-        raise ValueError("mode must be 'pii' or 'all'")
 
 
-def pseudonymize(
+def veil(
     data: bytes,
     store: KeysetStore,
     *,
@@ -577,11 +656,20 @@ def pseudonymize(
     rows: tuple[int, int] | None = None,
     columns: tuple[int, int] | None = None,
     header_rows: int = 1,
-    mode: Literal["pii", "all"] = "pii",
+    mode: Literal["pii", "all", "all_cells"] = "pii",
     engine: Literal["openpyxl", "umya"] = "openpyxl",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
 ) -> PseudonymizedFile:
-    """Replace PII spans or complete text cells inside the selected bounds."""
-    _validate_scope(sheet, header_rows, mode)
+    """Veil detected spans, whole text cells or every populated cell in scope."""
+    _validate_scope(sheet, header_rows)
+    if mode not in ("pii", "all", "all_cells"):
+        raise ValueError("mode must be 'pii', 'all', or 'all_cells'")
+    if mode == "all_cells" and engine != "openpyxl":
+        raise ValueError("XLSX mode='all_cells' requires the openpyxl engine")
+
+    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
     rewrite = partial(
         _writer(engine),
         data,
@@ -591,10 +679,15 @@ def pseudonymize(
         header_rows=header_rows,
         whole=mode == "all",
     )
-    return pseudonymize_file(store, rewrite)
+    if engine == "openpyxl" and (mode == "all_cells" or (mode == "pii" and numbers)):
+        rewrite = partial(
+            rewrite,
+            edit_cell=partial(_veil_cell, veiler=veiler, whole=mode == "all_cells"),
+        )
+    return veil_file(store, rewrite, veiler)
 
 
-def restore(
+def unveil(
     data: bytes,
     keyset_id: str,
     store: KeysetStore,
@@ -602,4 +695,29 @@ def restore(
     engine: Literal["openpyxl", "umya"] = "openpyxl",
 ) -> bytes:
     """Restore exact tokens from a saved keyset across all worksheets."""
-    return restore_file(keyset_id, store, partial(_writer(engine), data))
+    writer = _writer(engine)
+    originals = _load_keyset(keyset_id, store)
+    cell_prefix = _xlsx_cell_value_prefix(keyset_id)
+    cell_originals = {
+        ordinal: value.removeprefix(cell_prefix)
+        for ordinal, value in originals.items()
+        if value.startswith(cell_prefix)
+    }
+    edit = _restoration_edits(keyset_id, originals)
+    if not cell_originals:
+        return writer(data, edit)
+    if engine == "umya":
+        raise ValueError("XLSX typed cell keysets require the openpyxl engine")
+
+    tokens = re.compile(
+        re.escape(_token_prefix(keyset_id) + "cell:") + r"([1-9][0-9]*)\]\]"
+    )
+    return _rewrite(
+        data,
+        edit,
+        edit_cell=partial(_unveil_cell, tokens=tokens, originals=cell_originals),
+    )
+
+
+pseudonymize = veil
+restore = unveil

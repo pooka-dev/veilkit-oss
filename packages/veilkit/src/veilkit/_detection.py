@@ -5,10 +5,12 @@ import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
+from ._korean import tokenize as _tokenize_korean
+
 
 @dataclass(frozen=True, slots=True)
 class PiiMatch:
-    """Offsets into the input string and the inferred PII category."""
+    """Offsets into the input string and the detection category."""
 
     start: int
     end: int
@@ -141,9 +143,25 @@ _RULES = (
     ("IP", _IPV4, None),
 )
 _PRIORITY = {kind: index for index, (kind, _, _) in enumerate(_RULES)}
-_PRIORITY["DICTIONARY"] = len(_RULES)
+_PRIORITY.update(
+    (kind, len(_RULES) + offset)
+    for offset, kind in enumerate(("DICTIONARY", "NUMBER", "NOUN"))
+)
 _Rule = tuple[str, re.Pattern[str], Callable[[str, re.Match[str]], bool] | None]
 _ASCII_DIGIT = re.compile(r"[0-9]")
+_EXPONENT = r"[eE][+＋\-−－]?\d+"
+_NUMBER = re.compile(
+    r"(?:(?<!\d)[+＋\-−－])?"
+    r"(?:(?:\d{1,3}(?:[,，٬]\d{3})+(?!\d)|\d+)"
+    rf"(?:[.．٫](?:\d+|(?={_EXPONENT})))?"
+    rf"|(?<!\d)[.．٫]\d+)(?:{_EXPONENT})?"
+)
+_HANGUL = re.compile(r"[가-힣ᄀ-ᇿㄱ-ㆎ]")
+_NOUN_TAGS = frozenset({"NNG", "NNP", "NNB"})
+_TOKEN = re.compile(
+    r"\[\[veilkit:[0-9a-f]{32}:(?:cell:)?[1-9][0-9]*\]\]"
+    r"|veilkit-[0-9a-f]{32}-[1-9][0-9]*-token"
+)
 _NUMERIC_KINDS = frozenset(
     {"RRN", "BIZNO", "CARD", "PHONE", "ACCOUNT", "PASSPORT", "IP"}
 )
@@ -200,13 +218,59 @@ def _merge_matches(candidates: list[PiiMatch]) -> list[PiiMatch]:
     return found
 
 
-def detect_pii(
-    text: str, *, dictionary: DictionaryMatcher | None = None
+def _validate_options(nouns: bool, numbers: bool) -> None:
+    if type(nouns) is not bool or type(numbers) is not bool:
+        raise TypeError("nouns and numbers must be booleans")
+
+
+def _detect_unit(
+    text: str, dictionary: DictionaryMatcher | None, nouns: bool, numbers: bool
 ) -> list[PiiMatch]:
-    """Return ascending, non-overlapping spans of detected text."""
     at = str.__contains__(text, "@")
     digit = _ASCII_DIGIT.search(text) is not None
     candidates = _rule_candidates(text, _RULES_BY_LANDMARK[at, digit])
     if dictionary is not None:
         candidates.extend(dictionary._matches(text))
+    if numbers:
+        candidates.extend(
+            PiiMatch(*match.span(), "NUMBER") for match in _NUMBER.finditer(text)
+        )
+    if nouns and _HANGUL.search(text):
+        candidates.extend(
+            PiiMatch(token.start, token.start + token.len, "NOUN")
+            for token in _tokenize_korean(text)
+            if token.tag in _NOUN_TAGS and token.len > 0
+        )
     return _merge_matches(candidates)
+
+
+def _untokenized_ranges(text: str) -> Iterator[tuple[int, int]]:
+    start = 0
+    for token in _TOKEN.finditer(text):
+        if start < token.start():
+            yield start, token.start()
+        start = token.end()
+    if start < len(text):
+        yield start, len(text)
+
+
+def detect(
+    text: str,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+) -> list[PiiMatch]:
+    """Return ordered spans using PII rules and optional Korean nouns and numbers."""
+    _validate_options(nouns, numbers)
+    if not (nouns or numbers):
+        return _detect_unit(text, dictionary, nouns, numbers)
+
+    return [
+        PiiMatch(start + match.start, start + match.end, match.kind)
+        for start, end in _untokenized_ranges(text)
+        for match in _detect_unit(text[start:end], dictionary, nouns, numbers)
+    ]
+
+
+detect_pii = detect
