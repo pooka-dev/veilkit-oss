@@ -18,6 +18,8 @@ python -m pip install './packages/veilkit[encryption]'
 
 Windows PowerShell에서는 `.\.venv\Scripts\Activate.ps1`로 환경을 활성화합니다. `./packages/veilkit`은 표준 라이브러리만 사용하는 텍스트 코어를, `./packages/veilkit[all]`은 기본 문서·이미지 어댑터와 키셋 암호화를 설치합니다. `./packages/veilkit[encryption,docx,hwpx]`처럼 필요한 옵션을 조합할 수 있습니다.
 
+체크아웃 없이 개발 버전을 설치하려면 가상환경에서 `python -m pip install "veilkit[encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"`을 실행합니다. 같은 소스를 재현하려면 아카이브 URL을 전체 커밋 SHA로 고정합니다. [버전별 설치](RELEASING.md)
+
 ## 실행
 
 아래 코드를 `quickstart.py`로 저장합니다.
@@ -108,7 +110,7 @@ async def complete_turn(prompt, ask_model):
 
 ## 가릴 범위 선택
 
-정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
+정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4·IPv6 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -158,21 +160,30 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 탐지는 문서화된 형식과 필드명을 기준으로 합니다. 필드명 없이 들어오는 민감한 산문이나 업무 고유 식별자는 사전에 추가하거나 해당 내용을 전체 가리기로 처리할 수 있습니다. [NIST 개인정보 식별 가이드](https://csrc.nist.gov/pubs/sp/800/122/final)
 
+기본 이메일 규칙은 점으로 구분된 유니코드 주소 일부를 DNS 조회 없이 탐지합니다. IPv6 주소를 가릴 때 대괄호, 포트, CIDR 접미사는 보존합니다. 기본 탐지에서는 영역 식별자(zone ID)도 보존하며, `DetectionPolicy`를 명시하면 유효한 영역 식별자를 IP 구간에 포함합니다. 단독 `::` 주소는 대괄호로 감싸고, 문장에 붙은 주소는 구분자를 쓰면 경계가 명확합니다.
+
+`[phone]`을 설치하고 `detector=PhoneMatcher("GB")`를 전달하면 해당 지역의 국내 표기와 국제 표기를 추가로 탐지합니다. `PhoneMatcher()`는 `+`로 시작하는 국제 표기를 추가합니다. 기존 규칙도 함께 적용됩니다. libphonenumber 단독 검증에서 영국 지역 유선번호 표본은 모두 일치했고, Ofcom 드라마용 이동전화 번호는 제외됐습니다. [탐지 실측](PERFORMANCE.md#international-detection)
+
+`detect`, `veil` 또는 텍스트 문서 어댑터의 `detector=`에 `PiiMatch(start, end, kind)`를 반환하는 함수를 전달할 수 있습니다. 함수는 셀이나 문단 등 원문 텍스트 단위를 받으며, 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. 정책에 `kinds`를 명시하면 사용자 정의 탐지에도 적용합니다. 겹치는 탐지 구간은 합치며, 제공한 구간이 기존 토큰의 경계를 넘으면 `ValueError`가 발생합니다.
+
 ## 지원 포맷과 옵션
 
 | 포맷 | 설치 | 범위 |
 | --- | --- | --- |
 | XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.documents.xlsx_bulk` 사용 가능 |
 | DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
+| PPTX | `[pptx]` | 슬라이드 본문·표·발표자 노트의 편집 가능한 텍스트. |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
 | 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
-한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
 `from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
 
 텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 가립니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
+
+PowerPoint는 `veilkit.documents`에서 `pptx`를 불러와 키 기반 모드로 `pptx.veil(data, store)`과 `pptx.unveil(result.data, result.keyset_id, store)`을 사용합니다. 여러 서식으로 나뉜 한 문단의 문자열도 연결해 탐지하며 삽입 그림은 원본 바이트를 보존합니다. Office 수식이나 차트·SmartArt 등 표 이외의 그래픽 프레임이 있으면 `ValueError`가 발생합니다. 링크 대상·주석·설명 메타데이터에는 민감정보가 남을 수 있습니다. 파일 미리보기와 캐시된 제목 목록은 제거합니다.
 
 Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
 

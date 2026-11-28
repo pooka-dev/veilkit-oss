@@ -18,6 +18,8 @@ python -m pip install './packages/veilkit[encryption]'
 
 On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Install `./packages/veilkit` for the standard-library text core, or install `./packages/veilkit[all]` for the base format adapters and keyset encryption. Extras can be combined, for example `./packages/veilkit[encryption,docx,hwpx]`.
 
+For a checkout-free install of current development source, run `python -m pip install "veilkit[encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"` inside an activated environment. Pin a full commit SHA in the archive URL when you need reproducible installs. [Versioned installs](RELEASING.md)
+
 ## Run the quickstart
 
 Save this as `quickstart.py`.
@@ -108,7 +110,7 @@ By default, the task stores only selected text or cell values, span offsets for 
 
 ## Choose what to veil
 
-Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
+Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -158,21 +160,30 @@ The EU policy also enables labeled health, genetic and biometric data, racial or
 
 Detection covers the documented formats and labels. For sensitive narrative, application-specific identifiers, or structured fields whose values have no labels, supply a dictionary or veil the relevant content in full. [NIST guidance on identifying personal information](https://csrc.nist.gov/pubs/sp/800/122/final)
 
+The default email rule recognizes a subset of dotted Unicode mailboxes without a DNS lookup. IPv6 detection preserves brackets, ports and CIDR suffixes outside the address span. Default detection also leaves zone IDs outside the span. An explicit `DetectionPolicy` includes valid zone IDs in the IP match. Use brackets around an isolated `::` or delimit addresses from adjacent prose.
+
+Install `[phone]` and pass `detector=PhoneMatcher("GB")` to add national formats for that region and explicit international numbers. `PhoneMatcher()` adds international numbers that start with `+`. Existing rules still apply. The separate libphonenumber qualification passed the UK geographic subset. It rejected the Ofcom drama mobile block. [Detection measurements](PERFORMANCE.md#international-detection)
+
+Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `veil`, or a text-based document adapter as `detector=`. It receives the original text unit, using half-open Python string offsets. A policy's explicit `kinds` also filters callback results. An overlapping match merges with the existing detections. A callback span that crosses a stored token boundary raises `ValueError`.
+
 ## Formats and options
 
 | Format | Install | Scope |
 | --- | --- | --- |
 | XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.documents.xlsx_bulk` for values-only export. |
 | DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
+| PPTX | `[pptx]` | Editable slide, table and speaker-note text. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
 | Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
-Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
 Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
 Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` masks the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
+
+For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, store)` and `pptx.unveil(result.data, result.keyset_id, store)` in key mode. Text split across formatting runs is matched within a paragraph. Embedded pictures retain their original bytes. Presentations containing Office Math equations, charts, SmartArt or other non-table graphic frames raise `ValueError`. Links, comments and descriptive metadata can still contain sensitive information. Package thumbnails and cached title lists are removed.
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 

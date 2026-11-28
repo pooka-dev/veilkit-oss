@@ -15,12 +15,15 @@ The clock starts with the input bytes in memory. It includes parsing, pseudonymi
 | Synthetic workload | Engine | Round-trip P95 | Samples |
 | --- | --- | ---: | ---: |
 | DOCX, 200 paragraphs with split runs | python-docx | 31.81 ms | 20 |
+| PPTX, 25 slides with split runs, tables, notes and an embedded picture | Veilkit (lxml) | 35.10 ms | 20 |
 | XLSX, 20,000 rows, one column targeted | openpyxl | 2.945 s | 20 |
 | XLSX, 20,000 rows, one column targeted | umya + shared-string cleanup | 3.216 s | 20 |
 | XLSX, 20,000 rows, text in four columns targeted | openpyxl | 4.007 s | 20 |
 | XLSX, 20,000 rows, text in four columns targeted | Rust values-only export | 1.378 s | 20 |
 | CSV, 20,000 rows | Rust | 77.38 ms | 20 |
 | Markdown, 500 blocks | Rust | 3.83 ms | 20 |
+
+For PPTX, python-pptx 1.0.2 independently reopened every masked and restored presentation. Checks covered all 25 slides, including text split across formatting runs, table cells, speaker notes and byte-for-byte picture preservation. The timer includes encrypted SQLite storage and restoration. It excludes fixture creation and verification.
 
 Both XLSX comparisons used `mode="all"` below the header. The scoped edit targeted the first column of a workbook with formulas and styles. On that fixture, umya preserved numeric formula caches and openpyxl dropped them. The bulk comparison targeted the first four columns of a seven-column values-only workbook. The Rust bulk API generated a fresh workbook. The document runs used two warmups per engine, with one warmup per engine for the values-only XLSX comparison. [Native XLSX build](native/xlsx/README.md) · [Native format build](native/formats/README.md)
 
@@ -62,3 +65,30 @@ These figures apply to the selected container workloads. The host OS, Docker VM 
 ## Verification
 
 The release checkout includes [correctness checks](README.md#develop). The timing and memory tables summarize archived benchmarks.
+
+## International detection
+
+A separately generated synthetic set contained 120 positives and 120 negatives per family. Results use exact original offsets and category. The phone rows used the named region with `phonenumberslite` 9.0.44 in the candidate. The baseline used the default rules from `7b319f1`.
+
+| Family | Baseline exact | Candidate exact | Candidate negatives left clear |
+| --- | ---: | ---: | ---: |
+| Email | 40/120 | 120/120 | 120/120 |
+| IPv6 | 0/120 | 120/120 | 120/120 |
+| Korean phone | 120/120 | 120/120 | 120/120 |
+| US phone | 0/120 | 120/120 | 120/120 |
+| UK phone | 0/120 | 100/120 | 120/120 |
+
+The candidate produced no partial, overmasked, wrong-category or spurious detections on this set. The 20 UK misses were in a reserved drama mobile block that libphonenumber rejected. The UK geographic subset was 100/100. These figures describe the synthetic cases. [Ofcom drama numbers](https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama)
+
+### International detector P95 on macOS
+
+The paired comparison used macOS ARM64, Apple M2 Pro and CPython 3.12.7. Each text row used 20 measured runs after two warmups. The XLSX row used 10 measured runs after two warmups. The mask time includes writing encrypted SQLite. Restore time includes reopening it. Each run checked exact restored text or cell values.
+
+| Synthetic input | Detect baseline → candidate | Mask baseline → candidate | Restore baseline → candidate |
+| --- | ---: | ---: | ---: |
+| 1 MiB, no matches | 5.55 → 5.96 ms | 6.39 → 6.74 ms | 0.75 → 0.71 ms |
+| 1 MiB, one late email | 50.49 → 5.96 ms | 52.78 → 7.21 ms | 1.15 → 1.02 ms |
+| 1 MiB, 16,131 email matches | 53.95 → 37.08 ms | 57.31 → 40.82 ms | 8.19 → 5.94 ms |
+| XLSX, 20,000 rows, one email column | — | 800.45 → 841.16 ms | 658.25 → 654.41 ms |
+
+Peak process RSS across the macOS text workload was 69.81 MiB on baseline and 70.66 MiB on candidate. The separate XLSX candidate run peaked at 113.1 MiB process RSS. The candidate XLSX run also completed with a peak of 79.75 MB cgroup memory in a network-disabled, CPU-only Linux ARM64 container on the same Mac, under a decimal 1 GB cap and a two-core CPU quota.
