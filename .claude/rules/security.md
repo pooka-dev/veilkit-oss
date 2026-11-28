@@ -1,7 +1,7 @@
-# Security & Secrets
+# Security
 
-- 신뢰 경계에서 입력 형식과 범위를 검증하고, 데이터 조회나 작업 실행 전에 권한을 확인한다. 사용자·테넌트·역할이 바뀌는 경로에 올바른 범위가 적용되는지 확인한다.
-- 런타임 자격 증명은 저장소가 지정한 환경 변수나 비밀 관리 서비스에서 받는다. 예시 설정과 문서에는 키 이름과 설명을 기록한다.
-- 사용자에게 노출될 수 있는 응답, 로그, 검증 증거에 자격 증명, 실제 개인정보, 내부 오류 상세가 들어가는 경로를 확인한다. 공유 가능한 근거에는 합성 데이터나 가린 값을 사용한다.
-- 외부 호출, 파일 접근, 자동화 토큰에 필요한 최소 권한을 설정한다. 신뢰할 수 없는 PR의 코드와 입력을 쓰기 권한이나 비밀 값이 있는 실행 환경으로 전달하지 않는다.
-- 마이그레이션, 권한 변경, 새 데이터 전송 경로는 실패 시 영향과 복구·전환 방법을 검토한다.
+- Validate input format and bounds at trust boundaries. Check permissions before accessing data or executing a task. Verify scope when a user, tenant, or role changes.
+- Load runtime credentials from the environment variables or secrets manager designated by the repository. Include variable names and descriptions in example configurations and documentation.
+- Check whether credentials, real personal data, or internal error details could reach user-facing responses, logs, or verification evidence. Use synthetic or redacted values in evidence intended for sharing.
+- Use least privilege for external calls, file access, and automation tokens. Keep code and inputs from untrusted pull requests out of environments with write permissions or secrets.
+- Review failure impact, recovery, and migration steps for data migrations, permission changes, and new transfer paths.

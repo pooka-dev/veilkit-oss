@@ -1,9 +1,9 @@
 # Architecture Decision Record
 
-유지보수할 사람이 선택 이유를 알아야 하는 결정은 로컬 `docs/adr/`에 남긴다. 모듈 경계, 공개 계약, 저장 형식, 마이그레이션, 주요 의존성, 운영 방식과 의도적으로 감수한 비용이 여기에 해당한다.
+Record decisions that future maintainers need to understand in local `docs/adr/`. This includes module boundaries, public contracts, storage formats, migrations, major dependencies, operating practices, and deliberate trade-offs.
 
-1. `docs/adr/_template.md`를 `docs/adr/NNNN-<slug>.md`로 복사한다. 번호 충돌을 확인하고 인덱스에 등록한다.
-2. 하나의 결정에 대해 맥락, 선택, 검토한 대안과 기각 이유, 얻는 점과 비용, 후속 작업을 기록한다. 현재 사양과 검증 근거를 연결한다. 관련 작업 ID는 `Refs`에 기록하고 Git에서 추적한다.
-3. 이미 수용한 판단을 바꿀 때는 새 ADR에 대체한 번호를 적고 기존 ADR 상태를 `Superseded`로 갱신한다.
+1. Copy `docs/adr/_template.md` to `docs/adr/NNNN-<slug>.md`. Check that the number is available and add the record to the index.
+2. For each decision, record the context, choice, alternatives and reasons for rejecting them, benefits, costs, and follow-up work. Link the current spec and verification evidence. Record related task IDs in `Refs` and keep those references traceable in Git.
+3. When replacing an accepted decision, identify the superseded record in the new ADR and update the old record's status to `Superseded`.
 
-작업에서 내린 ADR을 작업 문서의 `adr`와 승인된 출고 커밋의 `ADR:`에서 가리킨다. 기록할 결정이 없으면 작업 문서에 사유를 적는다.
+Reference the task's ADR in the task file's `adr` field and in the `ADR:` trailer of an authorized shipping commit. If there is no decision to record, explain why in the task file.

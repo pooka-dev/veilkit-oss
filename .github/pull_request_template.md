@@ -1,20 +1,34 @@
-<!-- 제목 예시 `fix(parser): handle empty input` -->
+# What is this PR?
 
-## 변경 내용
+<!-- Title = Conventional Commits (e.g. fix(parser): handle empty input) — the type label is added automatically -->
+<!-- One sentence on what changed + a summary of the key logic -->
 
-<!-- 바꾼 이유와 사용자 또는 호출자가 관찰할 수 있는 변경을 적습니다. -->
-<!-- 호환성, 마이그레이션, 배포 영향이 있으면 함께 기록합니다. -->
+## Links
 
-## 검증
+- Related issue: #<number> or a link
+- agent-work: `agent-work/<epic>/<state>/<id>.md`
 
-<!-- 실행한 명령 또는 수동 확인 방법과 결과를 적습니다. 생략한 검증은 이유를 남깁니다. -->
+## Why PR?
 
-## 관련 기록
+- [ ] New feature
+- [ ] Refactoring
+- [ ] Bug fix
+- [ ] Documentation
+- [ ] Build, package manager, or dependency update
+- [ ] Code style (formatting)
+- [ ] Tests added or refactored
+- [ ] UI change
 
-<!-- 관련 이슈나 작업 ID를 적습니다. 공개 동작을 바꾸면 README의 관련 절을 연결합니다. -->
+## Changes
 
-## 머지 전 확인
+<!-- commits:start (auto-generated — this block is overwritten on every push) -->
 
-- [ ] 변경된 동작과 예외를 검토했습니다.
-- [ ] 적용되는 사양과 ADR에 변경을 반영했습니다. 해당 사항이 없으면 이유를 기록했습니다.
-- [ ] 리뷰에서 확인된 문제를 처리하고 남은 위험을 기록했습니다.
+_The commit list is filled in automatically when the PR is opened or pushed._
+
+<!-- commits:end -->
+
+## Checklist
+
+- [ ] Ran lint locally (`uv run ruff check`)
+- [ ] Ran the CI checks locally (`python -m unittest discover -s packages/veilkit/tests`)
+- [ ] Added appropriate tests

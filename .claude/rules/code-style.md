@@ -1,8 +1,8 @@
 # Code Style
 
-- 수정할 경로의 기존 구조, 공개 인터페이스, 의존 방향을 살핀다. 해당 언어와 저장소의 이름, 포맷, 에러 처리 관례를 따른다.
-- 주석은 최소화한다. 코드만으로 드러나지 않는 설계 이유, 제약, 호환성 예외와 도구 지시만 짧게 남긴다. 코드의 동작을 반복해서 설명하는 주석은 제거한다.
-- 실제 사용 경로에서 동작을 수정한다. 기존 호출자, 설정 값, 저장 데이터의 호환성을 확인한다. 계약 변경이 필요하면 영향을 받는 호출자와 전환 방법을 함께 검토한다.
-- 입력·출력 경계에서 형식과 오류를 처리한다. 중간 실패가 가능한 상태 변경은 트랜잭션, 정리, 재시도 후 결과를 확인한다.
-- 저장소에 알맞은 구현과 테스트 도구를 재사용한다. 요청 범위에 필요한 의존성, 설정, 리팩터링만 추가한다.
-- 프로젝트에 등록된 포맷터, 린터, 타입 검사기, 빌드 구성을 기준으로 변경 범위를 검증한다.
+- Review the existing structure, public interfaces, and dependency direction in the affected code. Follow the language and repository conventions for naming, formatting, and error handling.
+- Keep comments to a minimum. Use short comments for design rationale, constraints, compatibility exceptions, or tool directives that the code cannot convey. Remove comments that repeat the code's behavior.
+- Change behavior at its normal entry points. Check compatibility for existing callers, configuration values, and persisted data. When a contract must change, identify affected callers and how they can migrate.
+- Validate formats and handle errors at input and output boundaries. For changes that can fail partway through, verify transaction handling, cleanup, and the result after a retry.
+- Reuse implementations and testing tools that fit the repository. Limit dependencies, configuration changes, and refactoring to the task's scope.
+- Verify the affected scope with the project's configured formatter, linter, type checker, and build tools.

@@ -1,0 +1,103 @@
+name: PR Automation
+
+# PR body / label automation.
+#   commits: rewrite the commits marker block under "## Changes" with the PR's commit list
+#            (grouped by type + commit links)
+#            + turn `path.md` in the body into blob links pinned to the head commit (also on edits)
+#            + managed title: "<first commit subject> +N" (titles edited by a person are kept)
+#   labels : path labels (.github/labeler.yml) + conventional type label from the PR title (type: feat, ...)
+# Edits made with GITHUB_TOKEN do not re-trigger workflows, so there is no loop.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+concurrency:
+  group: pr-automation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  commits:
+    # Fork PRs get a read-only GITHUB_TOKEN and cannot edit the body / labels — same-repo PRs only
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # gh pr view/edit infer the repo from the local git remote — set it explicitly for jobs without a full checkout
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Update commit list in PR body
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" > "$RUNNER_TEMP/commits.json"
+          gh pr view "$PR" --json body --jq .body > "$RUNNER_TEMP/body.md"
+          node .github/scripts/pr-body.mjs "$RUNNER_TEMP/commits.json" "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/next.md"
+          if cmp -s "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/next.md"; then
+            echo "PR body unchanged"
+          else
+            gh pr edit "$PR" --body-file "$RUNNER_TEMP/next.md"
+          fi
+
+      - name: Update PR title
+        run: |
+          # Only managed titles are rewritten to "<first commit subject> +N". Titles edited by a person are kept.
+          PR_TITLE="$(gh pr view "$PR" --json title --jq .title)" \
+            node .github/scripts/pr-body.mjs title "$RUNNER_TEMP/commits.json" > "$RUNNER_TEMP/title.txt"
+          if [[ -s "$RUNNER_TEMP/title.txt" ]]; then
+            gh pr edit "$PR" --title "$(cat "$RUNNER_TEMP/title.txt")"
+          else
+            echo "PR title unchanged"
+          fi
+
+  labels:
+    # The commits job may change the title, so pick the type label from the current title afterwards
+    needs: commits
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # gh pr view/edit infer the repo from the local git remote — set it explicitly for jobs without a checkout
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          sync-labels: true
+
+      - name: Type label from PR title
+        run: |
+          TITLE="$(gh pr view "$PR" --json title --jq .title)"
+          type="$(printf '%s' "$TITLE" | sed -nE 's/^([a-zA-Z]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')"
+          case "$type" in
+            feat|fix|perf|refactor|revert|docs|test|build|ci|style|chore) want="type: $type" ;;
+            *) want=""; echo "::warning::PR title is not in Conventional Commits format: $TITLE" ;;
+          esac
+          # Remove the previous type label when the title type changed (step shell = bash -eo pipefail)
+          for label in $(gh pr view "$PR" --json labels --jq '.labels[].name | select(startswith("type: ")) | sub("^type: "; "")'); do
+            if [[ "type: $label" != "$want" ]]; then
+              gh pr edit "$PR" --remove-label "type: $label"
+            fi
+          done
+          if [[ -n "$want" ]]; then
+            # The issues labels API creates missing labels automatically
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$want" --silent
+          fi

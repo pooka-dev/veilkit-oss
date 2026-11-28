@@ -1,11 +1,11 @@
 ---
 name: ship-task
-description: 열린 작업의 검증과 독립 리뷰를 확인하고 결과를 현행 사양과 ADR에 통합한다.
+description: Verify an open task, complete independent review, and fold the results into the current spec and ADR.
 ---
 
 # Ship Task
 
-1. [작업 규칙](../../../.claude/rules/agent-work.md)을 확인한다. 현재 작업에 해당하는 검사를 실행한다. 로컬 작업 파일이 있으면 체크포인트를 갱신한다.
-2. 사용자에게 보장하는 최종 동작과 예외를 [현행 사양](../../../.claude/rules/current-spec.md)에 반영한다. 유지할 결정과 결정 근거를 [ADR](../../../.claude/rules/adr.md)에 남긴다. 검증 결과는 해당 사양, ADR, 재현 가능한 측정 문서 또는 승인 범위의 PR에 연결한다.
-3. 새 컨텍스트의 리뷰어에게 [리뷰 규칙](../../../.claude/rules/adversarial-review.md)에 따라 최종 사양과 ADR을 포함한 diff 본문 또는 읽을 수 있는 패치 파일, 신규 파일 경로, 변경 범위와 완료 조건을 전달한다. 차단 항목을 해결하고 영향받은 결과를 다시 검증한다. 열린 체크포인트나 검토가 남으면 같은 작업 파일을 유지한다.
-4. 로컬 작업 파일이 있으면 `## Acceptance`와 근거를 확인하고 `sh agent-work/checkpoint.sh --ready <task-file>`을 실행한다. 영구 문서와 링크를 확인한 뒤 열린 작업 표에서 항목을 빼고 작업 파일을 삭제한다. 커밋·푸시·PR은 [승인 범위](../../../.claude/rules/commit-pr.md)를 따른다.
+1. Read the [task rules](../../../.claude/rules/agent-work.md). Run the checks that apply to the task and update any local task checkpoints.
+2. Update the [current spec](../../../.claude/rules/current-spec.md) with the final user-facing behavior and its exceptions. Record lasting decisions and their rationale in the [ADR](../../../.claude/rules/adr.md). Link verification results from the relevant spec, ADR, reproducible measurement report, or authorized pull request.
+3. Follow the [review rules](../../../.claude/rules/adversarial-review.md). Give a reviewer in a fresh context the diff or a readable patch, paths to new files, change scope, completion criteria, and the final spec and ADR. Resolve blockers and rerun the affected checks. Keep the same task file while checkpoints or reviews remain open.
+4. If the local task file exists, check its `## Acceptance` criteria and evidence, then run `sh agent-work/checkpoint.sh --ready <task-file>`. Verify the permanent documents and links, remove the entry from the open task table, and delete the task file. Follow the [authorization rules](../../../.claude/rules/commit-pr.md) for commits, pushes, and pull requests.
