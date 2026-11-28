@@ -79,6 +79,22 @@ class HwpxTests(unittest.TestCase):
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
 
+    def test_mapped_ipv6_across_runs_preserves_port(self):
+        source = _make_hwpx(_section(
+            "<hp:p><hp:run><hp:t>서버 [::ffff:192.</hp:t></hp:run>"
+            "<hp:run><hp:t>0.2.12]:443</hp:t></hp:run></hp:p>"
+        ))
+        result = hwpx.pseudonymize(source, self.store)
+        restored = hwpx.restore(result.data, result.keyset_id, self.store)
+        for data, expected in (
+            (result.data, f"서버 [[[veilkit:{result.keyset_id}:1]]]:443"),
+            (restored, "서버 [::ffff:192.0.2.12]:443"),
+        ):
+            with ZipFile(BytesIO(data)) as archive:
+                root = etree.fromstring(archive.read(_SECTION))
+            self.assertEqual("".join(root.xpath(".//hp:t/text()", namespaces=_NS)), expected)
+
+
     def test_length_masks_visible_text_and_keeps_previews_in_the_original_only(self):
         original = "예시 상태"
         text = f"진단명: {original}; 금액: 42"

@@ -12,7 +12,7 @@ from docx.oxml.exceptions import InvalidXmlError
 from docx.parts.hdrftr import FooterPart, HeaderPart
 from lxml.etree import XMLSyntaxError, _Element
 
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText, TextEdit
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
@@ -187,6 +187,7 @@ def veil(
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
@@ -198,6 +199,7 @@ def veil(
         policy=policy,
         whole=_whole_mode(mode),
         token_mode=token_mode,
+        detector=detector,
     )
     return _veil_file(data, store, _rewrite, veiler, kind="docx")
 

@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from ._detection import DictionaryMatcher, _uses_numbers, _validate_options, detect
+from ._detection import Detector, DictionaryMatcher, _uses_numbers, _validate_options, detect
 from ._edits import EditText, TextEdit, apply_edits
 from ._keyset_store import KeysetWriter, _require_file_snapshot
 from ._length import (
@@ -46,6 +46,7 @@ class _Pseudonymizer:
         policy: DetectionPolicy | None = None,
         whole: bool = False,
         token_mode: TokenMode = "key",
+        detector: Detector | None = None,
     ) -> None:
         _validate_options(nouns, numbers)
         _check_policy(policy)
@@ -57,6 +58,7 @@ class _Pseudonymizer:
             self.prefix = _token_prefix(self.keyset_id)
         self.ordinals: dict[str, int] = {}
         self.dictionary = dictionary
+        self.detector = detector
         self.nouns = nouns
         self.numbers = _uses_numbers(numbers, policy)
         self.policy = policy
@@ -84,6 +86,7 @@ class _Pseudonymizer:
             nouns=self.nouns,
             numbers=self.numbers,
             policy=self.policy,
+            detector=self.detector,
         )
         return [(match.start, match.end) for match in matches]
 
@@ -107,6 +110,7 @@ def veil(
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedText:
     """Veil selected text with scoped tokens or same-length masks."""
     if not isinstance(text, str):
@@ -119,6 +123,7 @@ def veil(
         policy=policy,
         whole=_whole_mode(mode),
         token_mode=token_mode,
+        detector=detector,
     )
     edits = pseudonymizer.edits(text, False)
     masked = apply_edits(text, edits)

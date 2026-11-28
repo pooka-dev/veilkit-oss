@@ -5,7 +5,7 @@ from functools import partial
 from typing import Literal
 
 from .. import _native_formats
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy
@@ -51,6 +51,7 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Mask cells in the inclusive one-based column scope."""
     if type(header) is not bool or mode not in ("all", "pii"):
@@ -68,6 +69,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         token_mode=token_mode,
+        detector=detector,
     )
     return _veil_file(
         data,

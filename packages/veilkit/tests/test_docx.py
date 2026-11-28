@@ -44,6 +44,20 @@ class DocxTests(unittest.TestCase):
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
         self.document = Document()
 
+    def test_unicode_mailbox_across_runs_with_korean_prose(self):
+        original = "연락 e\u0301lise@bücher.de로 보냈습니다"
+        paragraph = self.document.add_paragraph()
+        paragraph.add_run("연락 e")
+        paragraph.add_run("\u0301lise@bü")
+        paragraph.add_run("cher.de로 보냈습니다")
+
+        result = docx.pseudonymize(_serialize(self.document), self.store)
+        masked = Document(BytesIO(result.data)).paragraphs[0]
+        self.assertEqual(masked.text, f"연락 [[veilkit:{result.keyset_id}:1]]로 보냈습니다")
+        restored = docx.restore(result.data, result.keyset_id, self.store)
+        self.assertEqual(Document(BytesIO(restored)).paragraphs[0].text, original)
+
+
     def test_length_masks_cross_run_text_and_restore_the_original_package(self):
         paragraph = self.document.add_paragraph("Name: ")
         paragraph.add_run("홍")

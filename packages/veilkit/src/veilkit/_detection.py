@@ -5,7 +5,8 @@ import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
-from ._fields import field_matches
+from ._fields import FIELD_KINDS, field_matches
+from ._internet import ipv6_addresses, mailboxes
 from ._korean import tokenize as _tokenize_korean
 from ._policy import DetectionPolicy, MaskMode, _check_policy, _whole_mode
 from ._regions import _luhn, regional_matches
@@ -19,6 +20,9 @@ class PiiMatch:
     start: int
     end: int
     kind: str
+
+
+Detector = Callable[[str], Iterable[PiiMatch]]
 
 
 class DictionaryMatcher:
@@ -47,11 +51,6 @@ class DictionaryMatcher:
                 yield PiiMatch(end + 1 - length, end + 1, "DICTIONARY")
 
 
-_EMAIL_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]"
-_EMAIL = re.compile(
-    rf"(?<!{_EMAIL_ATOM})(?:(?<!\.)|(?<=\.\.)){_EMAIL_ATOM}+(?:\.{_EMAIL_ATOM}+)*@"
-    r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9-])"
-)
 _RRN = re.compile(
     r"(?<!\d)(?<!\d-)([0-9]{2})([0-9]{2})([0-9]{2})[ \t]?-?[ \t]?([1-8])[0-9]{6}(?!\d)"
 )
@@ -79,7 +78,7 @@ _PASSPORT = re.compile(
     r"(?<![A-Z0-9])[MSROD](?:[0-9]{8}|[0-9]{3}[A-Z][0-9]{4})(?![A-Z0-9])"
 )
 _IPV4 = re.compile(
-    r"(?<![\d.])(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}"
+    r"(?<![\d.])(?<!::)(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}"
     r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?!\d|\.[0-9])"
 )
 _ACCOUNT_KEYWORDS = re.compile(
@@ -124,8 +123,17 @@ def _valid_passport(text: str, match: re.Match[str]) -> bool:
     return _near_keyword(text, match.start(), _PASSPORT_KEYWORDS)
 
 
+def _plain_ipv4(text: str, match: re.Match[str]) -> bool:
+    start = match.start()
+    if not start or text[start - 1] != ":":
+        return True
+    prefix = start - 1
+    while prefix and text[prefix - 1] in "0123456789abcdefABCDEF":
+        prefix -= 1
+    return not prefix or text[prefix - 1] != ":"
+
+
 _RULES = (
-    ("EMAIL", _EMAIL, None),
     ("RRN", _RRN, _valid_rrn),
     ("BIZNO", _BIZNO, _valid_business_number),
     ("CARD", _COMPACT_CARD, _valid_card),
@@ -135,9 +143,10 @@ _RULES = (
     ("PHONE", _LANDLINE, None),
     ("ACCOUNT", _ACCOUNT, _valid_account),
     ("PASSPORT", _PASSPORT, _valid_passport),
-    ("IP", _IPV4, None),
+    ("IP", _IPV4, _plain_ipv4),
 )
-_PRIORITY = {kind: index for index, (kind, _, _) in enumerate(_RULES)}
+_PRIORITY = {kind: index for index, (kind, _, _) in enumerate(_RULES, start=1)}
+_PRIORITY["EMAIL"] = 0
 _PRIORITY.update(
     (kind, -index)
     for index, kind in enumerate(
@@ -174,16 +183,7 @@ _TOKEN = re.compile(
 _NUMERIC_KINDS = frozenset(
     {"RRN", "BIZNO", "CARD", "PHONE", "ACCOUNT", "PASSPORT", "IP"}
 )
-# Keep new rule kinds eligible until their required characters are known.
-_RULES_BY_LANDMARK = {
-    (at, digit): tuple(
-        rule
-        for rule in _RULES
-        if (at or rule[0] != "EMAIL") and (digit or rule[0] not in _NUMERIC_KINDS)
-    )
-    for at in (False, True)
-    for digit in (False, True)
-}
+_NONNUMERIC_RULES = tuple(rule for rule in _RULES if rule[0] not in _NUMERIC_KINDS)
 
 
 def _card_candidates(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[str]]:
@@ -194,8 +194,14 @@ def _card_candidates(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[s
         start = match.start() + 1
 
 
-def _rule_candidates(text: str, rules: Iterable[_Rule]) -> list[PiiMatch]:
+def _rule_candidates(
+    text: str, rules: Iterable[_Rule], kinds: frozenset[str] | None = None, *, include_zone: bool = False
+) -> list[PiiMatch]:
     candidates: list[PiiMatch] = []
+    if kinds is None or "EMAIL" in kinds:
+        candidates.extend(PiiMatch(start, end, "EMAIL") for start, end in mailboxes(text))
+    if (kinds is None or "IP" in kinds) and ":" in text:
+        candidates.extend(PiiMatch(start, end, "IP") for start, end in ipv6_addresses(text, include_zone=include_zone))
     for kind, pattern, validate in rules:
         matches = (
             _card_candidates(pattern, text)
@@ -209,6 +215,12 @@ def _rule_candidates(text: str, rules: Iterable[_Rule]) -> list[PiiMatch]:
     return candidates
 
 
+def _priority(kind: str) -> tuple[int, str]:
+    if kind in _PRIORITY or kind in FIELD_KINDS:
+        return _PRIORITY.get(kind, _FIELD_PRIORITY), ""
+    return _FIELD_PRIORITY + 6, kind
+
+
 def _merge_matches(candidates: list[PiiMatch]) -> list[PiiMatch]:
     candidates.sort(key=lambda match: match.start)
     found: list[PiiMatch] = []
@@ -219,8 +231,7 @@ def _merge_matches(candidates: list[PiiMatch]) -> list[PiiMatch]:
         previous = found[-1]
         kind = (
             previous.kind
-            if _PRIORITY.get(previous.kind, _FIELD_PRIORITY)
-            <= _PRIORITY.get(candidate.kind, _FIELD_PRIORITY)
+            if _priority(previous.kind) <= _priority(candidate.kind)
             else candidate.kind
         )
         # Mask the union to avoid leaking an overlapping suffix.
@@ -248,9 +259,7 @@ def _detect_unit(
     numbers: bool,
     policy: DetectionPolicy | None = None,
 ) -> list[PiiMatch]:
-    at = str.__contains__(text, "@")
-    digit = _ASCII_DIGIT.search(text) is not None
-    rules = _RULES_BY_LANDMARK[at, digit]
+    rules = _RULES if _ASCII_DIGIT.search(text) else _NONNUMERIC_RULES
     kinds = None if policy is None else policy.kinds
     if policy is not None:
         rules = tuple(
@@ -259,7 +268,7 @@ def _detect_unit(
             if ("KR" in policy.regions or rule[0] in _GLOBAL_RULE_KINDS)
             and (kinds is None or rule[0] in kinds)
         )
-    candidates = _rule_candidates(text, rules)
+    candidates = _rule_candidates(text, rules, kinds, include_zone=policy is not None)
     if policy is not None:
         sensitive_fields = policy.sensitive_fields
         if sensitive_fields is None:
@@ -336,6 +345,33 @@ def _detect_with_policy(
     return clipped
 
 
+def _detect_custom(
+    text: str, detector: Detector, kinds: frozenset[str] | None
+) -> list[PiiMatch]:
+    candidates = []
+    for match in detector(text):
+        if (
+            not isinstance(match, PiiMatch)
+            or type(match.start) is not int or type(match.end) is not int
+            or not 0 <= match.start < match.end <= len(text)
+            or not isinstance(match.kind, str) or not match.kind.strip()
+        ):
+            raise ValueError("Detector must return PiiMatch spans in the input text")
+        if kinds is None or match.kind in kinds:
+            candidates.append(match)
+
+    candidates.sort(key=lambda match: match.start)
+    tokens = iter(_TOKEN.finditer(text))
+    token = next(tokens, None)
+    found = []
+    for match in candidates:
+        while token is not None and token.end() <= match.start:
+            token = next(tokens, None)
+        if token is None or match.end <= token.start():
+            found.append(match)
+    return found
+
+
 def detect(
     text: str,
     *,
@@ -344,6 +380,7 @@ def detect(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
+    detector: Detector | None = None,
 ) -> list[PiiMatch]:
     """Return ordered spans for the selected policy or the entire input."""
     if not isinstance(text, str):
@@ -355,17 +392,21 @@ def detect(
     if policy is not None:
         if policy.kinds is not None and not policy.kinds:
             return []
-        return _detect_with_policy(
+        matches = _detect_with_policy(
             text, dictionary, nouns, _uses_numbers(numbers, policy), policy
         )
-    if not (nouns or numbers):
-        return _detect_unit(text, dictionary, nouns, numbers)
-
-    return [
-        PiiMatch(start + match.start, start + match.end, match.kind)
-        for start, end in _untokenized_ranges(text)
-        for match in _detect_unit(text[start:end], dictionary, nouns, numbers)
-    ]
+    elif not (nouns or numbers):
+        matches = _detect_unit(text, dictionary, nouns, numbers)
+    else:
+        matches = [
+            PiiMatch(start + match.start, start + match.end, match.kind)
+            for start, end in _untokenized_ranges(text)
+            for match in _detect_unit(text[start:end], dictionary, nouns, numbers)
+        ]
+    if detector is not None:
+        matches.extend(_detect_custom(text, detector, None if policy is None else policy.kinds))
+        return _merge_matches(matches)
+    return matches
 
 
 detect_pii = detect

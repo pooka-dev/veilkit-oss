@@ -3,7 +3,7 @@
 from types import ModuleType
 from typing import Literal
 
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import apply_edits
 from .._keyset_store import KeysetReader, KeysetWriter, _require_file_snapshot
 from .._length import (
@@ -55,6 +55,7 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Read, mask and export cell values to a newly generated XLSX workbook."""
     _validate_scope(sheet, header_rows)
@@ -68,6 +69,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         token_mode=token_mode,
+        detector=detector,
     )
     if token_mode == "length":
         _require_file_snapshot(store)

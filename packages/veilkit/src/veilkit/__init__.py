@@ -1,9 +1,10 @@
 """Detect, veil, and unveil local content."""
 
-from ._detection import DictionaryMatcher, PiiMatch, detect, detect_pii
+from ._detection import Detector, DictionaryMatcher, PiiMatch, detect, detect_pii
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_migration import migrate_keyset_store
 from ._keyset_store import KeysetNotFoundError, KeysetReader, KeysetStore, KeysetWriter
+from ._phone import PhoneMatcher
 from ._policy import PII_KINDS, DetectionPolicy
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
@@ -18,6 +19,7 @@ restore_with_spans = unveil_with_spans
 __all__ = [
     "PII_KINDS",
     "DetectionPolicy",
+    "Detector",
     "DictionaryMatcher",
     "KeysetAuthenticationError",
     "KeysetClosedError",
@@ -26,6 +28,7 @@ __all__ = [
     "KeysetStore",
     "KeysetWriter",
     "LocalKeysetSession",
+    "PhoneMatcher",
     "PiiMatch",
     "PseudonymizedFile",
     "PseudonymizedText",

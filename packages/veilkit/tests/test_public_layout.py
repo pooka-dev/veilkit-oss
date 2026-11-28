@@ -28,6 +28,7 @@ class PublicLayoutTests(unittest.TestCase):
             "docx": ("docx", "lxml"),
             "hwpx": ("lxml",),
             "markdown": (),
+            "pptx": ("lxml",),
             "xlsx": ("openpyxl", "defusedxml", "lxml"),
             "xlsx_bulk": ("openpyxl", "defusedxml", "lxml"),
         }

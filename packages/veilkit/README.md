@@ -2,7 +2,7 @@
 
 Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
 
-Optional extras add XLSX, DOCX, HWPX, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported.
+Optional extras add XLSX, DOCX, PPTX, HWPX, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. Binary HWP is unsupported.
 
 SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext and can reopen legacy plaintext files. `migrate_keyset_store(old_path, new_path, key=key)` copies a legacy database into a new encrypted file while preserving keyset IDs.
 
@@ -14,9 +14,11 @@ For short-lived local chat work, use `LocalKeysetSession` with the encryption ex
 
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
-Text and document APIs default to `token_mode="key"`, which uses scoped tokens. Set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
+Text and document APIs default to `token_mode="key"`, which uses scoped tokens. For text and adapters that support it, set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
 
 Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
+
+`[phone]` adds the optional `PhoneMatcher("GB")`. Pass a matcher or a callable yielding `PiiMatch` values as `detector=`. The default email and IP rules retain original offsets, including Unicode mailboxes and IPv6. `[pptx]` supports editable slide text, tables and speaker notes in key mode and preserves embedded pictures.
 
 Use `veil(text, store, mode="all")` to veil an entire nonempty string. File adapters provide whole masking within their supported text or field scopes.
 

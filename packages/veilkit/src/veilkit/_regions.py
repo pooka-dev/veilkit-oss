@@ -2,7 +2,6 @@
 
 import re
 from collections.abc import Iterator
-from ipaddress import IPv6Address
 
 _ASCII = re.ASCII | re.IGNORECASE
 _SEPARATORS = re.compile(r"[- \t]")
@@ -56,11 +55,6 @@ _UK_POSTCODE = re.compile(
 _MAC = re.compile(
     r"(?<![0-9A-F:-])[0-9A-F]{2}([:-])[0-9A-F]{2}(?:\1[0-9A-F]{2}){4}"
     r"(?![0-9A-F:-])",
-    _ASCII,
-)
-_IPV6 = re.compile(
-    r"(?<![A-Za-z0-9_:])(?=[0-9A-F]{0,4}:)[0-9A-F:.]{2,45}"
-    r"(?:%[A-Za-z0-9_.-]{1,64})?(?![A-Za-z0-9_:%]|\.[0-9])",
     _ASCII,
 )
 _IBAN_START = re.compile(r"(?<!\w)([A-Z]{2})[0-9]{2}", _ASCII)
@@ -238,14 +232,6 @@ def _iban_matches(
 def regional_matches(
     text: str, regions: tuple[str, ...], kinds: frozenset[str] | None
 ) -> Iterator[tuple[int, int, str]]:
-    if kinds is None or "IP" in kinds:
-        for match in _IPV6.finditer(text):
-            value = match[0].rstrip(".")
-            try:
-                IPv6Address(value)
-            except ValueError:
-                continue
-            yield match.start(), match.start() + len(value), "IP"
     if kinds is None or "MAC" in kinds:
         for match in _MAC.finditer(text):
             yield *match.span(), "MAC"

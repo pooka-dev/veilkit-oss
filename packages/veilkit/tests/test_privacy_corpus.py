@@ -1,0 +1,128 @@
+"""Run 25 labeled scenarios across 20 value variants and 20 text contexts."""
+
+import csv
+import unittest
+from collections import Counter
+from functools import partialmethod
+from importlib.util import find_spec
+from io import BytesIO, StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore_with_spans
+
+if __package__:
+    from .privacy_corpus import Case, corpus
+else:
+    from privacy_corpus import Case, corpus
+
+
+class DetectionCorpusTests(unittest.TestCase):
+    def check_spans(self, case: Case):
+        matches = detect_pii(case.text)
+        self.assertEqual([(m.start, m.end, m.kind) for m in matches], list(case.spans()))
+
+
+for case in corpus():
+    test = partialmethod(DetectionCorpusTests.check_spans, case)
+    setattr(DetectionCorpusTests, f"test_{case.name}", test)
+
+
+class CorpusCoverageTests(unittest.TestCase):
+    def test_unique_inputs_and_labels(self):
+        cases = list(corpus())
+        self.assertEqual(len(cases), 10_000)
+        self.assertEqual(len({case.name for case in cases}), 10_000)
+        self.assertEqual(len({case.text for case in cases}), 10_000)
+        match_counts = Counter(len(list(case.spans())) for case in cases)
+        self.assertEqual(match_counts, {0: 2_800, 1: 6_400, 3: 800})
+
+
+@unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
+class EncryptedCorpusTests(unittest.TestCase):
+    def setUp(self):
+        self.db = Path(self.enterContext(TemporaryDirectory())) / "corpus.sqlite3"
+        self.key = bytes(range(32))
+        self.cases = list(corpus())
+
+    def store(self):
+        return SQLiteKeysetStore(self.db, key=self.key)
+
+    def test_text_round_trip_with_reopened_keysets(self):
+        # Separate records beyond the detector's keyword window.
+        separator = "\n" + "─" * 32 + "\n"
+        for first in range(0, len(self.cases), 100):
+            batch = self.cases[first:first + 100]
+            with self.subTest(first=batch[0].name, last=batch[-1].name):
+                source = separator.join(case.text for case in batch)
+                result = pseudonymize(source, self.store())
+                ordinals = {}
+                expected = separator.join(
+                    case.masked(result.keyset_id, ordinals) for case in batch
+                )
+                self.assertEqual(result.text, expected)
+                restored = restore_with_spans(result.text, result.keyset_id, self.store())
+                self.assertEqual(restored.text, source)
+                offset = 0
+                spans = []
+                for case in batch:
+                    for start, end, _ in case.spans():
+                        spans.append((offset + start, offset + end, case.text[start:end]))
+                    offset += len(case.text) + len(separator)
+                actual = [(s.start, s.end, s.original) for s in restored.spans]
+                self.assertEqual(actual, spans)
+
+    def check_table(self, adapter, encode, decode):
+        header = ("case", "header@example.test", "unchanged")
+        rows = [header]
+        rows.extend((c.name, c.text, "public@example.test") for c in self.cases)
+        result = adapter.pseudonymize(encode(rows), self.store(), columns=(2, 2))
+        masked = decode(result.data)
+        restored = decode(adapter.restore(result.data, result.keyset_id, self.store()))
+        self.assertEqual(len(masked), len(rows))
+        self.assertEqual(len(restored), len(rows))
+        self.assertEqual(masked[0], header)
+        self.assertEqual(restored[0], header)
+        ordinals = {}
+        for i, case in enumerate(self.cases, start=1):
+            with self.subTest(case=case.name):
+                expected = case.masked(result.keyset_id, ordinals)
+                self.assertEqual(masked[i], (case.name, expected, "public@example.test"))
+                self.assertEqual(restored[i], rows[i])
+
+    @unittest.skipUnless(find_spec("openpyxl"), "Install veilkit[xlsx]")
+    def test_xlsx_scoped_round_trip(self):
+        from openpyxl import Workbook, load_workbook
+        from veilkit import xlsx
+
+        def encode(rows):
+            book = Workbook(write_only=True)
+            sheet = book.create_sheet()
+            for row in rows:
+                sheet.append(row)
+            data = BytesIO()
+            book.save(data)
+            return data.getvalue()
+
+        def decode(data):
+            book = load_workbook(BytesIO(data), read_only=True)
+            try:
+                return list(book.active.values)
+            finally:
+                book.close()
+
+        self.check_table(xlsx, encode, decode)
+
+    @unittest.skipUnless(find_spec("veilkit_native_formats"), "Install the native format wheel")
+    def test_csv_scoped_round_trip(self):
+        from veilkit import csv as adapter
+
+        def encode(rows):
+            output = StringIO(newline="")
+            csv.writer(output).writerows(rows)
+            return output.getvalue().encode()
+
+        def decode(data):
+            return [tuple(row) for row in csv.reader(StringIO(data.decode(), newline=""))]
+
+        self.check_table(adapter, encode, decode)

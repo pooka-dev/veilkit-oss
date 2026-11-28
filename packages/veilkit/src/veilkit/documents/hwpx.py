@@ -11,7 +11,7 @@ from zlib import error as ZlibError
 
 from lxml import etree
 
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
@@ -215,6 +215,7 @@ def veil(
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Replace detected text in HWPX sections using one persisted keyset."""
     veiler = _Pseudonymizer(
@@ -224,6 +225,7 @@ def veil(
         policy=policy,
         whole=_whole_mode(mode),
         token_mode=token_mode,
+        detector=detector,
     )
     return _veil_file(data, store, _rewrite, veiler, kind="hwpx")
 

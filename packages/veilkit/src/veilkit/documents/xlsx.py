@@ -21,7 +21,7 @@ from openpyxl.styles.numbers import (
 from openpyxl.utils.datetime import to_excel
 from openpyxl.workbook import Workbook
 
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._length import _load_length_document
@@ -288,6 +288,7 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Veil detected spans, whole text cells or every populated cell in scope."""
     _validate_scope(sheet, header_rows)
@@ -302,6 +303,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         token_mode=token_mode,
+        detector=detector,
     )
     rewrite = partial(
         _writer(engine),

@@ -6,7 +6,7 @@ from string import punctuation
 from unicodedata import category
 
 from .. import _native_formats
-from .._detection import DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
@@ -153,6 +153,7 @@ def veil(
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
     token_mode: TokenMode = "key",
+    detector: Detector | None = None,
 ) -> PseudonymizedFile:
     """Replace detected spans in literal prose without rewriting markup."""
     whole = _whole_mode(mode)
@@ -162,6 +163,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         token_mode=token_mode,
+        detector=detector,
     )
     grouped = veiler if policy is not None and not whole else None
     return _veil_file(
