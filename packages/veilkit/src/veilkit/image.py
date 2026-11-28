@@ -3,6 +3,8 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from io import BytesIO
+from struct import error as StructError
+from struct import unpack_from
 from typing import Literal
 from warnings import catch_warnings, simplefilter
 
@@ -54,6 +56,26 @@ def _decode(data: bytes) -> Image.Image:
 
 def _reference_orientation(data: bytes) -> int:
     """Read the same EXIF orientation used to assign public pixel coordinates."""
+    tiff = data.removeprefix(b"Exif\x00\x00")
+    byte_order = {b"II*\x00": "<", b"MM\x00*": ">"}.get(tiff[:4])
+    if byte_order is None:
+        raise ValueError("Unsupported PNG orientation metadata")
+    try:
+        (directory,) = unpack_from(byte_order + "I", tiff, 4)
+        (entries,) = unpack_from(byte_order + "H", tiff, directory)
+    except StructError:
+        raise ValueError("Unsupported PNG orientation metadata") from None
+    start = directory + 2
+    stop = start + 12 * entries
+    if directory < 8 or stop + 4 > len(tiff):
+        raise ValueError("Unsupported PNG orientation metadata")
+    tags = (
+        unpack_from(byte_order + "H", tiff, position)[0]
+        for position in range(start, stop, 12)
+    )
+    if sum(tag == ExifTags.Base.Orientation for tag in tags) > 1:
+        raise ValueError("Unsupported PNG orientation metadata")
+
     with catch_warnings(record=True) as warnings:
         simplefilter("always", UserWarning)
         try:

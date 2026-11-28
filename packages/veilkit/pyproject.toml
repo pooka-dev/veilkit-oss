@@ -19,7 +19,7 @@ rocksdb = ["veilkit[encryption]", "rocksdict>=0.3.29,<0.4"]
 xlsx = ["openpyxl>=3.1.5,<4", "defusedxml>=0.7.1,<1", "lxml>=5.4,<7"]
 docx = ["python-docx>=1.2,<2"]
 hwpx = ["lxml>=5.4,<7"]
-image = ["Pillow>=11.3,<13"]
+image = ["Pillow>=13.0,<14"]
 all = ["veilkit[encryption,xlsx,docx,hwpx,image]"]
 
 [project.urls]
