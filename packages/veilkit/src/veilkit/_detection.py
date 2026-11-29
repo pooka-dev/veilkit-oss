@@ -443,9 +443,6 @@ def detect(
             for start, end in _untokenized_ranges(text)
             for match in _detect_unit(text[start:end], dictionary, nouns, numbers)
         ]
-    if detector is not None:
-        matches.extend(_detect_custom(text, detector, None if policy is None else policy.kinds))
-        matches = _merge_matches(matches)
     if (
         policy is not None
         and policy.korean_prose
@@ -456,6 +453,9 @@ def detect(
         and _HANGUL.search(text)
     ):
         matches = _add_korean_prose(text, matches, policy.kinds)
+    if detector is not None:
+        matches.extend(_detect_custom(text, detector, None if policy is None else policy.kinds))
+        return _merge_matches(matches)
     return matches
 
 
