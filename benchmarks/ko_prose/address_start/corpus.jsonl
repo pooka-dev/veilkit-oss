@@ -1,0 +1,52 @@
+{"id":"road-000-1","family":"road","levels":"000","text":"📌 봉투에 ‘해찬자루로 7642’을 그대로 적어 주세요.","spans":[["ADDRESS",7,17]],"public":[],"tokens":[]}
+{"id":"road-000-2","family":"road","levels":"000","text":"🗂️ 대조할 표기의 원문(여울매듭길 521-73)을 먼저 확인했다.","spans":[["ADDRESS",14,26]],"public":[],"tokens":[]}
+{"id":"lot-000-1","family":"lot","levels":"000","text":"임시 보관할 곳은 [나뭇별리 718-53번지]이며 대장은 따로 둔다.","spans":[["ADDRESS",11,24]],"public":[],"tokens":[]}
+{"id":"lot-000-2","family":"lot","levels":"000","text":"조립품 한 개를 잔물항동 산 823-16까지 옮기자는 결론이다.","spans":[["ADDRESS",9,22]],"public":[],"tokens":[]}
+{"id":"road-001-1","family":"road","levels":"001","text":"회의가 끝나면 비늘뜰읍 아홉돛대로 358-29에서 봉함된 샘플을 넘기기로 했다.","spans":[["ADDRESS",8,25]],"public":[],"tokens":[]}
+{"id":"road-001-2","family":"road","levels":"001","text":"담당자가 가늠비면 바람조각로24번길 7312로 가라는 쪽지를 받았다.","spans":[["ADDRESS",5,24]],"public":[],"tokens":[]}
+{"id":"lot-001-1","family":"lot","levels":"001","text":"🗂️ 대조할 표기의 원문(비늘뜰읍 먼산사이리 731-28)을 먼저 확인했다.","spans":[["ADDRESS",14,31]],"public":[],"tokens":[]}
+{"id":"lot-001-2","family":"lot","levels":"001","text":"이번 목록에 적힌 수령 장소는 «가늠비면 작은이음리 산 619-84번지»뿐이다.","spans":[["ADDRESS",18,39]],"public":[],"tokens":[]}
+{"id":"road-010-1","family":"road","levels":"010","text":"임시 보관할 곳은 [양평군 느티운반길 819]이며 대장은 따로 둔다.","spans":[["ADDRESS",11,24]],"public":[],"tokens":[]}
+{"id":"road-010-2","family":"road","levels":"010","text":"조립품 한 개를 영통구 햇솜다리로 418-72까지 옮기자는 결론이다.","spans":[["ADDRESS",9,25]],"public":[],"tokens":[]}
+{"id":"lot-010-1","family":"lot","levels":"010","text":"담당자가 양평군 솔바퀴동 681-42번지로 가라는 쪽지를 받았다.","spans":[["ADDRESS",5,22]],"public":[],"tokens":[]}
+{"id":"lot-010-2","family":"lot","levels":"010","text":"명찰을 회수한 곳은 영통구 보리은하리 978-31입니다.","spans":[["ADDRESS",11,27]],"public":[],"tokens":[]}
+{"id":"road-011-1","family":"road","levels":"011","text":"🗂️ 대조할 표기의 원문(군위군 나래솜읍 새물깃길 5691)을 먼저 확인했다.","spans":[["ADDRESS",14,32]],"public":[],"tokens":[]}
+{"id":"road-011-2","family":"road","levels":"011","text":"이번 목록에 적힌 수령 장소는 «오산시 고요밭동 청실물결대로 867-24»뿐이다.","spans":[["ADDRESS",18,40]],"public":[],"tokens":[]}
+{"id":"lot-011-1","family":"lot","levels":"011","text":"조립품 한 개를 군위군 나래솜읍 구름마디리 828-54 413호까지 옮기자는 결론이다.","spans":[["ADDRESS",9,35]],"public":[],"tokens":[]}
+{"id":"lot-011-2","family":"lot","levels":"011","text":"📌 봉투에 ‘오산시 고요밭동 달모래동 산 537-89번지’을 그대로 적어 주세요.","spans":[["ADDRESS",7,31]],"public":[],"tokens":[]}
+{"id":"road-100-1","family":"road","levels":"100","text":"담당자가 서울특별시 금빛씨앗로 732-95로 가라는 쪽지를 받았다.","spans":[["ADDRESS",5,23]],"public":[],"tokens":[]}
+{"id":"road-100-2","family":"road","levels":"100","text":"명찰을 회수한 곳은 경북 동그란솔길 6127입니다.","spans":[["ADDRESS",11,24]],"public":[],"tokens":[]}
+{"id":"lot-100-1","family":"lot","levels":"100","text":"이번 목록에 적힌 수령 장소는 «서울특별시 버들종이동 649-82번지»뿐이다.","spans":[["ADDRESS",18,38]],"public":[],"tokens":[]}
+{"id":"lot-100-2","family":"lot","levels":"100","text":"회의가 끝나면 경북 초롱도래동 827-96에서 봉함된 샘플을 넘기기로 했다.","spans":[["ADDRESS",8,23]],"public":[],"tokens":[]}
+{"id":"road-101-1","family":"road","levels":"101","text":"조립품 한 개를 강원특별자치도 파란잔면 오후풀잎길 6329까지 옮기자는 결론이다.","spans":[["ADDRESS",9,32]],"public":[],"tokens":[]}
+{"id":"road-101-2","family":"road","levels":"101","text":"📌 봉투에 ‘전남 느루비읍 바다들창로55번길 862-47’을 그대로 적어 주세요.","spans":[["ADDRESS",7,31]],"public":[],"tokens":[]}
+{"id":"lot-101-1","family":"lot","levels":"101","text":"명찰을 회수한 곳은 강원특별자치도 파란잔면 곰솔여울리 산 728-95입니다.","spans":[["ADDRESS",11,38]],"public":[],"tokens":[]}
+{"id":"lot-101-2","family":"lot","levels":"101","text":"임시 보관할 곳은 [전남 느루비읍 빛솔기리 842-53번지]이며 대장은 따로 둔다.","spans":[["ADDRESS",11,32]],"public":[],"tokens":[]}
+{"id":"road-110-1","family":"road","levels":"110","text":"이번 목록에 적힌 수령 장소는 «대전광역시 유성구 은하누비로 923-57 207동 802호»뿐이다.","spans":[["ADDRESS",18,50]],"public":[],"tokens":[]}
+{"id":"road-110-2","family":"road","levels":"110","text":"회의가 끝나면 경기도 용인시 기흥구 포근물레길 7431 지하 3층에서 봉함된 샘플을 넘기기로 했다.","spans":[["ADDRESS",8,36]],"public":[],"tokens":[]}
+{"id":"lot-110-1","family":"lot","levels":"110","text":"📌 봉투에 ‘대전광역시 유성구 흰새울동 981-61번지’을 그대로 적어 주세요.","spans":[["ADDRESS",7,30]],"public":[],"tokens":[]}
+{"id":"lot-110-2","family":"lot","levels":"110","text":"🗂️ 대조할 표기의 원문(경기도 용인시 기흥구 참꽃종이동 721-37 105동 538호)을 먼저 확인했다.","spans":[["ADDRESS",14,48]],"public":[],"tokens":[]}
+{"id":"road-111-1","family":"road","levels":"111","text":"명찰을 회수한 곳은 부산광역시 기장군 아람새읍 버들환등길 784-35입니다.","spans":[["ADDRESS",11,38]],"public":[],"tokens":[]}
+{"id":"road-111-2","family":"road","levels":"111","text":"임시 보관할 곳은 [충청북도 보은군 가람밭면 낮달굴렁대로 7926 315호]이며 대장은 따로 둔다.","spans":[["ADDRESS",11,41]],"public":[],"tokens":[]}
+{"id":"lot-111-1","family":"lot","levels":"111","text":"회의가 끝나면 부산광역시 기장군 아람새읍 새벽보리리 718-52에서 봉함된 샘플을 넘기기로 했다.","spans":[["ADDRESS",8,35]],"public":[],"tokens":[]}
+{"id":"lot-111-2","family":"lot","levels":"111","text":"담당자가 충청북도 보은군 가람밭면 하늘돌기리 산 426-73번지로 가라는 쪽지를 받았다.","spans":[["ADDRESS",5,35]],"public":[],"tokens":[]}
+{"id":"guard-public-stop","family":"guard","text":"🧭 서울특별시 · 수성구 가온들길 502-38은 다른 칸에 썼다.","spans":[["ADDRESS",10,25]],"public":[["public_place",2,7]],"tokens":[]}
+{"id":"guard-public-quoted","family":"guard","text":"경기도 비교란 옆에 (유성구 너울등길 6782)를 넣는다.","spans":[["ADDRESS",12,25]],"public":[["public_place",0,3]],"tokens":[]}
+{"id":"guard-public-order","family":"guard","text":"제주시 서울특별시 종로구 단풍저울로 394-73 두 항목을 그대로 옮겼다.","spans":[["ADDRESS",4,26]],"public":[["public_place",0,3]],"tokens":[]}
+{"id":"guard-public-alias","family":"guard","text":"대조 표기 🧪 부산 진안군 노을갈피로 921-46의 경계를 표시했다.","spans":[["ADDRESS",11,27]],"public":[["public_place",8,10]],"tokens":[]}
+{"id":"guard-organization","family":"guard","text":"모눈유리연구소 경상남도 진주시 달팽매듭로 736-29에서 시제품을 인수했다.","spans":[["ADDRESS",8,29]],"public":[["neighbor_org",0,7]],"tokens":[]}
+{"id":"guard-organization-geo","family":"guard","text":"가상자료구 서리곶길 547-23을 두 칸에 나눠 인쇄했다.","spans":[["ADDRESS",6,17]],"public":[["neighbor_org",0,5]],"tokens":[]}
+{"id":"guard-code-positive","family":"guard","text":"표식 잔파도길 673-29 / 📦 전북 남원시 노랑깃로 824-54의 검수표를 분리한다.","spans":[["ADDRESS",19,37]],"public":[["address_like_code",3,14]],"tokens":[]}
+{"id":"guard-token-before","family":"guard","text":"📦 é 안내 [[veilkit:10101010101010101010101010101010:1]]광주광역시 북구 온기돛길 347-23이다.","spans":[["ADDRESS",54,74]],"public":[],"tokens":[["protected_token",8,54]]}
+{"id":"guard-token-after","family":"guard","text":"🧰 é 목록 (경기도 수원시 빈잔나래로 781-34[[veilkit:10101010101010101010101010101010:1]]) 닫음.","spans":[["ADDRESS",9,29]],"public":[],"tokens":[["protected_token",29,75]]}
+{"id":"guard-token-separator","family":"guard","text":"🛰️ 대구광역시 [[veilkit:10101010101010101010101010101010:1]] 강문비로 821-34은 설정표에 남겼다.","spans":[["ADDRESS",56,67]],"public":[["public_place",3,8]],"tokens":[["protected_token",9,55]]}
+{"id":"guard-adjacent-two","family":"guard","text":"🧷 「대전광역시 서구 그물청로 674-29」과 「새벽고래동 산 735-29」의 순번을 바꿨다.","spans":[["ADDRESS",3,23],["ADDRESS",27,41]],"public":[],"tokens":[]}
+{"id":"guard-structured","family":"guard","text":"📫 인천광역시 계양구 한뼘사다리길 620-73 / demo-021@example.test / 010-0000-0837를 함께 대조했다.","spans":[["ADDRESS",2,25]],"public":[],"tokens":[]}
+{"id":"control-public-alone","family":"negative","text":"🧭 강원특별자치도 춘천시 지도 축척만 검토했다.","spans":[],"public":[["public_place",2,13]],"tokens":[]}
+{"id":"control-public-list","family":"negative","text":"오늘 표시한 권역은 부산광역시, 전북특별자치도 두 곳이다.","spans":[],"public":[["public_place",11,16],["public_place",18,25]],"tokens":[]}
+{"id":"control-org-alone","family":"negative","text":"임시 주관사는 [자투리해연구원]이고 개소일은 비워 두었다.","spans":[],"public":[["neighbor_org",9,16]],"tokens":[]}
+{"id":"control-code-lot","family":"negative","text":"반출품의 분류 식별자 [마룻결동 591-38]를 그대로 전사했다.","spans":[],"public":[["address_like_code",13,24]],"tokens":[]}
+{"id":"control-code-road","family":"negative","text":"실험용 자재에 붙인 문서 번호는 반달물레로 638-26이다.","spans":[],"public":[["address_like_code",18,30]],"tokens":[]}
+{"id":"control-code-levels","family":"negative","text":"기호 열 세 번째는 전북특별자치도 무주군 푸른빗살길 651-39으로 지정했다.","spans":[],"public":[["address_like_code",11,35]],"tokens":[]}
+{"id":"control-punctuation","family":"negative","text":"순서는 「성북구」, 파도갈피로-178A이다.","spans":[],"public":[["public_place",5,8],["address_like_code",11,21]],"tokens":[]}
+{"id":"control-token","family":"negative","text":"📎 서울특별시 중랑구[[veilkit:10101010101010101010101010101010:1]]은 원래 접힌 상태였다.","spans":[],"public":[["public_place",2,11]],"tokens":[["protected_token",11,57]]}
