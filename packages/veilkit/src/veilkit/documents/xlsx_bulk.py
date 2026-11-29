@@ -5,7 +5,7 @@ from typing import Literal
 
 from .._detection import DictionaryMatcher
 from .._edits import apply_edits
-from .._keyset_store import KeysetStore
+from .._keyset_store import KeysetReader, KeysetWriter, _require_file_snapshot
 from .._length import (
     _load_length_document,
     _prepare_length_document,
@@ -43,7 +43,7 @@ def _backend() -> ModuleType:
 
 def veil(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     sheet: str | None = None,
     rows: tuple[int, int] | None = None,
@@ -70,6 +70,7 @@ def veil(
         token_mode=token_mode,
     )
     if token_mode == "length":
+        _require_file_snapshot(store)
         data = _prepare_length_document(data)
     native = _backend()
     _preflight(data, validate_grid=True)
@@ -100,7 +101,7 @@ def veil(
 
 
 def unveil(
-    data: bytes, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+    data: bytes, keyset_id: str, store: KeysetReader, *, token_mode: TokenMode = "key"
 ) -> bytes:
     """Restore exported values or recover the original workbook in length mode."""
     _validate_token_mode(token_mode)

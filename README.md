@@ -77,6 +77,35 @@ Length mode supports `unveil_with_spans` and the CSV, DOCX, HWPX, Markdown, XLSX
 
 Markdown rejects a mask that would change the CommonMark structure. For example, a run of `X` characters can match an existing reference label and create a link. Key mode can handle that case and supports optional prose repair. Images use the pixel-region API below.
 
+## Local keysets for AI chat
+
+Install `veilkit[encryption]` and create a `LocalKeysetSession` in the local app for each chat room. Give the masking code `task.writer` and the local restoration code `task.reader`. The model gets the masked content. Each task uses its own random AES-256-GCM key, and Veilkit keeps the key and ciphertext in the creating process's memory. Task handles are scoped to their task and intended for trusted app components. Use process permissions separately when running untrusted code. [OWASP Cryptographic Storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+
+```python
+from veilkit import LocalKeysetSession, unveil, veil
+
+room = LocalKeysetSession()
+
+async def complete_turn(prompt, ask_model):
+    with room.task(ttl_seconds=180) as task:
+        masked = veil(prompt, task.writer)
+        reply = await ask_model(masked.text)
+        return unveil(reply, masked.keyset_id, task.reader)
+
+# Connect room.close to the local application's room-close event.
+```
+
+| App event | Keyset action |
+| --- | --- |
+| A task succeeds and its output has been restored | The task context calls `finish()`. The default `retention="task"` destroys the keyset. `retention="room"` ends writes and retains reads for the remainder of the task's lifetime. |
+| A request fails or is cancelled | The task context destroys the keysets on exception. For external cancellation handlers, call `task.destroy()`. |
+| User closes the room | Call `room.close()` to destroy all its active and retained task keysets. The room context also calls it on exit. |
+| The TTL expires | A local timer clears the task when the process can run. Reads and writes also check the deadline. `ttl_seconds` defaults to 900 and starts at task creation. Connect `room.purge_expired()` to the app's resume event to catch up after suspension. |
+
+On destruction, Veilkit revokes further reads and writes and releases the in-memory key and ciphertext. A restore that already loaded its values can still return, so the app should discard in-flight responses after cancellation. On systems with fork hooks, a Python forked child clears inherited keyset references. Already restored values, chat history, operating-system swap and dumps, and existing persistent store copies have separate lifecycles. [NIST media sanitization guidance](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
+
+By default, the task stores only selected text or cell values, span offsets for length-mode text, or the covered pixels in `image.veil(..., restore_mode="pixels")`. Document length mode and `image.veil(..., restore_mode="original")` require `room.task(allow_file_snapshots=True)` because byte-exact recovery uses the complete source file. `KeysetClosedError` signals a closed or expired task when an app attempts to use it.
+
 ## Choose what to veil
 
 Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
@@ -174,7 +203,7 @@ assert image.unveil(masked.data, masked.keyset_id, store) == source_image
 
 `image.parse(source_image)` returns an oriented RGB image for choosing coordinates. Bounds use a top-left origin and exclude the right and bottom pixels. Veiling adds two pixels of padding by default. PNG, JPEG, and WebP inputs are limited to one frame, 16 MiB, and 20 megapixels. The optional Rust pixel engine supports single-frame, 8-bit RGB and RGBA PNGs. [Pillow orientation operation](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [Native format build](native/formats/README.md)
 
-`image.veil` returns a fresh PNG and saves the complete original file, including its metadata, in the keyset. `image.unveil` checks the PNG bytes against the saved digest and returns the exact original. Retain the PNG bytes and the keyset ID for restoration. Use `image.redact` for a permanent mask that only returns a PNG.
+`image.veil` returns a fresh PNG. With `restore_mode="original"` (the default), it saves the complete source file, including its metadata, for byte-exact recovery. With `restore_mode="pixels"`, it saves the covered pixel colors and their positions, including padding, and `image.unveil` produces a normalized RGB PNG. Both modes use the exact masked PNG bytes and the keyset ID for restoration. Use `image.redact` for a permanent mask that only returns a PNG.
 
 ## Performance
 
@@ -197,7 +226,8 @@ The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/dete
 | Masking | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py) detects spans, assigns tokens, and saves originals. [Image masking](packages/veilkit/src/veilkit/image/masking.py) applies pixel regions. |
 | Text and document restoration | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py) resolves scoped tokens against the keyset. The store handles keyset authentication and decryption through [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py). |
 | Image parsing | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py) decodes and normalizes pixels and defines region coordinates. |
-| Image restoration | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py) matches the veiled PNG to its image keyset and returns the saved file bytes. |
+| Image restoration | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py) matches the veiled PNG to its keyset and restores the source file or covered pixels. |
+| Local keysets | [`veilkit.keyset_session`](packages/veilkit/src/veilkit/keyset_session.py) manages task lifetime and access. [`_memory_keysets.py`](packages/veilkit/src/veilkit/_memory_keysets.py) keeps authenticated ciphertext in memory. |
 
 The optional Rust implementations are in [`native/formats/src`](native/formats/src) for CSV, Markdown, and PNG and [`native/xlsx/src`](native/xlsx/src) for XLSX.
 

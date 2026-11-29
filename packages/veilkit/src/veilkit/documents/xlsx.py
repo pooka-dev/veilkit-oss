@@ -23,7 +23,7 @@ from openpyxl.workbook import Workbook
 
 from .._detection import DictionaryMatcher
 from .._edits import EditText, apply_edits
-from .._keyset_store import KeysetStore
+from .._keyset_store import KeysetReader, KeysetWriter
 from .._length import _load_length_document
 from .._policy import DetectionPolicy
 from .._tokens import (
@@ -275,7 +275,7 @@ def _writer(engine: str):
 
 def veil(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     sheet: str | None = None,
     rows: tuple[int, int] | None = None,
@@ -322,7 +322,7 @@ def veil(
 def unveil(
     data: bytes,
     keyset_id: str,
-    store: KeysetStore,
+    store: KeysetReader,
     *,
     engine: Literal["openpyxl", "umya"] = "openpyxl",
     token_mode: TokenMode = "key",

@@ -13,7 +13,7 @@ from lxml import etree
 
 from .._detection import DictionaryMatcher
 from .._edits import EditText
-from .._keyset_store import KeysetStore
+from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
 from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
@@ -207,7 +207,7 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
 
 def veil(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
@@ -229,7 +229,7 @@ def veil(
 
 
 def unveil(
-    data: bytes, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+    data: bytes, keyset_id: str, store: KeysetReader, *, token_mode: TokenMode = "key"
 ) -> bytes:
     """Restore HWPX section tokens or recover the original file in length mode."""
     return _unveil_file(

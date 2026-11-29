@@ -10,6 +10,8 @@ SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and ope
 
 SQLite is the default storage choice for POOKA. Applications pass a store explicitly to the Veilkit API. Independent local processes can use the same encrypted SQLite keyset file. To use another database, provide an adapter that implements `KeysetStore` and pass it as `store` to the text, document, and image APIs.
 
+For short-lived local chat work, use `LocalKeysetSession` with the encryption extra. Give `veil` a task's `writer` and `unveil` its `reader`. Each task uses an independent, in-memory key and an expiration timer. The default task context destroys the keyset after completion. For `retention="room"`, the application calls `room.close()` when the room closes. Whole-file copies require `allow_file_snapshots=True`. For reversible image masking with covered pixel data only, use `image.veil(..., restore_mode="pixels")`.
+
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
 Text and document APIs default to `token_mode="key"`, which uses scoped tokens. Set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.

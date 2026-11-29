@@ -28,6 +28,37 @@ def _image_value_prefix(keyset_id: str) -> str:
     return _stored_value_prefix(keyset_id) + "image-v1:"
 
 
+def _image_pixel_value_prefix(keyset_id: str) -> str:
+    return _image_value_prefix(keyset_id) + "pixels:"
+
+
+def _length_text_value_prefix(keyset_id: str) -> str:
+    return _stored_value_prefix(keyset_id) + "length-text-v1:"
+
+
+def _length_document_value_prefix(keyset_id: str) -> str:
+    return _stored_value_prefix(keyset_id) + "length-document-v1:"
+
+
+def _legacy_length_value_prefix(keyset_id: str) -> str:
+    return _stored_value_prefix(keyset_id) + "length-v1:"
+
+
+def _persistent_keyset_values(
+    keyset_id: str, originals: tuple[str, ...]
+) -> tuple[str, ...]:
+    if len(originals) == 1 and isinstance(originals[0], str):
+        value = originals[0]
+        for prefix in (
+            _length_text_value_prefix(keyset_id),
+            _length_document_value_prefix(keyset_id),
+        ):
+            if str.startswith(value, prefix):
+                # Keep persistent rows readable by earlier Veilkit processes.
+                return (_legacy_length_value_prefix(keyset_id) + value[len(prefix) :],)
+    return originals
+
+
 def _artifact_keyset_digest(keyset_id: str, data: bytes, *, kind: str) -> str:
     # Keep the masked artifact part of the lookup for non-token keysets.
     domain = f"veilkit/{kind}-keyset/v1\x00".encode("ascii")

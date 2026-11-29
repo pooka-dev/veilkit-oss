@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ._edits import EditText, TextEdit, apply_edits
-from ._keyset_store import KeysetStore, _validate_keyset_id
+from ._keyset_store import KeysetReader, _validate_keyset_id
 from ._length import _load_length_document, _load_length_text
 from ._tokens import (
     TokenMode,
@@ -34,7 +34,7 @@ class RestoredText:
     spans: tuple[RestoredSpan, ...]
 
 
-def _load_keyset(keyset_id: str, store: KeysetStore) -> dict[str, str]:
+def _load_keyset(keyset_id: str, store: KeysetReader) -> dict[str, str]:
     _validate_keyset_id(keyset_id)
     return store._load(keyset_id)
 
@@ -55,12 +55,12 @@ def _restoration_edits(keyset_id: str, by_ordinal: dict[str, str]) -> EditText:
     return edits
 
 
-def _restorer(keyset_id: str, store: KeysetStore) -> EditText:
+def _restorer(keyset_id: str, store: KeysetReader) -> EditText:
     return _restoration_edits(keyset_id, _load_keyset(keyset_id, store))
 
 
 def _text_edits(
-    text: str, keyset_id: str, store: KeysetStore, token_mode: TokenMode
+    text: str, keyset_id: str, store: KeysetReader, token_mode: TokenMode
 ) -> list[TextEdit]:
     _validate_token_mode(token_mode)
     if token_mode == "length":
@@ -69,7 +69,7 @@ def _text_edits(
 
 
 def unveil(
-    text: str, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+    text: str, keyset_id: str, store: KeysetReader, *, token_mode: TokenMode = "key"
 ) -> str:
     """Restore scoped tokens or same-length masks using the selected keyset."""
     return apply_edits(text, _text_edits(text, keyset_id, store, token_mode))
@@ -87,7 +87,7 @@ def _trace_restoration(text: str, edits: list[TextEdit]) -> RestoredText:
 
 
 def unveil_with_spans(
-    text: str, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+    text: str, keyset_id: str, store: KeysetReader, *, token_mode: TokenMode = "key"
 ) -> RestoredText:
     """Restore original values and record spans in the resulting string."""
     return _trace_restoration(text, _text_edits(text, keyset_id, store, token_mode))
@@ -96,7 +96,7 @@ def unveil_with_spans(
 def _unveil_file(
     data: bytes,
     keyset_id: str,
-    store: KeysetStore,
+    store: KeysetReader,
     rewrite: Callable[[bytes, EditText], bytes],
     *,
     kind: str,

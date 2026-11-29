@@ -3,10 +3,11 @@
 from ._detection import DictionaryMatcher, PiiMatch, detect, detect_pii
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_migration import migrate_keyset_store
-from ._keyset_store import KeysetNotFoundError, KeysetStore
+from ._keyset_store import KeysetNotFoundError, KeysetReader, KeysetStore, KeysetWriter
 from ._policy import PII_KINDS, DetectionPolicy
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
+from .keyset_session import KeysetClosedError, LocalKeysetSession
 from .masking import PseudonymizedFile, PseudonymizedText, veil
 from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
 
@@ -19,8 +20,12 @@ __all__ = [
     "DetectionPolicy",
     "DictionaryMatcher",
     "KeysetAuthenticationError",
+    "KeysetClosedError",
     "KeysetNotFoundError",
+    "KeysetReader",
     "KeysetStore",
+    "KeysetWriter",
+    "LocalKeysetSession",
     "PiiMatch",
     "PseudonymizedFile",
     "PseudonymizedText",

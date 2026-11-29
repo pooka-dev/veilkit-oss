@@ -7,7 +7,7 @@ from typing import Literal
 from .. import _native_formats
 from .._detection import DictionaryMatcher
 from .._edits import EditText, apply_edits
-from .._keyset_store import KeysetStore
+from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy
 from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
@@ -41,7 +41,7 @@ def _rewrite(
 
 def veil(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     header: bool = True,
     columns: tuple[int, int] | None = None,
@@ -81,7 +81,7 @@ def veil(
 def unveil(
     data: bytes,
     keyset_id: str,
-    store: KeysetStore,
+    store: KeysetReader,
     *,
     header: bool = True,
     token_mode: TokenMode = "key",

@@ -77,6 +77,35 @@ assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
 
 Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 CommonMark 문서 구조를 바꾸면 오류를 반환합니다. 이 경우에는 키 기반을 사용할 수 있습니다. 선택형 조사·관사 보정도 키 기반에서 지원합니다. 이미지는 아래의 픽셀 영역 API를 사용합니다.
 
+## AI 채팅용 로컬 키셋
+
+`veilkit[encryption]`을 설치하고 사용자 컴퓨터의 앱에서 채팅방마다 `LocalKeysetSession`을 하나 만듭니다. 가리기 코드에는 `task.writer`, 로컬 복원 코드에는 `task.reader`를 전달합니다. 모델에 보낼 데이터는 가린 결과입니다. 작업마다 별도의 AES-256-GCM 키를 임의로 생성하며, 키와 암호문은 세션을 만든 프로세스의 메모리에 둡니다. 이 핸들은 신뢰하는 앱 구성 요소에 작업 단위 권한을 부여합니다. 신뢰하지 않는 코드는 별도의 프로세스 권한으로 격리합니다. [OWASP 암호화 저장 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+
+```python
+from veilkit import LocalKeysetSession, unveil, veil
+
+room = LocalKeysetSession()
+
+async def complete_turn(prompt, ask_model):
+    with room.task(ttl_seconds=180) as task:
+        masked = veil(prompt, task.writer)
+        reply = await ask_model(masked.text)
+        return unveil(reply, masked.keyset_id, task.reader)
+
+# 로컬 앱의 채팅방 종료 이벤트에 room.close를 연결합니다.
+```
+
+| 앱에서 일어난 일 | 키셋 처리 |
+| --- | --- |
+| 작업 성공 후 결과 복원 완료 | 작업 컨텍스트가 `finish()`를 호출합니다. 기본값 `retention="task"`는 즉시 파기합니다. `retention="room"`은 쓰기 권한을 회수하고 방 종료나 만료 시까지 복원을 허용합니다. |
+| 요청 실패 또는 취소 | 작업 컨텍스트가 예외가 발생한 작업의 키셋을 즉시 파기합니다. 별도 취소 처리기에서는 `task.destroy()`를 호출합니다. |
+| 채팅방 종료 | `room.close()`가 진행 중인 작업과 보관 중인 작업의 키셋을 모두 파기합니다. 방 컨텍스트를 벗어날 때도 같은 처리가 이루어집니다. |
+| 유효 시간 만료 | 프로세스가 실행될 때 로컬 타이머가 정리하며 읽기와 쓰기 시에도 기한을 검사합니다. `ttl_seconds`는 작업 생성부터 적용되며 기본값은 900초입니다. 앱 재개 이벤트에는 `room.purge_expired()`를 연결해 지난 기한을 확인합니다. |
+
+파기하면 이후 읽기와 쓰기 권한을 회수하고 메모리의 키와 암호문 참조를 해제합니다. 취소 시점에 복원 값이 이미 읽혔다면 앱에서 진행 중이던 응답도 버립니다. Python `fork` 훅을 지원하는 환경에서는 자식 프로세스가 상속된 키셋 참조를 정리합니다. 이미 복원한 값·채팅 기록·기존 영구 저장소 사본과 OS 스왑·덤프는 앱과 OS에서 별도로 관리합니다. [NIST 매체 소거 가이드](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
+
+기본값으로는 골라 가린 텍스트나 셀 값, 길이 기반 텍스트의 구간 위치, `image.veil(..., restore_mode="pixels")`에서 가린 픽셀만 저장합니다. 파일 전체가 필요한 문서 길이 기반과 `image.veil(..., restore_mode="original")`은 `room.task(allow_file_snapshots=True)`로 작업별 허용이 필요합니다. 종료됐거나 만료된 작업에 접근하면 `KeysetClosedError`가 발생합니다.
+
 ## 가릴 범위 선택
 
 정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
@@ -174,7 +203,7 @@ assert image.unveil(masked.data, masked.keyset_id, store) == source_image
 
 `image.parse(source_image)`는 표시 방향으로 보정한 RGB 이미지를 반환합니다. 좌표 원점은 왼쪽 위이며 오른쪽·아래쪽 경계 픽셀은 기본 좌표 범위에서 제외합니다. 가리기에는 기본으로 2픽셀 여백을 더합니다. 단일 프레임 PNG·JPEG·WebP를 최대 16 MiB, 2,000만 픽셀까지 입력할 수 있습니다. 선택형 Rust 엔진은 단일 프레임 8비트 RGB·RGBA PNG를 지원합니다. [Pillow 방향 보정 문서](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [네이티브 빌드](native/formats/README.md)
 
-`image.veil`은 새로 생성한 PNG를 반환하고 메타데이터를 포함한 원본 파일 전체를 키셋에 저장합니다. `image.unveil`은 가린 PNG 바이트가 저장된 해시와 일치하면 원본 파일을 그대로 반환합니다. 복원에 사용할 PNG 바이트와 키셋 ID를 보관하세요. 영구 가림에는 `image.redact`를 사용합니다.
+`image.veil`은 새로 생성한 PNG를 반환합니다. 기본값 `restore_mode="original"`은 메타데이터를 포함한 원본 파일을 바이트 단위로 복원합니다. `restore_mode="pixels"`는 여백을 포함해 가린 픽셀의 색상과 위치를 저장하고, `image.unveil`은 해당 픽셀을 복원한 RGB PNG를 반환합니다. 두 방식 모두 복원할 때 가린 PNG 바이트와 키셋 ID를 전달합니다. 영구 가림에는 `image.redact`를 사용합니다.
 
 ## 성능
 
@@ -197,7 +226,8 @@ uv build --package veilkit
 | 가명처리 | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py)이 탐지 범위에 토큰을 할당하고 원문을 저장합니다. 이미지 영역을 덮는 코드는 [이미지 가림 모듈](packages/veilkit/src/veilkit/image/masking.py)에 있습니다. |
 | 텍스트·문서 복원 | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py)이 키셋을 조회해 토큰을 원문으로 복원합니다. 저장소의 키셋 인증·복호화는 [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py)에 있습니다. |
 | 이미지 파서 | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py)이 이미지 디코딩과 방향 보정, 영역 좌표를 담당합니다. |
-| 이미지 복원 | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py)이 가린 PNG와 키셋이 일치하는지 확인하고 저장된 원본 바이트를 반환합니다. |
+| 이미지 복원 | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py)이 가린 PNG를 키셋에 대조해 원본 파일 또는 가린 픽셀을 복원합니다. |
+| 로컬 키셋 | [`veilkit.keyset_session`](packages/veilkit/src/veilkit/keyset_session.py)이 작업 수명과 접근 권한을 관리합니다. [`_memory_keysets.py`](packages/veilkit/src/veilkit/_memory_keysets.py)는 인증된 암호문을 메모리에 저장합니다. |
 
 선택형 Rust 구현은 CSV·Markdown·PNG가 [`native/formats/src`](native/formats/src), XLSX가 [`native/xlsx/src`](native/xlsx/src)에 있습니다.
 

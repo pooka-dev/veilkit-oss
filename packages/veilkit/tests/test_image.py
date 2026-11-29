@@ -1,9 +1,10 @@
 import unittest
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from importlib.util import find_spec
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 try:
@@ -16,11 +17,14 @@ from veilkit import (
     KeysetAuthenticationError,
     KeysetNotFoundError,
     KeysetStore,
+    LocalKeysetSession,
     SQLiteKeysetStore,
     image,
     unveil,
     veil,
 )
+from veilkit._tokens import _artifact_keyset_digest, _image_pixel_value_prefix
+from veilkit.image._pixels import _POINT
 
 
 def make_png() -> bytes:
@@ -84,6 +88,93 @@ class ImageRestorationTests(unittest.TestCase):
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
         self.regions = [image.Region(2, 3, 6, 7)]
 
+    def test_pixel_mode_stores_the_union_of_covered_pixels_without_metadata(self):
+        metadata = PngInfo()
+        metadata.add_text("Author", "synthetic-metadata@example.invalid")
+        buffer = BytesIO()
+        with Image.new("RGB", (14, 9), (72, 206, 162)) as source:
+            source.save(buffer, format="PNG", pnginfo=metadata)
+        original = buffer.getvalue()
+        regions = [
+            image.Region(1, 1, 3, 3),
+            image.Region(2, 2, 4, 4),
+            image.Region(10, 6, 12, 8),
+        ]
+        masked = image.veil(
+            original, self.store, regions=regions, padding=0, restore_mode="pixels"
+        )
+        self.assertEqual(masked.data, image.redact(original, regions, padding=0))
+
+        digest = _artifact_keyset_digest(masked.keyset_id, masked.data, kind="image")
+        storage_id = digest[:32]
+        record = self.store._load(storage_id)["1"]
+        prefix = _image_pixel_value_prefix(storage_id) + digest
+        self.assertTrue(record.startswith(prefix))
+        patch_bytes = b64decode(record[len(prefix) + len(digest) :])
+        self.assertEqual(_POINT.unpack_from(patch_bytes), (1, 1))
+        with Image.open(BytesIO(patch_bytes[_POINT.size :])) as patch:
+            self.assertEqual(patch.getpixel((0, 0)), (72, 206, 162, 255))
+            self.assertEqual(patch.getpixel((5, 4)), (0, 0, 0, 0))
+            self.assertEqual(patch.getchannel("A").histogram()[-1], 11)
+
+        restored = image.unveil(masked.data, masked.keyset_id, self.store)
+        with (
+            Image.open(BytesIO(restored)) as output,
+            image.parse(original) as normalized,
+        ):
+            self.assertEqual(output.tobytes(), normalized.tobytes())
+            self.assertEqual(output.info, {})
+
+    @unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
+    def test_local_task_enforces_minimum_image_data_by_default(self):
+        source = make_png()
+        with LocalKeysetSession() as room, room.task() as task:
+            for writer in (task.writer, SimpleNamespace(_save=task.writer._save)):
+                with self.assertRaisesRegex(PermissionError, "whole-file snapshots"):
+                    image.veil(source, writer, regions=self.regions)
+            masked = image.veil(source, task.writer, regions=[], restore_mode="pixels")
+            self.assertEqual(
+                image.unveil(masked.data, masked.keyset_id, task.reader), masked.data
+            )
+            with self.assertRaises(KeysetNotFoundError):
+                image.unveil(masked.data + b"\x00", masked.keyset_id, task.reader)
+        with LocalKeysetSession() as room, room.task(allow_file_snapshots=True) as task:
+            masked = image.veil(source, task.writer, regions=self.regions)
+            self.assertEqual(
+                image.unveil(masked.data, masked.keyset_id, task.reader), source
+            )
+
+    @unittest.skipUnless(
+        find_spec("veilkit_native_formats"), "Install the native formats wheel"
+    )
+    def test_rust_pixel_mode_restores_normalized_png(self):
+        metadata = PngInfo()
+        metadata.add_text("Comment", "a" * (1024 * 1024 + 1), zip=True)
+        buffer = BytesIO()
+        with Image.new("RGB", (14, 9), (23, 45, 67)) as source:
+            source.save(buffer, format="PNG", pnginfo=metadata)
+        source_png = buffer.getvalue()
+        masked = image.veil(
+            source_png,
+            self.store,
+            regions=self.regions,
+            pixel_engine="rust",
+            restore_mode="pixels",
+        )
+        native_mask = image.redact(source_png, self.regions, pixel_engine="rust")
+        native_rgb = image.redact(source_png, [], pixel_engine="rust")
+        with (
+            Image.open(BytesIO(masked.data)) as output,
+            Image.open(BytesIO(native_mask)) as expected,
+        ):
+            self.assertEqual(output.tobytes(), expected.tobytes())
+        restored = image.unveil(masked.data, masked.keyset_id, self.store)
+        with (
+            Image.open(BytesIO(restored)) as output,
+            Image.open(BytesIO(native_rgb)) as normalized,
+        ):
+            self.assertEqual(output.tobytes(), normalized.tobytes())
+
     def test_round_trip_recovers_exact_original_and_keeps_snapshot_out_of_text(self):
         source = make_png()
         result = image.veil(source, self.store, regions=self.regions, padding=0)
@@ -126,7 +217,9 @@ class ImageRestorationTests(unittest.TestCase):
             image.veil(ShortBytes(source + b"\x00"), store, regions=self.regions)
         store._save.assert_not_called()
         result = image.veil(ShortBytes(source), self.store, regions=self.regions)
-        self.assertEqual(image.unveil(result.data, result.keyset_id, self.store), source)
+        self.assertEqual(
+            image.unveil(result.data, result.keyset_id, self.store), source
+        )
 
     @unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
     def test_encrypted_store_recovers_after_reopening_with_the_same_key(self):

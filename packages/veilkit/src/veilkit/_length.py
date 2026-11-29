@@ -5,13 +5,22 @@ from hashlib import sha256
 from json import dumps, loads
 
 from ._edits import TextEdit
-from ._keyset_store import KeysetNotFoundError, KeysetStore, _validate_keyset_id
-from ._tokens import _artifact_keyset_digest, _stored_value_prefix
+from ._keyset_store import (
+    KeysetNotFoundError,
+    KeysetReader,
+    KeysetWriter,
+    _validate_keyset_id,
+)
+from ._tokens import (
+    _artifact_keyset_digest,
+    _legacy_length_value_prefix,
+    _length_document_value_prefix,
+    _length_text_value_prefix,
+)
 
 _DOCUMENT_LIMIT = 16 * 1024 * 1024
 _ENCODED_LIMIT = 4 * ((_DOCUMENT_LIMIT + 2) // 3)
 _CHECKSUM_LENGTH = 64
-_RECORD_KIND = "length-v1:"
 _INVALID = "Invalid length keyset record"
 
 
@@ -19,12 +28,18 @@ def _length_mask(original: str) -> str:
     return "X" * len(original)
 
 
+def _record_prefix(storage_id: str, kind: str) -> str:
+    if kind == "text":
+        return _length_text_value_prefix(storage_id)
+    return _length_document_value_prefix(storage_id)
+
+
 def _save_record(
-    masked: bytes, keyset_id: str, store: KeysetStore, kind: str, source: bytes
+    masked: bytes, keyset_id: str, store: KeysetWriter, kind: str, source: bytes
 ) -> None:
     digest = _artifact_keyset_digest(keyset_id, masked, kind=f"length-{kind}")
     storage_id = digest[:32]
-    prefix = _stored_value_prefix(storage_id) + _RECORD_KIND
+    prefix = _record_prefix(storage_id, kind)
     checksum = sha256(source).hexdigest()
     record = prefix + digest + checksum + b64encode(source).decode("ascii")
     store._save(storage_id, (record,))
@@ -33,7 +48,7 @@ def _save_record(
 def _load_record(
     masked: bytes,
     keyset_id: str,
-    store: KeysetStore,
+    store: KeysetReader,
     kind: str,
     *,
     encoded_limit: int | None = None,
@@ -48,13 +63,15 @@ def _load_record(
             "No length keyset matches the supplied artifact and keyset ID."
         ) from None
 
-    prefix = _stored_value_prefix(storage_id) + _RECORD_KIND + digest
-    payload_start = len(prefix) + _CHECKSUM_LENGTH
     record = originals.get("1")
+    if len(originals) != 1 or not isinstance(record, str):
+        raise ValueError(_INVALID)
+    prefix = _record_prefix(storage_id, kind) + digest
+    if not record.startswith(prefix):
+        prefix = _legacy_length_value_prefix(storage_id) + digest
+    payload_start = len(prefix) + _CHECKSUM_LENGTH
     if (
-        len(originals) != 1
-        or not isinstance(record, str)
-        or not record.startswith(prefix)
+        not record.startswith(prefix)
         or len(record) < payload_start
         or (encoded_limit is not None and len(record) - payload_start > encoded_limit)
     ):
@@ -70,7 +87,7 @@ def _load_record(
 
 
 def _save_length_text(
-    source: str, masked: str, edits: list[TextEdit], keyset_id: str, store: KeysetStore
+    source: str, masked: str, edits: list[TextEdit], keyset_id: str, store: KeysetWriter
 ) -> None:
     spans = dumps(
         [(start, source[start:end]) for start, end, _ in edits],
@@ -86,7 +103,7 @@ def _save_length_text(
     )
 
 
-def _load_length_text(text: str, keyset_id: str, store: KeysetStore) -> list[TextEdit]:
+def _load_length_text(text: str, keyset_id: str, store: KeysetReader) -> list[TextEdit]:
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     payload = _load_record(
@@ -131,13 +148,13 @@ def _prepare_length_document(data: bytes) -> bytes:
 
 
 def _save_length_document(
-    source: bytes, masked: bytes, keyset_id: str, store: KeysetStore, kind: str
+    source: bytes, masked: bytes, keyset_id: str, store: KeysetWriter, kind: str
 ) -> None:
     _save_record(masked, keyset_id, store, kind, source)
 
 
 def _load_length_document(
-    masked: bytes, keyset_id: str, store: KeysetStore, kind: str
+    masked: bytes, keyset_id: str, store: KeysetReader, kind: str
 ) -> bytes:
     source = _load_record(
         _prepare_length_document(masked),

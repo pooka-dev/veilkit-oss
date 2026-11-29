@@ -88,7 +88,7 @@ class _KeysetCipher:
             salt=salt,
             info=namespace + b"/aes-256-gcm",
         ).derive(key)
-        self._cipher = aes_gcm(data_key)
+        self._cipher: AESGCM | None = aes_gcm(data_key)
         self._key_check_aad = namespace + b"/key-check"
         self._keyset_aad_prefix = namespace + b"/keyset:"
 
@@ -119,10 +119,14 @@ class _KeysetCipher:
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
 
     def _encrypt(self, plaintext: bytes, aad: bytes) -> bytes:
+        if self._cipher is None:
+            raise KeysetAuthenticationError("This keyset key has been released.")
         nonce = os.urandom(_NONCE_BYTES)
         return nonce + self._cipher.encrypt(nonce, plaintext, aad)
 
     def _decrypt(self, payload: bytes, aad: bytes) -> bytes:
+        if self._cipher is None:
+            raise KeysetAuthenticationError("This keyset key has been released.")
         if not isinstance(payload, bytes) or len(payload) < _NONCE_BYTES + _TAG_BYTES:
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
 
@@ -131,3 +135,6 @@ class _KeysetCipher:
             return self._cipher.decrypt(nonce, ciphertext, aad)
         except self._invalid_tag:
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
+
+    def _destroy(self) -> None:
+        self._cipher = None

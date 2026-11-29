@@ -14,7 +14,7 @@ from lxml.etree import XMLSyntaxError, _Element
 
 from .._detection import DictionaryMatcher
 from .._edits import EditText, TextEdit
-from .._keyset_store import KeysetStore
+from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
 from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
@@ -178,7 +178,7 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
 
 def veil(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     engine: Literal["python-docx"] = "python-docx",
     dictionary: DictionaryMatcher | None = None,
@@ -205,7 +205,7 @@ def veil(
 def unveil(
     data: bytes,
     keyset_id: str,
-    store: KeysetStore,
+    store: KeysetReader,
     *,
     engine: Literal["python-docx"] = "python-docx",
     token_mode: TokenMode = "key",

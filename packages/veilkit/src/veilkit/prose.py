@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 from unicodedata import category, normalize
 
-from ._keyset_store import KeysetStore
+from ._keyset_store import KeysetReader
 from ._korean import _ForkedAnalyzerError, tokenize
 from .restoration import RestoredSpan, RestoredText, unveil_with_spans
 
@@ -404,7 +404,7 @@ class ProsePolisher:
         self._vowels = dict(english_vowel_sounds or {})
         self._cmu = _cmu_onsets(cmudict_path) if cmudict_path is not None else {}
 
-    def unveil(self, text: str, keyset_id: str, store: KeysetStore) -> str:
+    def unveil(self, text: str, keyset_id: str, store: KeysetReader) -> str:
         """Restore exact values, then repair qualified plain-prose neighbors."""
         return self._polish(unveil_with_spans(text, keyset_id, store))
 

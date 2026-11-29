@@ -16,6 +16,7 @@ from ._keyset_store import (
     _database_path,
     _require_encrypted_path,
 )
+from ._tokens import _persistent_keyset_values
 
 _APPLICATION_ID = 0x564B4954
 _PLAINTEXT_VERSION = 1
@@ -202,6 +203,7 @@ class SQLiteKeysetStore:
             raise KeysetAuthenticationError("Encrypted keyset metadata has changed.")
 
     def _save(self, keyset_id: str, originals: tuple[str, ...]) -> None:
+        originals = _persistent_keyset_values(keyset_id, originals)
         try:
             with closing(self._connect()) as connection:
                 connection.execute("PRAGMA foreign_keys = ON")

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from ._detection import DictionaryMatcher, _uses_numbers, _validate_options, detect
 from ._edits import EditText, TextEdit, apply_edits
-from ._keyset_store import KeysetStore
+from ._keyset_store import KeysetWriter, _require_file_snapshot
 from ._length import (
     _length_mask,
     _prepare_length_document,
@@ -93,13 +93,13 @@ class _Pseudonymizer:
             for start, end in self.spans(text, whole)
         ]
 
-    def save(self, store: KeysetStore) -> None:
+    def save(self, store: KeysetWriter) -> None:
         store._save(self.keyset_id, tuple(self.ordinals))
 
 
 def veil(
     text: str,
-    store: KeysetStore,
+    store: KeysetWriter,
     *,
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
@@ -131,13 +131,14 @@ def veil(
 
 def _veil_file(
     data: bytes,
-    store: KeysetStore,
+    store: KeysetWriter,
     rewrite: Callable[[bytes, EditText], bytes],
     veiler: _Pseudonymizer,
     *,
     kind: str,
 ) -> PseudonymizedFile:
     if veiler.token_mode == "length":
+        _require_file_snapshot(store)
         data = _prepare_length_document(data)
     masked = rewrite(data, veiler.edits)
     if veiler.token_mode == "length":
