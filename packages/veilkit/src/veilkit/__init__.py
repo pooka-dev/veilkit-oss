@@ -11,6 +11,16 @@ from ._store import SQLiteKeysetStore
 from .keyset_session import KeysetClosedError, LocalKeysetSession
 from .masking import PseudonymizedFile, PseudonymizedText, veil
 from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
+from .review import (
+    ApprovedTextReview,
+    TextReviewCandidate,
+    TextReviewPlan,
+    TextReviewResult,
+    TextReviewSpan,
+    analyze_text,
+    apply_text_review,
+    approve_text_review,
+)
 
 pseudonymize = veil
 restore = unveil
@@ -18,6 +28,7 @@ restore_with_spans = unveil_with_spans
 
 __all__ = [
     "PII_KINDS",
+    "ApprovedTextReview",
     "DetectionPolicy",
     "Detector",
     "DictionaryMatcher",
@@ -36,6 +47,13 @@ __all__ = [
     "RestoredText",
     "RocksDBKeysetStore",
     "SQLiteKeysetStore",
+    "TextReviewCandidate",
+    "TextReviewPlan",
+    "TextReviewResult",
+    "TextReviewSpan",
+    "analyze_text",
+    "apply_text_review",
+    "approve_text_review",
     "detect",
     "detect_pii",
     "migrate_keyset_store",
