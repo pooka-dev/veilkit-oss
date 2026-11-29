@@ -177,7 +177,7 @@ Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `ve
 
 ### Review text before veiling
 
-Call `analyze_text` to get candidates without a keyset, then approve the exact ranges and call `apply_text_review`. An approval veils the candidates by default. Use `keep` to retain individual occurrences and `add` to cover missing ranges.
+Call `analyze_text` to get candidates without a keyset, then approve the exact ranges. An approval veils the candidates by default. Use `keep` to retain individual occurrences and `add` to cover missing ranges. Call `apply_text_review` when VeilKit manages the keyset and restoration.
 
 ```python
 from veilkit import PiiMatch, analyze_text, apply_text_review, approve_text_review, unveil
@@ -201,7 +201,31 @@ Each returned span includes its original range, output range, kind, `sources`, `
 
 The `sources` tuple records contributions from `builtin` detection, the caller's `custom` detector, `whole` mode, or a `manual` addition. Overlapping detections use the existing detection merge rules. Keep ranges must exactly match candidates. Manual additions must be disjoint from all candidates and each other. Adjacent ranges are allowed. The default `mode="pii"` protects existing Veilkit tokens. `mode="all"` covers the entire nonempty input, including prior tokens.
 
-Keep the plan and approval in the local process. Pass the current application policy revision through all three calls and update it when detection configuration, dictionaries, or models change. Changed text, a stale policy revision, conflicting ranges, or a missing approval fails before keyset writes. Applying uses the approved ranges without detecting again. Use the chosen `token_mode` for restoration. In key mode, retain the earlier keyset IDs when reviewing already-veiled text.
+Keep the plan and approval in the local process. Pass the current application policy revision through analysis, approval, and application or projection. Update it when detection configuration, dictionaries, or models change. Changed text, a stale policy revision, conflicting ranges, or a missing approval fails before keyset writes. Applying uses the approved ranges without detecting again. Use the chosen `token_mode` for restoration. In key mode, retain the earlier keyset IDs when reviewing already-veiled text.
+
+#### Project with your own replacements
+
+Use `project_text_review` when the application supplies replacements or manages its own tokens.
+
+```python
+from veilkit import project_text_review
+
+projection = project_text_review(
+    source,
+    approval,
+    policy_version=revision,
+    replace=lambda original, candidate: f"[{candidate.kind}]",
+)
+assert projection.text == "🙂 [EMAIL] / demo@example.org / [ORG]"
+```
+
+`replace(original, candidate)` receives the original substring and its `TextReviewCandidate` once per veiled occurrence in source order. Return a string, including an empty string to delete that range. Kept ranges and untouched text pass through. `TextReviewProjection` contains `text` and `spans` with the same source and output coordinate contract. Every span has `ordinal=None`.
+
+Projection rechecks the original text, policy revision, plan format, and approval integrity before calling `replace`. It raises `TextReviewValidationError` (a `ValueError`) for failed validation and `TypeError` for an invalid argument type or a replacement that returns a non-string. Exceptions raised by `replace` propagate unchanged. VeilKit uses the callback's strings regardless of the plan's `token_mode` and processes the projection in memory without keyset or temporary-file writes. The caller owns any persistence or restoration and any callback side effects.
+
+##### POOKA adapter migration
+
+In `backend/app/services/protected_runtime/text_review_experiment.py`, replace the `apply_text_review` call in `_Segment.replacements` with `project_text_review` and remove the `_DiscardKeyset` adapter. Pass a callback that returns `vault.issue_review_token(_KINDS[candidate.kind], original)`. For each `veil` span, add the segment's start to its source offsets and slice `projection.text[span.output_start:span.output_end]` for the token. This preserves the field-level assembly with mandatory replacements and avoids issuing a token twice. Keep the UTF-16 and grapheme checks ahead of approval and retain the outbound guard after assembly. Update the failure injection in `backend/tests/test_text_review_experiment.py` to patch `project_text_review`.
 
 ## Formats and options
 

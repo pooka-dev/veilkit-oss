@@ -183,6 +183,10 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 계획과 승인은 같은 로컬 프로세스에서 관리합니다. 탐지 설정·사전·모델이 바뀌면 앱의 `policy_version`을 바꿉니다. 원문이나 정책 버전이 바뀌면 다시 검토해야 합니다. [합성 사용 예제](README.md#review-text-before-veiling)
 
+앱이 자체 치환 문자열이나 토큰을 관리하면 `project_text_review(text, approval, policy_version=..., replace=...)`를 사용합니다. `replace(original, candidate)`는 원문 순서대로 가리기로 승인된 구간에서 각각 한 번 호출되며, 빈 문자열을 포함해 문자열을 반환합니다. 유지 구간은 그대로 출력됩니다. `TextReviewProjection`의 `text`와 `spans`로 투영 결과와 원문·출력 좌표를 얻을 수 있습니다. 투영의 `ordinal`은 모두 `None`입니다.
+
+투영은 콜백 실행 전에 원문·정책 버전·계획 형식·승인 무결성을 검사합니다. 검증 실패는 `TextReviewValidationError`(`ValueError`의 하위 타입), 인수 타입과 콜백 반환 타입 오류는 `TypeError`입니다. 콜백이 발생시킨 예외는 그대로 전달합니다. VeilKit은 투영을 메모리에서 처리하며 키셋이나 임시 파일을 생성하지 않습니다. 앱이 콜백에서 발생시킨 변경과 토큰 저장·복원을 관리합니다. [투영 예제와 POOKA 이행 지점](README.md#project-with-your-own-replacements)
+
 ## 지원 포맷과 옵션
 
 | 포맷 | 설치 | 범위 |
