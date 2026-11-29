@@ -1,6 +1,6 @@
 """Review and apply position-based veiling decisions for plain text."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from hashlib import sha256
 from hmac import compare_digest, digest
@@ -19,7 +19,7 @@ from ._detection import (
     _validate_options,
     detect,
 )
-from ._edits import TextEdit
+from ._edits import TextEdit, apply_edits
 from ._keyset_store import KeysetWriter
 from ._policy import DetectionPolicy, MaskMode
 from ._tokens import TokenMode, _validate_token_mode
@@ -29,11 +29,14 @@ __all__ = [
     "ApprovedTextReview",
     "TextReviewCandidate",
     "TextReviewPlan",
+    "TextReviewProjection",
     "TextReviewResult",
     "TextReviewSpan",
+    "TextReviewValidationError",
     "analyze_text",
     "apply_text_review",
     "approve_text_review",
+    "project_text_review",
 ]
 
 _FORMAT_VERSION = 1
@@ -96,6 +99,18 @@ class TextReviewResult:
     text: str = field(repr=False)
     keyset_id: str | None
     spans: tuple[TextReviewSpan, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TextReviewProjection:
+    """Text with caller-supplied replacements and spans in source order."""
+
+    text: str = field(repr=False)
+    spans: tuple[TextReviewSpan, ...]
+
+
+class TextReviewValidationError(ValueError):
+    """The projection's approval does not match the text, policy, or sealed plan."""
 
 
 def _as_text(text: str) -> str:
@@ -331,14 +346,11 @@ def approve_text_review(
     return ApprovedTextReview(plan, frozen_kept, added, seal)
 
 
-def apply_text_review(
+def _validated_approval_text(
     text: str,
     approval: ApprovedTextReview,
-    store: KeysetWriter,
-    *,
     policy_version: str,
-) -> TextReviewResult:
-    """Apply the approved edits once per call, without running detection again."""
+) -> str:
     if type(approval) is not ApprovedTextReview:
         raise TypeError("Expected an ApprovedTextReview")
     plan = approval.plan
@@ -358,21 +370,26 @@ def apply_text_review(
     seal = _approval_seal(plan, approval.kept, approval.added)
     if type(approval._seal) is not bytes or not compare_digest(seal, approval._seal):
         raise ValueError("Text review approval has changed or came from another process")
+    return text
 
-    veiler = _Pseudonymizer(text, token_mode=plan.token_mode)
+
+def _prepare_review_edits(
+    text: str,
+    approval: ApprovedTextReview,
+    replace: Callable[[str, TextReviewCandidate], tuple[str, int | None]],
+) -> tuple[list[TextEdit], tuple[TextReviewSpan, ...]]:
     edits: list[TextEdit] = []
     spans = []
     shift = 0
-    for span in _ordered_spans(plan, approval.added):
+    kept = approval.kept
+    for span in _ordered_spans(approval.plan, approval.added):
         output_start = span.start + shift
         output_end = span.end + shift
         ordinal = None
         decision: Decision = "keep"
-        if (span.start, span.end) not in approval.kept:
+        if (span.start, span.end) not in kept:
             decision = "veil"
-            original = text[span.start : span.end]
-            replacement = veiler.token(original)
-            ordinal = veiler.ordinals.get(original)
+            replacement, ordinal = replace(text[span.start : span.end], span)
             edits.append((span.start, span.end, replacement))
             output_end = output_start + len(replacement)
             shift = output_end - span.end
@@ -388,7 +405,56 @@ def apply_text_review(
                 ordinal,
             )
         )
+    return edits, tuple(spans)
+
+
+def apply_text_review(
+    text: str,
+    approval: ApprovedTextReview,
+    store: KeysetWriter,
+    *,
+    policy_version: str,
+) -> TextReviewResult:
+    """Apply the approved edits once per call, without running detection again."""
+    text = _validated_approval_text(text, approval, policy_version)
+    veiler = _Pseudonymizer(text, token_mode=approval.plan.token_mode)
+
+    def veiler_replacement(original: str, _: TextReviewCandidate) -> tuple[str, int | None]:
+        replacement = veiler.token(original)
+        return replacement, veiler.ordinals.get(original)
+
+    edits, spans = _prepare_review_edits(text, approval, veiler_replacement)
     if not edits:
-        return TextReviewResult(text, None, tuple(spans))
+        return TextReviewResult(text, None, spans)
     masked = _save_text_edits(text, edits, veiler, store)
-    return TextReviewResult(masked.text, masked.keyset_id, tuple(spans))
+    return TextReviewResult(masked.text, masked.keyset_id, spans)
+
+
+def project_text_review(
+    text: str,
+    approval: ApprovedTextReview,
+    *,
+    policy_version: str,
+    replace: Callable[[str, TextReviewCandidate], str],
+) -> TextReviewProjection:
+    """Project a sealed approval using replace(original, candidate) for each veil decision.
+
+    Returns source and output offsets with no keyset. Callback exceptions propagate.
+    """
+    try:
+        text = _validated_approval_text(text, approval, policy_version)
+    except ValueError as error:
+        raise TextReviewValidationError(str(error)) from None
+    if not callable(replace):
+        raise TypeError("replace must be callable")
+
+    def caller_replacement(
+        original: str, candidate: TextReviewCandidate
+    ) -> tuple[str, None]:
+        replacement = replace(original, candidate)
+        if not isinstance(replacement, str):
+            raise TypeError("replace must return a string")
+        return str.__str__(replacement), None
+
+    edits, spans = _prepare_review_edits(text, approval, caller_replacement)
+    return TextReviewProjection(apply_edits(text, edits), spans)
