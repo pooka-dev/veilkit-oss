@@ -131,11 +131,17 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 - 정책이나 함수 호출에 `numbers=True`를 주면 유니코드 십진 숫자, 부호, 천 단위 구분, 소수, 지수 표기를 가립니다. 기본값에서는 분석에 필요한 일반 수치를 보존합니다.
 - 미리 아는 이름·주소·내부 식별자는 `dictionary=DictionaryMatcher([...])`로 지정할 수 있습니다. `veilkit[dictionary]`를 설치하세요. 기존 `nouns=True`는 한국어 명사 탐지를 추가합니다.
 
+### 한국어 자유문 검토 후보
+
+`detect(text, policy=DetectionPolicy(korean_prose=True))`는 공문과 회의록에서 검토할 `NAME`·`ORG`·`ADDRESS` 구간을 제안합니다. 기본값은 `False`이며 정책에 `KR` 지역과 `ko` 언어가 모두 있을 때 실행합니다. 문맥 단서가 있는 세 음절 인명, 지정 접미사가 붙은 한 단어 기관명, 행정구역과 번호가 있는 주소를 모델이나 추가 패키지 없이 찾습니다.
+
+후보 위치는 원문 Python 문자열의 시작 포함·끝 제외 인덱스이며 기존 Veilkit 토큰을 경계로 삼습니다. 후보가 기존 필드·식별자와 겹치면 기존 범위를 우선합니다. 사용자 정의 탐지에는 기존 병합 규칙을 적용합니다. 모호한 이름과 기관, 주소는 직접 검토하세요. [합성 평가와 재현 방법](benchmarks/ko_prose/README.ko.md)
+
 ### 단어 가림 단계
 
 | `word_level` | 추가로 가리는 범위 |
 | --- | --- |
-| `none` | 정책의 식별자와 명시된 필드만 가림 |
+| `none` | 단어 단계로 추가하는 구간 없음 |
 | `low` | `Dr. Avery Example`, `예시봄 씨`처럼 지원하는 호칭·소개 문맥의 이름 추가 |
 | `medium` | `low`에 로컬 분석기가 분류한 고유명사 추가 |
 | `high` | `medium`에 일반명사와 한국어 의존명사 추가 |
