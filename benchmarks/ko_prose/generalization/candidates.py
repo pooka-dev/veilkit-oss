@@ -6,11 +6,14 @@ import json
 from pathlib import Path
 
 from veilkit import DetectionPolicy, PiiMatch, detect
-from veilkit._detection import _untokenized_ranges
+from veilkit._detection import _merge_matches, _untokenized_ranges
+
+from .improved_rules import improved_matches, public_value
 
 REGIONS = ("KR", "US", "UK")
 PROSE = frozenset(("NAME", "ORG", "ADDRESS"))
-PROFILES = ("default", "region", "off", "A", "B", "C")
+PROFILES = ("default", "region", "off", "A", "B", "C", "A-plus", "B-public", "C-plus")
+MODEL_PROFILES = frozenset(("B", "C", "B-public", "C-plus"))
 REVISION = "1e75c01e707232401883cf364151bbe2e560c708"
 ARTIFACTS = {
     "manifest.json": (
@@ -162,14 +165,54 @@ def merge_hybrid(ner, rules):
     return sorted([*ner, *extra], key=lambda match: match.start)
 
 
+def select_rules(proposals, protected):
+    found = []
+    index = 0
+    for match in proposals:
+        while index < len(protected) and protected[index].end <= match.start:
+            index += 1
+        if index < len(protected) and match.end > protected[index].start:
+            continue
+        if not found or found[-1].end <= match.start:
+            found.append(match)
+    return found
+
+
+def merge_improved(ner, rules):
+    """Add disjoint rules and correct one contained NER boundary."""
+    ends = [match.end for match in ner]
+    extra = []
+    for rule in rules:
+        index = bisect.bisect_right(ends, rule.start)
+        if index == len(ner) or rule.end <= ner[index].start:
+            extra.append(rule)
+            continue
+        prior = ner[index]
+        same_kind = rule.kind == prior.kind
+        extendable = rule.kind == "ADDRESS" or (
+            rule.kind == "ORG" and rule.end == prior.end
+        )
+        if (
+            same_kind
+            and extendable
+            and rule.start <= prior.start < prior.end <= rule.end
+            and (index + 1 == len(ner) or rule.end <= ner[index + 1].start)
+        ):
+            ner[index] = rule
+            ends[index] = rule.end
+    return sorted([*ner, *extra], key=lambda match: match.start)
+
+
 class Candidate:
     def __init__(self, profile, bundle: Path | None = None):
         self.profile = profile
         self.rules = DetectionPolicy(regions=REGIONS, korean_prose=True)
         self.off = DetectionPolicy(regions=REGIONS)
-        if profile in {"B", "C"}:
+        if profile in MODEL_PROFILES:
             if bundle is None:
-                raise ValueError("B and C require a verified local --bundle directory")
+                raise ValueError(
+                    "NER profiles require a verified local --bundle directory"
+                )
             self.model = Model(bundle)
 
     def __call__(self, text, region="KR"):
@@ -183,6 +226,11 @@ class Candidate:
             return detect(text, policy=self.rules)
 
         base = detect(text, policy=self.off)
+        if self.profile in {"A-plus", "C-plus"}:
+            rules = select_rules(improved_matches(text), base)
+            if self.profile == "A-plus":
+                return sorted([*base, *rules], key=lambda match: match.start)
+
         ends = [match.end for match in base]
         ner = []
         for match in self.model(text):
@@ -198,5 +246,10 @@ class Candidate:
                 and (match.kind, match.start, match.end) not in existing
             ]
             ner = merge_hybrid(ner, rules)
-        # The public callback contract is exercised in all B/C runs.
+        if self.profile in {"B-public", "C-plus"}:
+            ner = [match for match in ner if not public_value(text, match)]
+        if self.profile == "C-plus":
+            rules = [match for match in rules if not public_value(text, match)]
+            ner = merge_improved(_merge_matches(ner), rules)
+        # Exercise the public callback contract for NER profiles.
         return detect(text, policy=self.off, detector=lambda _: ner)

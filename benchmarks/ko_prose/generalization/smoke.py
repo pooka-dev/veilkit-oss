@@ -8,8 +8,16 @@ from tempfile import TemporaryDirectory
 
 from veilkit import PiiMatch, SQLiteKeysetStore, unveil, veil
 
-from .candidates import STRIDE, WINDOW, Candidate, decode_bio, merge_hybrid
+from .candidates import (
+    STRIDE,
+    WINDOW,
+    Candidate,
+    decode_bio,
+    merge_hybrid,
+    merge_improved,
+)
 from .compare import assess, checked_spans
+from .improved_rules import public_value
 
 
 def scoring():
@@ -44,6 +52,48 @@ def scoring():
         matches[1],
         PiiMatch(15, 18, "NAME"),
     ]
+
+
+def improved_scope():
+    text = (
+        "📝 수령인: 선우별람. 성명: 설별. 법인명: 은솔 보존 안전협의회. "
+        "서울특별시 모래구 바람꽃로 846-2, 시험동 122호에서 계측했다. "
+        "옛 주소는 산꽃면 들무리리 산 42-2번지였다."
+    )
+    values = {
+        ("NAME", "선우별람"),
+        ("NAME", "설별"),
+        ("ORG", "은솔 보존 안전협의회"),
+        ("ADDRESS", "서울특별시 모래구 바람꽃로 846-2, 시험동 122호"),
+        ("ADDRESS", "산꽃면 들무리리 산 42-2번지"),
+    }
+    assert values <= {
+        (match.kind, text[match.start : match.end])
+        for match in Candidate("A-plus")(text)
+    }
+
+    text = "공개 상품 코드: 서울시 새구 언덕길 812. 인수 주소: 부산시 솔구 북문길 718. 직함: 검수위원. 담당자: 김두관."
+
+    def span(value, kind):
+        start = text.index(value)
+        return PiiMatch(start, start + len(value), kind)
+
+    assert public_value(text, span("서울시 새구 언덕길 812", "ADDRESS"))
+    assert not public_value(text, span("부산시 솔구 북문길 718", "ADDRESS"))
+    assert public_value(text, span("검수", "NAME"))
+    assert not public_value(text, span("김두관", "NAME"))
+
+    model = [
+        PiiMatch(8, 10, "ADDRESS"),
+        PiiMatch(14, 16, "ORG"),
+        PiiMatch(19, 20, "NAME"),
+    ]
+    rules = [
+        PiiMatch(1, 12, "ADDRESS"),
+        PiiMatch(13, 16, "ORG"),
+        PiiMatch(18, 22, "ADDRESS"),
+    ]
+    assert merge_improved(model, rules) == [rules[0], rules[1], model[2]]
 
 
 def bundle_integrity(bundle, temporary):
@@ -128,9 +178,7 @@ def round_trip(names, bundle, store, review):
                 for proposal in plan.candidates:
                     match = PiiMatch(proposal.start, proposal.end, proposal.kind)
                     source = (
-                        "custom"
-                        if name in {"B", "C"} and match not in original
-                        else "builtin"
+                        "custom" if name != "A" and match not in original else "builtin"
                     )
                     assert proposal.sources == (source,)
                 approved = approve_text_review(text, plan, policy_version=version)
@@ -153,9 +201,14 @@ def main():
     parser.add_argument("--review", action="store_true")
     args = parser.parse_args()
     scoring()
+    improved_scope()
     with TemporaryDirectory() as directory:
         temporary = Path(directory)
-        names = ("A", "B", "C") if args.bundle else ("A",)
+        names = (
+            ("A", "A-plus", "B", "B-public", "C", "C-plus")
+            if args.bundle
+            else ("A", "A-plus")
+        )
         if args.bundle:
             bundle_integrity(args.bundle, temporary)
         store = SQLiteKeysetStore(temporary / "synthetic.sqlite3", plaintext=True)
