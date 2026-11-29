@@ -1159,7 +1159,7 @@ wheels = [
 
 [[package]]
 name = "veilkit"
-version = "0.1.1rc2"
+version = "0.1.1rc3.dev1"
 source = { editable = "packages/veilkit" }
 
 [package.optional-dependencies]
