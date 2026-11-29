@@ -29,7 +29,12 @@ def workloads():
     korean = (KOREAN_LINE * korean_count).ljust(10_000, " ")
     return {
         "ascii_1mib_clear": (repeat_to(plain, ONE_MIB), 0, 60, 10),
-        "ascii_1mib_late_email": (repeat_to(plain, ONE_MIB - len(suffix)) + suffix, 1, 60, 10),
+        "ascii_1mib_late_email": (
+            repeat_to(plain, ONE_MIB - len(suffix)) + suffix,
+            1,
+            60,
+            10,
+        ),
         "ascii_1mib_dense_email": (dense, dense_count, 20, 2),
         "korean_10000_chars": (korean, korean_count * 3, 20, 2),
     }
@@ -69,8 +74,12 @@ def measure(call, text, expected_count, runs, warmups):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("default", "multi", "ko-prose-multi"), required=True)
-    parser.add_argument("--runs", type=int, help="Override runs per workload for a smoke check")
+    parser.add_argument(
+        "--profile", choices=("default", "multi", "ko-prose-multi"), required=True
+    )
+    parser.add_argument(
+        "--runs", type=int, help="Override runs per workload for a smoke check"
+    )
     args = parser.parse_args()
     if args.runs is not None and args.runs < 1:
         parser.error("--runs must be positive")
@@ -79,21 +88,37 @@ def main():
     from veilkit import DetectionPolicy, detect
 
     options = {"korean_prose": True} if args.profile == "ko-prose-multi" else {}
-    policy = None if args.profile == "default" else DetectionPolicy(regions=("KR", "US", "UK"), **options)
+    policy = (
+        None
+        if args.profile == "default"
+        else DetectionPolicy(regions=("KR", "US", "UK"), **options)
+    )
     initialization_ms = (time.perf_counter_ns() - starts) / 1e6
     results = {}
     for label, (text, expected, runs, warmups) in workloads().items():
         if label == "korean_10000_chars" and args.profile != "ko-prose-multi":
             expected = 0
-        results[label] = measure(lambda value: detect(value, policy=policy), text, expected, args.runs or runs, warmups)
-    print(json.dumps({
-        "profile": args.profile,
-        "platform": platform.platform(),
-        "python": sys.version.split()[0],
-        "initialization_ms": initialization_ms,
-        "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024),
-        "workloads": results,
-    }, indent=2))
+        results[label] = measure(
+            lambda value: detect(value, policy=policy),
+            text,
+            expected,
+            args.runs or runs,
+            warmups,
+        )
+    print(
+        json.dumps(
+            {
+                "profile": args.profile,
+                "platform": platform.platform(),
+                "python": sys.version.split()[0],
+                "initialization_ms": initialization_ms,
+                "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                * (1 if sys.platform == "darwin" else 1024),
+                "workloads": results,
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
