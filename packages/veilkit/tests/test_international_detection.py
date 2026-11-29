@@ -4,7 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from veilkit import PhoneMatcher, PiiMatch, SQLiteKeysetStore, detect_pii, pseudonymize, restore
+from veilkit import DetectionPolicy, PhoneMatcher, PiiMatch, SQLiteKeysetStore, detect_pii, pseudonymize, restore
 
 
 class InternationalDetectionTests(unittest.TestCase):
@@ -68,6 +68,34 @@ class InternationalDetectionTests(unittest.TestCase):
         for span in invalid:
             with self.subTest(span=span), self.assertRaises(ValueError):
                 pseudonymize(value, RecordingStore(), detector=lambda _: [span])
+
+    def test_policy_filters_internet_and_custom_matches(self):
+        value = "user@example.org fe80::1%eth0 Private"
+        supplied = PiiMatch(value.index("Private"), len(value), "NAME")
+        policy = DetectionPolicy(kinds=("IP",))
+        address = value.index("fe80")
+        self.assertEqual(
+            detect_pii(value, policy=policy, detector=lambda _: [supplied]),
+            [PiiMatch(address, address + len("fe80::1%eth0"), "IP")],
+        )
+        self.assertEqual(detect_pii(value, policy=DetectionPolicy(kinds=("EMAIL",))), [PiiMatch(0, 16, "EMAIL")])
+
+    def test_callback_receives_original_text_and_cannot_cross_existing_token(self):
+        store = SQLiteKeysetStore(self.path, plaintext=True)
+        prior = pseudonymize("user@example.org", store)
+        text = prior.text + " private"
+        calls = []
+
+        def detector(unit):
+            calls.append(unit)
+            return [PiiMatch(0, len(prior.text), "NAME"), PiiMatch(len(prior.text) + 1, len(unit), "NAME")]
+
+        second = pseudonymize(text, store, policy=DetectionPolicy(), detector=detector)
+        self.assertEqual(calls, [text])
+        self.assertTrue(second.text.startswith(prior.text + " "))
+        self.assertEqual(restore(second.text, second.keyset_id, store), text)
+        with self.assertRaisesRegex(ValueError, "crosses an existing"):
+            pseudonymize(text, store, detector=lambda _: [PiiMatch(0, len(text), "NAME")])
 
     @unittest.skipUnless(importlib.util.find_spec("phonenumbers"), "Install veilkit[phone]")
     def test_explicit_phone_region_and_extension(self):

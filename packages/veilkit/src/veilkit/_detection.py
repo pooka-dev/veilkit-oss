@@ -369,6 +369,8 @@ def _detect_custom(
             token = next(tokens, None)
         if token is None or match.end <= token.start():
             found.append(match)
+        elif match.start < token.start() or match.end > token.end():
+            raise ValueError("Detector span crosses an existing Veilkit token")
     return found
 
 
