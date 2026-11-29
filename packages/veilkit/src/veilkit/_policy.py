@@ -1,7 +1,7 @@
 """Selection of regions, languages, kinds, and word masking for detection."""
 
 from collections.abc import Collection
-from dataclasses import dataclass, fields
+from dataclasses import MISSING, dataclass, fields
 from typing import Literal, get_args
 
 from ._fields import FIELD_KINDS
@@ -45,12 +45,28 @@ class DetectionPolicy:
     sensitive_fields: bool | None = None
     korean_prose: bool = False
 
-    def __setstate__(self, state: list[object]) -> None:
-        # Pickles written before korean_prose contain six values in field order.
-        if len(state) == 6:
-            state = [*state, False]
-        for field, value in zip(fields(self), state):
+    def __setstate__(self, state: object) -> None:
+        if not isinstance(state, list):
+            raise TypeError("DetectionPolicy pickle state must be a list")
+        policy_fields = fields(self)
+        # Keep the original six fields mandatory. Later fields are appended in order.
+        if not 6 <= len(state) <= len(policy_fields):
+            raise ValueError(
+                "DetectionPolicy pickle state must contain between 6 and "
+                f"{len(policy_fields)} fields"
+            )
+        for field, value in zip(policy_fields, state):
             object.__setattr__(self, field.name, value)
+        for field in policy_fields[len(state) :]:
+            value = field.default
+            if value is MISSING:
+                if field.default_factory is MISSING:
+                    raise ValueError(
+                        f"DetectionPolicy pickle state is missing {field.name}"
+                    )
+                value = field.default_factory()
+            object.__setattr__(self, field.name, value)
+        self.__post_init__()
 
     def __post_init__(self) -> None:
         object.__setattr__(
