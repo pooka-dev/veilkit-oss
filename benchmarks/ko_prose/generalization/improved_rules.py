@@ -174,14 +174,17 @@ def improved_matches(text: str, *, address_prefix_start=None) -> Iterator[PiiMat
     for start, end in _untokenized_ranges(text):
         unit = text[start:end]
         # Prefer explicit fields and longer boundaries, with legacy rules as fallback.
-        proposals = [
-            *_names(unit),
-            *_organizations(unit),
-            *_addresses(unit, address_prefix_start),
-        ]
+        addresses = list(_addresses(unit, address_prefix_start))
+        corrected_ends = (
+            {match.end for match in addresses}
+            if address_prefix_start is not None
+            else ()
+        )
+        proposals = [*_names(unit), *_organizations(unit), *addresses]
         proposals.extend(
             PiiMatch(left, right, kind)
             for left, right, kind in prose_matches(unit, None)
+            if kind != "ADDRESS" or right not in corrected_ends
         )
         for match in sorted(
             proposals, key=lambda span: (span.start, -span.end, span.kind)
