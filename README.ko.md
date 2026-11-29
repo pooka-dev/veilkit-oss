@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit은 텍스트와 문서를 로컬에서 가명처리하고 복원하는 Python 라이브러리입니다. 개인 식별자와 개인정보 필드를 토큰으로 치환하고, 로컬 키셋에서 원문을 복원합니다. 이미지 가림은 지정한 픽셀을 덮어씁니다.
+Veilkit은 텍스트·문서·이미지를 로컬에서 가리는 Python 라이브러리입니다. 탐지한 텍스트는 토큰으로 치환하고 지정한 이미지 영역은 픽셀을 덮어씁니다. 키셋을 사용해 원문이나 원본 이미지를 복원할 수 있습니다.
 
 초기 개발 단계(`0.x`)로 공개 API는 바뀔 수 있습니다.
 
@@ -111,15 +111,15 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 | 포맷 | 설치 | 범위 |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.xlsx_bulk` 사용 가능 |
+| XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.documents.xlsx_bulk` 사용 가능 |
 | DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
-| 이미지 | `[image]` | 지정 픽셀 영역 영구 가림 |
+| 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
 한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
-`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다.
+`from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
 
 텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 한 토큰으로 바꿉니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
 
@@ -128,7 +128,7 @@ Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현�
 ### XLSX 데이터 행 가리기
 
 ```python
-from veilkit import xlsx
+from veilkit.documents import xlsx
 
 masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
@@ -137,6 +137,22 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
 
 `mode="all"`은 텍스트 셀 전체를 가립니다. 탐지 모드에서 `numbers=True`를 쓰고 정책에서 `NUMBER`를 선택하면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
+
+### 이미지 가리고 복원하기
+
+`veilkit[image,encryption]`을 설치하고 실행 예시의 암호화 저장소를 사용합니다. 원본 이미지 바이트와 가릴 영역의 좌표를 전달합니다.
+
+```python
+from veilkit import image
+
+regions = [image.Region(left=20, top=30, right=120, bottom=60)]
+masked = image.veil(source_image, store, regions=regions)
+assert image.unveil(masked.data, masked.keyset_id, store) == source_image
+```
+
+`image.parse(source_image)`는 표시 방향으로 보정한 RGB 이미지를 반환합니다. 좌표 원점은 왼쪽 위이며 오른쪽·아래쪽 경계 픽셀은 기본 좌표 범위에서 제외합니다. 가리기에는 기본으로 2픽셀 여백을 더합니다. 단일 프레임 PNG·JPEG·WebP를 최대 16 MiB, 2,000만 픽셀까지 입력할 수 있습니다. 선택형 Rust 엔진은 단일 프레임 8비트 RGB·RGBA PNG를 지원합니다. [Pillow 방향 보정 문서](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [네이티브 빌드](native/formats/README.md)
+
+`image.veil`은 새로 생성한 PNG를 반환하고 메타데이터를 포함한 원본 파일 전체를 키셋에 저장합니다. `image.unveil`은 가린 PNG 바이트가 저장된 해시와 일치하면 원본 파일을 그대로 반환합니다. 복원에 사용할 PNG 바이트와 키셋 ID를 보관하세요. 영구 가림에는 `image.redact`를 사용합니다.
 
 ## 성능
 
@@ -150,6 +166,18 @@ uv build --package veilkit
 ```
 
 [한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
+
+### 코드 구조
+
+| 영역 | 시작할 코드 |
+| --- | --- |
+| 문서 파서 | [`veilkit.documents`](packages/veilkit/src/veilkit/documents)의 CSV·DOCX·HWPX·Markdown·XLSX 어댑터가 파일을 읽고 포맷에 맞춰 텍스트 편집을 적용합니다. XLSX 패키지 검증은 [`_xlsx_validation.py`](packages/veilkit/src/veilkit/documents/_xlsx_validation.py)에 있습니다. |
+| 가명처리 | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py)이 탐지 범위에 토큰을 할당하고 원문을 저장합니다. 이미지 영역을 덮는 코드는 [이미지 가림 모듈](packages/veilkit/src/veilkit/image/masking.py)에 있습니다. |
+| 텍스트·문서 복원 | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py)이 키셋을 조회해 토큰을 원문으로 복원합니다. 저장소의 키셋 인증·복호화는 [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py)에 있습니다. |
+| 이미지 파서 | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py)이 이미지 디코딩과 방향 보정, 영역 좌표를 담당합니다. |
+| 이미지 복원 | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py)이 가린 PNG와 키셋이 일치하는지 확인하고 저장된 원본 바이트를 반환합니다. |
+
+선택형 Rust 구현은 CSV·Markdown·PNG가 [`native/formats/src`](native/formats/src), XLSX가 [`native/xlsx/src`](native/xlsx/src)에 있습니다.
 
 ## 릴리즈
 

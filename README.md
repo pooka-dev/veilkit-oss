@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit is a local Python library for reversible pseudonymization of text and documents. It detects personal identifiers and record fields, replaces them with scoped tokens, and restores the original values from a local keyset. Image redaction overwrites selected pixels.
+Veilkit is a local Python library for veiling text, documents, and images. It replaces detected text with scoped tokens and covers selected image regions. Keysets support restoration of the original text or image.
 
 Veilkit is in early development (`0.x`). Public APIs may change.
 
@@ -111,15 +111,15 @@ Detection covers the documented formats and labels. For sensitive narrative, app
 
 | Format | Install | Scope |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.xlsx_bulk` for values-only export. |
+| XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.documents.xlsx_bulk` for values-only export. |
 | DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
-| Image | `[image]` | Permanent redaction of explicit pixel regions. |
+| Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
 Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
-Import the DOCX adapter with `from veilkit import docx` and call `docx.veil(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store.
+Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
 Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` creates one token for the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
 
@@ -128,7 +128,7 @@ Markdown policies require the current native formats wheel to detect through inl
 ### Veil XLSX data rows
 
 ```python
-from veilkit import xlsx
+from veilkit.documents import xlsx
 
 masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
@@ -137,6 +137,22 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Set `sheet`, `rows`, or `columns` to narrow the scope. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
 
 `mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl when the policy includes the `NUMBER` category. The optional umya and bulk engines apply detection options to text cells.
+
+### Veil and restore an image
+
+Install `veilkit[image,encryption]` and use an encrypted store as in the quickstart. Supply the source image bytes and bounding boxes you want to cover.
+
+```python
+from veilkit import image
+
+regions = [image.Region(left=20, top=30, right=120, bottom=60)]
+masked = image.veil(source_image, store, regions=regions)
+assert image.unveil(masked.data, masked.keyset_id, store) == source_image
+```
+
+`image.parse(source_image)` returns an oriented RGB image for choosing coordinates. Bounds use a top-left origin and exclude the right and bottom pixels. Veiling adds two pixels of padding by default. PNG, JPEG, and WebP inputs are limited to one frame, 16 MiB, and 20 megapixels. The optional Rust pixel engine supports single-frame, 8-bit RGB and RGBA PNGs. [Pillow orientation operation](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [Native format build](native/formats/README.md)
+
+`image.veil` returns a fresh PNG and saves the complete original file, including its metadata, in the keyset. `image.unveil` checks the PNG bytes against the saved digest and returns the exact original. Retain the PNG bytes and the keyset ID for restoration. Use `image.redact` for a permanent mask that only returns a PNG.
 
 ## Performance
 
@@ -150,6 +166,18 @@ uv build --package veilkit
 ```
 
 The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
+
+### Code layout
+
+| Area | Where to start |
+| --- | --- |
+| Document parsers | [`veilkit.documents`](packages/veilkit/src/veilkit/documents) contains CSV, DOCX, HWPX, Markdown, and XLSX adapters. Each parses and rewrites its format by applying text edits. XLSX package checks live in [`_xlsx_validation.py`](packages/veilkit/src/veilkit/documents/_xlsx_validation.py). |
+| Masking | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py) detects spans, assigns tokens, and saves originals. [Image masking](packages/veilkit/src/veilkit/image/masking.py) applies pixel regions. |
+| Text and document restoration | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py) resolves scoped tokens against the keyset. The store handles keyset authentication and decryption through [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py). |
+| Image parsing | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py) decodes and normalizes pixels and defines region coordinates. |
+| Image restoration | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py) matches the veiled PNG to its image keyset and returns the saved file bytes. |
+
+The optional Rust implementations are in [`native/formats/src`](native/formats/src) for CSV, Markdown, and PNG and [`native/xlsx/src`](native/xlsx/src) for XLSX.
 
 ## Releases
 

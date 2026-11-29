@@ -25,6 +25,13 @@ class KeysetStore(Protocol):
         ...
 
 
+def _validate_keyset_id(keyset_id: str) -> None:
+    if not isinstance(keyset_id, str) or _KEYSET_ID.fullmatch(keyset_id) is None:
+        raise ValueError(
+            "keyset_id must be a 32-character lowercase hexadecimal string"
+        )
+
+
 def _database_path(path: str | os.PathLike[str]) -> Path:
     raw_path = os.fspath(path)
     if raw_path in ("", ":memory:"):

@@ -11,7 +11,7 @@ from unicodedata import category, normalize
 
 from ._keyset_store import KeysetStore
 from ._korean import _ForkedAnalyzerError, tokenize
-from ._text import RestoredSpan, RestoredText, unveil_with_spans
+from .restoration import RestoredSpan, RestoredText, unveil_with_spans
 
 _WINDOW = 28
 _MAX_VALUE = 96

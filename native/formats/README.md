@@ -9,7 +9,7 @@ uvx --from maturin==1.13.3 maturin build --release --locked \
 python -m pip install ./packages/veilkit dist/native-formats/veilkit_native_formats-*.whl
 ```
 
-Install the wheel for the target OS and architecture alongside Veilkit. It supplies `veilkit.csv`, `veilkit.markdown` and the optional Rust pixel engine in `veilkit.image.redact`. Install the image extra to use the image adapter. CSV and Markdown use the normal Veilkit keyset backend.
+Install the wheel for the target OS and architecture alongside Veilkit. It supplies `veilkit.documents.csv`, `veilkit.documents.markdown`, and the optional Rust pixel engine for `veilkit.image.redact` and `veilkit.image.veil`. Install the image extra to use the image adapter. The reversible operations use the normal Veilkit keyset backend.
 
 Markdown detection with `policy=` uses the current wheel to match fields across inline emphasis. Markdown restoration with `polisher=` also uses a wheel built from this checkout. If a wheel with the same version is already installed, apply the rebuilt wheel with `python -m pip install --force-reinstall --no-deps dist/native-formats/veilkit_native_formats-*.whl`.
 

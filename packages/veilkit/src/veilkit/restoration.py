@@ -1,0 +1,80 @@
+"""Replace scoped tokens with original values loaded from a keyset."""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from ._edits import EditText, TextEdit, apply_edits
+from ._keyset_store import KeysetStore, _validate_keyset_id
+from ._tokens import _stored_value_prefix, _token_prefix
+
+__all__ = ["RestoredSpan", "RestoredText", "unveil", "unveil_with_spans"]
+
+
+@dataclass(frozen=True, slots=True)
+class RestoredSpan:
+    """One exact replacement in the restored string, using Python string offsets."""
+
+    start: int
+    end: int
+    original: str = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class RestoredText:
+    """Exact restored text and spans ordered by their occurrence."""
+
+    text: str = field(repr=False)
+    spans: tuple[RestoredSpan, ...]
+
+
+def _load_keyset(keyset_id: str, store: KeysetStore) -> dict[str, str]:
+    _validate_keyset_id(keyset_id)
+    return store._load(keyset_id)
+
+
+def _restoration_edits(keyset_id: str, by_ordinal: dict[str, str]) -> EditText:
+    prefix = re.escape(_token_prefix(keyset_id))
+    tokens = re.compile(prefix + r"([1-9][0-9]*)\]\]")
+    format_entry = _stored_value_prefix(keyset_id)
+
+    def edits(text: str, _whole: bool) -> list[TextEdit]:
+        return [
+            (match.start(), match.end(), original)
+            for match in tokens.finditer(text)
+            if (original := by_ordinal.get(match[1])) is not None
+            and not original.startswith(format_entry)
+        ]
+
+    return edits
+
+
+def _restorer(keyset_id: str, store: KeysetStore) -> EditText:
+    return _restoration_edits(keyset_id, _load_keyset(keyset_id, store))
+
+
+def unveil(text: str, keyset_id: str, store: KeysetStore) -> str:
+    """Restore exact tokens from the selected keyset in a single pass."""
+    return apply_edits(text, _restorer(keyset_id, store)(text, False))
+
+
+def _trace_restoration(text: str, edits: list[TextEdit]) -> RestoredText:
+    spans = []
+    shift = 0
+    for start, end, original in edits:
+        restored_start = start + shift
+        restored_end = restored_start + len(original)
+        spans.append(RestoredSpan(restored_start, restored_end, original))
+        shift = restored_end - end
+    return RestoredText(apply_edits(text, edits), tuple(spans))
+
+
+def unveil_with_spans(text: str, keyset_id: str, store: KeysetStore) -> RestoredText:
+    """Restore exact tokens and record spans in the resulting string."""
+    return _trace_restoration(text, _restorer(keyset_id, store)(text, False))
+
+
+def _unveil_file(
+    keyset_id: str, store: KeysetStore, rewrite: Callable[[EditText], bytes]
+) -> bytes:
+    return rewrite(_restorer(keyset_id, store))

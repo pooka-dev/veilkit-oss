@@ -20,7 +20,7 @@ from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Font
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
-from veilkit import xlsx, xlsx_bulk
+from veilkit.documents import _xlsx_validation, xlsx, xlsx_bulk
 
 
 def _serialize(workbook):
@@ -386,7 +386,7 @@ class XlsxTests(unittest.TestCase):
                     load_workbook(BytesIO(modified.getvalue())).active.merged_cells,
                 )
                 with (
-                    patch.object(xlsx, "_MAX_MERGED_CELLS", 2),
+                    patch.object(_xlsx_validation, "_MAX_MERGED_CELLS", 2),
                     self.assertRaisesRegex(ValueError, "merged-cell limit"),
                 ):
                     xlsx.pseudonymize(modified.getvalue(), self.store)
@@ -406,7 +406,7 @@ class XlsxTests(unittest.TestCase):
         self.assertIn("A1:C1", workbook["Archive"].merged_cells)
 
         with (
-            patch.object(xlsx, "_MAX_MERGED_CELLS", 5),
+            patch.object(_xlsx_validation, "_MAX_MERGED_CELLS", 5),
             self.assertRaisesRegex(ValueError, "merged-cell limit"),
         ):
             xlsx.pseudonymize(source, self.store)

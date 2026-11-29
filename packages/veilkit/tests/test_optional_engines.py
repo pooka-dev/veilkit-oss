@@ -132,7 +132,10 @@ class NativeFormatTests(OptionalTests):
 
     def test_markdown_policy_reports_missing_group_support(self):
         with (
-            patch("veilkit.markdown._native_formats.load", return_value=SimpleNamespace()),
+            patch(
+                "veilkit.documents.markdown._native_formats.load",
+                return_value=SimpleNamespace(),
+            ),
             self.assertRaisesRegex(ImportError, "latest veilkit-native-formats"),
         ):
             markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
@@ -256,6 +259,14 @@ class NativeFormatTests(OptionalTests):
             self.assertEqual(output.size, (8, 12))
             self.assertEqual(output.tobytes(), reference.tobytes())
             self.assertEqual(output.info, {})
+        reversible = image.veil(
+            data.getvalue(), self.store, regions=regions, padding=1, pixel_engine="rust"
+        )
+        self.assertEqual(reversible.data, native)
+        self.assertEqual(
+            image.unveil(reversible.data, reversible.keyset_id, self.store),
+            data.getvalue(),
+        )
         with self.assertRaisesRegex(TypeError, "regions"):
             image.redact(data.getvalue(), pixel_engine="rust")
         animation = BytesIO()

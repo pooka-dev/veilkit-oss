@@ -1,0 +1,100 @@
+"""Experimental Rust XLSX read-to-write path for values exports."""
+
+from types import ModuleType
+from typing import Literal
+
+from .._detection import DictionaryMatcher
+from .._edits import apply_edits
+from .._keyset_store import KeysetStore
+from .._policy import DetectionPolicy
+from .._tokens import _image_value_prefix, _stored_value_prefix, _xlsx_cell_value_prefix
+from ..masking import PseudonymizedFile, _Pseudonymizer
+from ..restoration import _load_keyset
+from ._shared import check_zip
+from ._xlsx_validation import (
+    _MAX_COLUMN,
+    _MAX_ROW,
+    _bounds,
+    _preflight,
+    _validate_scope,
+)
+
+
+def _backend() -> ModuleType:
+    try:
+        import veilkit_native_xlsx
+    except ImportError:
+        raise ImportError(
+            "XLSX bulk exports require the veilkit-native-xlsx experiment wheel."
+        ) from None
+    return veilkit_native_xlsx
+
+
+def veil(
+    data: bytes,
+    store: KeysetStore,
+    *,
+    sheet: str | None = None,
+    rows: tuple[int, int] | None = None,
+    columns: tuple[int, int] | None = None,
+    header_rows: int = 1,
+    mode: Literal["all", "pii"] = "all",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+) -> PseudonymizedFile:
+    """Read, mask and export cell values to a newly generated XLSX workbook."""
+    _validate_scope(sheet, header_rows)
+    if mode not in ("all", "pii"):
+        raise ValueError("mode must be 'pii' or 'all'")
+    row_bounds = _bounds(rows, _MAX_ROW, "rows")
+    column_bounds = _bounds(columns, _MAX_COLUMN, "columns")
+    native = _backend()
+    _preflight(data, validate_grid=True)
+    pseudonymizer = _Pseudonymizer(
+        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+    )
+
+    def edit_batch(texts: list[str]) -> list[str]:
+        return [apply_edits(text, pseudonymizer.edits(text, False)) for text in texts]
+
+    output, originals = native.mask(
+        data,
+        pseudonymizer.keyset_id,
+        sheet,
+        row_bounds,
+        column_bounds,
+        header_rows,
+        edit_batch if mode == "pii" else None,
+    )
+    check_zip(output)
+    if mode == "pii":
+        pseudonymizer.save(store)
+    else:
+        store._save(pseudonymizer.keyset_id, tuple(originals))
+    return PseudonymizedFile(output, pseudonymizer.keyset_id)
+
+
+def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
+    """Restore exact keyset tokens and export the recovered workbook values."""
+    native = _backend()
+    originals = _load_keyset(keyset_id, store)
+    cell_prefix = _xlsx_cell_value_prefix(keyset_id)
+    image_prefix = _image_value_prefix(keyset_id)
+    stored_value = _stored_value_prefix(keyset_id)
+    for value in originals.values():
+        if value.startswith(stored_value):
+            if value.startswith(image_prefix):
+                raise ValueError("Image keysets require image.unveil")
+            if value.startswith(cell_prefix):
+                raise ValueError("XLSX typed cell keysets require the openpyxl engine")
+            raise ValueError("XLSX bulk restoration requires a text keyset")
+    _preflight(data, validate_grid=True)
+    output = native.restore(data, keyset_id, originals)
+    check_zip(output)
+    return output
+
+
+pseudonymize = veil
+restore = unveil

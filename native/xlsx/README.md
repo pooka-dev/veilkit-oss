@@ -1,6 +1,6 @@
 # Optional Veilkit native XLSX engines
 
-Use `veilkit.xlsx_bulk` to read an XLSX workbook, veil or unveil selected values, and write a freshly generated XLSX. Calamine reads the values and rust_xlsxwriter creates the output. The core persists and authenticates the keyset. `mode="all"` veils whole text cells in Rust. `mode="pii"` applies the Python detector, including optional dictionary, noun, and number matching, to text cells in batches.
+Use `veilkit.documents.xlsx_bulk` to read an XLSX workbook, veil or unveil selected values, and write a freshly generated XLSX. Calamine reads the values and rust_xlsxwriter creates the output. The core persists and authenticates the keyset. `mode="all"` veils whole text cells in Rust. `mode="pii"` applies the Python detector, including optional dictionary, noun, and number matching, to text cells in batches.
 
 Use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build the wheel from the repository root.
 
@@ -18,7 +18,8 @@ python -m pip install './packages/veilkit[xlsx,encryption]' "$bulk_wheel"
 ```
 
 ```python
-from veilkit import SQLiteKeysetStore, xlsx_bulk
+from veilkit import SQLiteKeysetStore
+from veilkit.documents import xlsx_bulk
 
 
 def mask_table(source_xlsx: bytes, key: bytes):
@@ -31,14 +32,14 @@ def restore_table(masked_xlsx: bytes, keyset_id: str, key: bytes) -> bytes:
     return xlsx_bulk.unveil(masked_xlsx, keyset_id, store)
 ```
 
-Supply the same 32-byte key from your secret manager when masking and restoring. Use this export for cell values. The standard `veilkit.xlsx` adapter supports editing workbooks with formulas and formatting.
+Supply the same 32-byte key from your secret manager when masking and restoring. Use this export for cell values. The standard `veilkit.documents.xlsx` adapter supports editing workbooks with formulas and formatting.
 
 ## Edit an existing workbook
 
 The same wheel includes umya-spreadsheet for scoped edits to existing XLSX files. Select it for both operations.
 
 ```python
-from veilkit import xlsx
+from veilkit.documents import xlsx
 
 masked = xlsx.veil(source_xlsx, store, columns=(2, 4), engine="umya")
 restored = xlsx.unveil(masked.data, masked.keyset_id, store, engine="umya")

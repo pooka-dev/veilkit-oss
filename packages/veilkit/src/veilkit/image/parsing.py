@@ -1,14 +1,14 @@
-"""Permanently redact explicit image regions."""
+"""Decode and normalize image pixels for region coordinates."""
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from io import BytesIO
 from struct import error as StructError
 from struct import unpack_from
-from typing import Literal
 from warnings import catch_warnings, simplefilter
 
-from PIL import ExifTags, Image, ImageDraw, ImageOps
+from PIL import ExifTags, Image, ImageOps
+
+__all__ = ["Region", "parse"]
 
 _FORMATS = ("PNG", "JPEG", "WEBP")
 _FILE_LIMIT = 16 * 1024 * 1024
@@ -36,7 +36,8 @@ class Region:
             raise ValueError("Region must have nonnegative, positive-area pixel bounds")
 
 
-def _decode(data: bytes) -> Image.Image:
+def parse(data: bytes) -> Image.Image:
+    """Return a detached RGB image in display orientation with alpha over white."""
     if len(data) > _FILE_LIMIT:
         raise ValueError("Image exceeds the 16 MiB input limit")
     try:
@@ -92,50 +93,3 @@ def _reference_orientation(data: bytes) -> int:
 def _require_inside(region: Region, image: Image.Image) -> None:
     if region.right > image.width or region.bottom > image.height:
         raise ValueError("Region extends outside the orientation-corrected image")
-
-
-def redact(
-    data: bytes,
-    regions: Iterable[Region],
-    *,
-    padding: int = 2,
-    pixel_engine: Literal["pillow", "rust"] = "pillow",
-) -> bytes:
-    """Paint explicit regions black and return a fresh PNG."""
-    if type(padding) is not int or padding < 0:
-        raise ValueError("Padding must be a nonnegative integer")
-    if regions is None:
-        raise ValueError("Explicit regions are required")
-    if pixel_engine == "rust":
-        from . import _native_formats
-
-        if len(data) > _FILE_LIMIT:
-            raise ValueError("Image exceeds the 16 MiB input limit")
-        boxes = []
-        for region in regions:
-            if region.right > _PIXEL_LIMIT or region.bottom > _PIXEL_LIMIT:
-                raise ValueError(
-                    "Region extends outside the orientation-corrected image"
-                )
-            boxes.append((region.left, region.top, region.right, region.bottom))
-        return _native_formats.load().mask_png(
-            data, boxes, min(padding, _PIXEL_LIMIT), _reference_orientation
-        )
-    if pixel_engine != "pillow":
-        raise ValueError("Pixel engine must be pillow or rust")
-    image = _decode(data)
-    draw = ImageDraw.Draw(image)
-    for region in regions:
-        _require_inside(region, image)
-        draw.rectangle(
-            (
-                max(0, region.left - padding),
-                max(0, region.top - padding),
-                min(image.width, region.right + padding) - 1,
-                min(image.height, region.bottom + padding) - 1,
-            ),
-            fill="black",
-        )
-    output = BytesIO()
-    image.save(output, format="PNG")
-    return output.getvalue()
