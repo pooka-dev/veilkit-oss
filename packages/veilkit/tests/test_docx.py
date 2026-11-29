@@ -1,5 +1,6 @@
 import sqlite3
 import unittest
+from base64 import b64encode
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
@@ -42,6 +43,35 @@ class DocxTests(unittest.TestCase):
         self.path = directory / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
         self.document = Document()
+
+    def test_length_masks_cross_run_text_and_restore_the_original_package(self):
+        paragraph = self.document.add_paragraph("Name: ")
+        paragraph.add_run("홍")
+        paragraph.add_run("예시; Amount: 42").bold = True
+        source = _serialize(self.document)
+        policy = DetectionPolicy(kinds=["NAME"])
+        result = docx.veil(source, self.store, policy=policy, token_mode="length")
+        self.assertEqual(
+            Document(BytesIO(result.data)).paragraphs[0].text, "Name: XXX; Amount: 42"
+        )
+        self.assertEqual(
+            docx.unveil(result.data, result.keyset_id, self.store, token_mode="length"),
+            source,
+        )
+
+    def test_length_rejects_a_truncated_document_record(self):
+        self.document.add_paragraph("contact aa@example.org")
+        source = _serialize(self.document)
+        result = docx.veil(source, self.store, token_mode="length")
+        payload = b64encode(source).decode("ascii")
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            (record,) = connection.execute("SELECT original FROM keyset_entries").fetchone()
+            self.assertTrue(record.endswith(payload))
+            connection.execute(
+                "UPDATE keyset_entries SET original = ?", (record.removesuffix(payload),)
+            )
+        with self.assertRaisesRegex(ValueError, "Invalid length keyset record"):
+            docx.unveil(result.data, result.keyset_id, self.store, token_mode="length")
 
     def test_policy_and_full_text_scope_round_trip(self):
         text = "Name: Avery Example; Amount: 42"

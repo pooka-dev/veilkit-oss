@@ -7,8 +7,14 @@ from uuid import uuid4
 from ._detection import DictionaryMatcher, _uses_numbers, _validate_options, detect
 from ._edits import EditText, TextEdit, apply_edits
 from ._keyset_store import KeysetStore
+from ._length import (
+    _length_mask,
+    _prepare_length_document,
+    _save_length_document,
+    _save_length_text,
+)
 from ._policy import DetectionPolicy, MaskMode, _check_policy, _whole_mode
-from ._tokens import _token_prefix
+from ._tokens import TokenMode, _token_prefix, _validate_token_mode
 
 __all__ = ["PseudonymizedFile", "PseudonymizedText", "veil"]
 
@@ -39,9 +45,11 @@ class _Pseudonymizer:
         numbers: bool = False,
         policy: DetectionPolicy | None = None,
         whole: bool = False,
+        token_mode: TokenMode = "key",
     ) -> None:
         _validate_options(nouns, numbers)
         _check_policy(policy)
+        _validate_token_mode(token_mode)
         self.keyset_id = uuid4().hex
         self.prefix = _token_prefix(self.keyset_id)
         while self.prefix in text:
@@ -53,11 +61,14 @@ class _Pseudonymizer:
         self.numbers = _uses_numbers(numbers, policy)
         self.policy = policy
         self.whole = whole
+        self.token_mode = token_mode
 
     def ordinal(self, original: str) -> int:
         return self.ordinals.setdefault(original, len(self.ordinals) + 1)
 
     def token(self, original: str) -> str:
+        if self.token_mode == "length":
+            return _length_mask(original)
         return f"{self.prefix}{self.ordinal(original)}]]"
 
     def spans(self, text: str, whole: bool) -> list[tuple[int, int]]:
@@ -95,8 +106,9 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedText:
-    """Veil detected spans or the entire input and persist their originals."""
+    """Veil selected text with scoped tokens or same-length masks."""
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     pseudonymizer = _Pseudonymizer(
@@ -106,17 +118,30 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        token_mode=token_mode,
     )
-    result = PseudonymizedText(
-        apply_edits(text, pseudonymizer.edits(text, False)), pseudonymizer.keyset_id
-    )
-    pseudonymizer.save(store)
-    return result
+    edits = pseudonymizer.edits(text, False)
+    masked = apply_edits(text, edits)
+    if token_mode == "length":
+        _save_length_text(text, masked, edits, pseudonymizer.keyset_id, store)
+    else:
+        pseudonymizer.save(store)
+    return PseudonymizedText(masked, pseudonymizer.keyset_id)
 
 
 def _veil_file(
-    store: KeysetStore, rewrite: Callable[[EditText], bytes], veiler: _Pseudonymizer
+    data: bytes,
+    store: KeysetStore,
+    rewrite: Callable[[bytes, EditText], bytes],
+    veiler: _Pseudonymizer,
+    *,
+    kind: str,
 ) -> PseudonymizedFile:
-    data = rewrite(veiler.edits)
-    veiler.save(store)
-    return PseudonymizedFile(data, veiler.keyset_id)
+    if veiler.token_mode == "length":
+        data = _prepare_length_document(data)
+    masked = rewrite(data, veiler.edits)
+    if veiler.token_mode == "length":
+        _save_length_document(data, masked, veiler.keyset_id, store, kind)
+    else:
+        veiler.save(store)
+    return PseudonymizedFile(masked, veiler.keyset_id)

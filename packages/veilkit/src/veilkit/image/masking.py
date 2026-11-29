@@ -9,7 +9,7 @@ from uuid import uuid4
 from PIL import ImageDraw
 
 from .._keyset_store import KeysetStore
-from .._tokens import _image_keyset_digest, _image_value_prefix
+from .._tokens import _artifact_keyset_digest, _image_value_prefix
 from ..masking import PseudonymizedFile
 from .parsing import (
     _FILE_LIMIT,
@@ -88,7 +88,7 @@ def veil(
         data = buffer.tobytes()
     masked = redact(data, regions, padding=padding, pixel_engine=pixel_engine)
     keyset_id = uuid4().hex
-    digest = _image_keyset_digest(keyset_id, masked)
+    digest = _artifact_keyset_digest(keyset_id, masked, kind="image")
     storage_id = digest[:32]
     original = b64encode(data).decode("ascii")
     record = _image_value_prefix(storage_id) + digest + original

@@ -10,6 +10,7 @@ from .._detection import DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetStore
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
+from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..prose import ProsePolisher, _has_ambiguous_quotes
 from ..restoration import _trace_restoration, _unveil_file
@@ -21,7 +22,9 @@ _AMBIGUOUS_PROSE = re.compile(
 )
 
 
-def _markdown_token(token: str) -> str:
+def _markdown_token(token: str, token_mode: TokenMode) -> str:
+    if token_mode == "length":
+        return token
     return token.removeprefix("[[").removesuffix("]]").replace(":", "-") + "-token"
 
 
@@ -63,7 +66,11 @@ def _veil_group(veiler: _Pseudonymizer, parts: list[str]) -> list[str] | None:
             if value:
                 left += len(original) - len(original.lstrip())
                 edits.append(
-                    (left, left + len(value), _markdown_token(veiler.token(value)))
+                    (
+                        left,
+                        left + len(value),
+                        _markdown_token(veiler.token(value), veiler.token_mode),
+                    )
                 )
             if end > limit:
                 break
@@ -81,6 +88,7 @@ def _rewrite(
     grouped_veiler: _Pseudonymizer | None = None,
     restore_tokens: bool = False,
     polisher: ProsePolisher | None = None,
+    token_mode: TokenMode = "key",
 ) -> bytes:
     if len(data) > _LIMIT:
         raise ValueError("Markdown exceeds the 16 MiB input limit")
@@ -100,7 +108,7 @@ def _rewrite(
             # Preserve the characters that determine whether emphasis markers open or close.
             left, right = _prose_bounds(text) if whole else (0, len(text))
             edits = [
-                (left + start, left + stop, _markdown_token(token))
+                (left + start, left + stop, _markdown_token(token, token_mode))
                 for start, stop, token in edit(text[left:right], whole)
             ]
         if not edits:
@@ -144,15 +152,24 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Replace detected spans in literal prose without rewriting markup."""
     whole = _whole_mode(mode)
     veiler = _Pseudonymizer(
-        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        token_mode=token_mode,
     )
     grouped = veiler if policy is not None and not whole else None
     return _veil_file(
-        store, partial(_rewrite, data, whole=whole, grouped_veiler=grouped), veiler
+        data,
+        store,
+        partial(_rewrite, whole=whole, grouped_veiler=grouped, token_mode=token_mode),
+        veiler,
+        kind="markdown",
     )
 
 
@@ -162,12 +179,18 @@ def unveil(
     store: KeysetStore,
     *,
     polisher: ProsePolisher | None = None,
+    token_mode: TokenMode = "key",
 ) -> bytes:
     """Restore known tokens in literal prose with optional adjacent grammar repair."""
+    if token_mode == "length" and polisher is not None:
+        raise ValueError("Markdown polishing requires token_mode='key'")
     return _unveil_file(
+        data,
         keyset_id,
         store,
-        partial(_rewrite, data, restore_tokens=True, polisher=polisher),
+        partial(_rewrite, restore_tokens=True, polisher=polisher),
+        kind="markdown",
+        token_mode=token_mode,
     )
 
 

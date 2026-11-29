@@ -77,6 +77,60 @@ class NounDetectionTests(OptionalTests):
     find_spec("veilkit_native_formats"), "Install the optional native-format wheel"
 )
 class NativeFormatTests(OptionalTests):
+    def test_length_preserves_csv_field_lengths_and_original_bytes(self):
+        source = BOM_UTF8 + 'Name,Keep\r\n홍예시,42\r\n"Jane, Example",18\r\n'.encode()
+        masked = csv.veil(
+            source, self.store, columns=(1, 1), mode="all", token_mode="length"
+        )
+        self.assertEqual(
+            list(std_csv.reader(StringIO(masked.data.decode("utf-8-sig")))),
+            [["Name", "Keep"], ["XXX", "42"], ["X" * len("Jane, Example"), "18"]],
+        )
+        self.assertEqual(
+            csv.unveil(masked.data, masked.keyset_id, self.store, token_mode="length"),
+            source,
+        )
+
+    def test_length_preserves_markdown_emphasis_and_code(self):
+        source = b"**Diagnosis:** _sample condition_.\n\n`keep`\n"
+        policy = DetectionPolicy(regions=["EU"])
+        length = len("sample condition")
+        masked = markdown.veil(source, self.store, policy=policy, token_mode="length")
+        self.assertEqual(
+            masked.data, b"**Diagnosis:** _" + b"X" * length + b"_.\n\n`keep`\n"
+        )
+        self.assertEqual(
+            markdown.unveil(
+                masked.data, masked.keyset_id, self.store, token_mode="length"
+            ),
+            source,
+        )
+        whole = markdown.veil(
+            b"**note**.\n", self.store, mode="all", token_mode="length"
+        )
+        self.assertEqual(whole.data, b"**XXXX**.\n")
+
+    def test_length_rejects_markdown_link_collisions_before_saving(self):
+        source = b"User [aa@example.org].\n\n[XXXXXXXXXXXXXX]: /details\n"
+        with (
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "changes CommonMark structure"),
+        ):
+            markdown.veil(source, self.store, token_mode="length")
+        save.assert_not_called()
+
+        keyed = markdown.veil(source, self.store)
+        self.assertNotIn(b"aa@example.org", keyed.data)
+
+    def test_length_restores_empty_csv_and_markdown_files(self):
+        for adapter in (csv, markdown):
+            with self.subTest(adapter=adapter.__name__):
+                masked = adapter.veil(b"", self.store, token_mode="length")
+                restored = adapter.unveil(
+                    masked.data, masked.keyset_id, self.store, token_mode="length"
+                )
+                self.assertEqual(restored, b"")
+
     def test_policy_for_csv_and_markdown(self):
         policy = DetectionPolicy(regions=["EU"])
         csv_data = b"Note,Amount\r\nCookie ID: sample-cookie,25.5\r\n"

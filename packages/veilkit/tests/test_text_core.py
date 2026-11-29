@@ -158,6 +158,64 @@ class KeysetTests(unittest.TestCase):
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
 
+    def test_length_preserves_offsets_and_distinct_equal_length_values(self):
+        source = "🙂 XX 전화 010-0000-0000 / aa@example.org / bb@example.org / 공개 42"
+        matches = detect(source)
+        originals = [source[match.start : match.end] for match in matches]
+        self.assertEqual(
+            originals, ["010-0000-0000", "aa@example.org", "bb@example.org"]
+        )
+        masked = veil(source, self.store, token_mode="length")
+        expected = source
+        for original in originals:
+            expected = expected.replace(original, "X" * len(original))
+        self.assertEqual(masked.text, expected)
+        reopened = SQLiteKeysetStore(self.path, plaintext=True)
+        trace = unveil_with_spans(
+            masked.text, masked.keyset_id, reopened, token_mode="length"
+        )
+        self.assertEqual(trace.text, source)
+        self.assertEqual(
+            [(span.start, span.end, span.original) for span in trace.spans],
+            [
+                (match.start, match.end, original)
+                for match, original in zip(matches, originals, strict=True)
+            ],
+        )
+        self.assertEqual(
+            unveil(masked.text, masked.keyset_id, reopened, token_mode="length"), source
+        )
+
+    def test_length_restoration_rejects_edited_artifacts_and_the_wrong_mode(self):
+        masked = veil("연락 aa@example.org", self.store, token_mode="length")
+        changed = masked.text.replace("연락", "전화")
+        self.assertEqual(len(changed), len(masked.text))
+        with self.assertRaises(KeysetNotFoundError):
+            unveil(changed, masked.keyset_id, self.store, token_mode="length")
+        with self.assertRaises(KeysetNotFoundError):
+            restore(f"[[veilkit:{masked.keyset_id}:1]]", masked.keyset_id, self.store)
+        keyed = veil("연락 aa@example.org", self.store, token_mode="key")
+        with self.assertRaises(KeysetNotFoundError):
+            unveil(keyed.text, keyed.keyset_id, self.store, token_mode="length")
+        with self.assertRaisesRegex(ValueError, "token_mode"):
+            veil("aa@example.org", self.store, token_mode="unknown")
+        with self.assertRaisesRegex(ValueError, "token_mode"):
+            unveil(keyed.text, keyed.keyset_id, self.store, token_mode="unknown")
+
+    def test_full_length_mask_and_empty_keysets_round_trip(self):
+        for source in ("", "한글 e\u0301 🙂\n\ud83d\ude00"):
+            with self.subTest(source=source):
+                masked = pseudonymize(
+                    source, self.store, mode="all", token_mode="length"
+                )
+                self.assertEqual(masked.text, "X" * len(source))
+                self.assertEqual(
+                    restore(
+                        masked.text, masked.keyset_id, self.store, token_mode="length"
+                    ),
+                    source,
+                )
+
     def test_new_names_restore_legacy_keys_and_optional_matches(self):
         source = "금액 -34.50, 참조 ９, 연락처 demo@example.org"
         legacy = pseudonymize(source, self.store)

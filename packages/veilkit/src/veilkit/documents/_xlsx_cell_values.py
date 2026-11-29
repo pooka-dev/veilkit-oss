@@ -18,6 +18,16 @@ _SCALARS = {"s": (str,), "n": (int, float), "b": (bool,), "e": (str,), "f": (str
 _DATES = {"date": date, "datetime": datetime, "time": time}
 
 
+def length_basis(cell: Cell) -> str:
+    """Use the parsed value or the expression for formula objects."""
+    value = cell.value
+    if isinstance(value, ArrayFormula):
+        return value.text or value.ref
+    if isinstance(value, DataTableFormula):
+        return value.ref
+    return str(value)
+
+
 def pack(cell: Cell) -> str:
     kind, value = cell.data_type, cell.value
     if isinstance(value, CellRichText):

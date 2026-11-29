@@ -24,8 +24,15 @@ from openpyxl.workbook import Workbook
 from .._detection import DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetStore
+from .._length import _load_length_document
 from .._policy import DetectionPolicy
-from .._tokens import _image_value_prefix, _token_prefix, _xlsx_cell_value_prefix
+from .._tokens import (
+    TokenMode,
+    _image_value_prefix,
+    _token_prefix,
+    _validate_token_mode,
+    _xlsx_cell_value_prefix,
+)
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _load_keyset, _restoration_edits
 from . import _xlsx_cell_values
@@ -85,6 +92,12 @@ def _edit_value(
 def _veil_cell(cell: Cell, veiler: _Pseudonymizer, *, whole: bool) -> bool:
     if cell.value is None or cell.value == "" or (not whole and cell.data_type != "n"):
         return False
+    if veiler.token_mode == "length":
+        basis = _xlsx_cell_values.length_basis(cell)
+        if len(basis) > _MAX_CELL_TEXT:
+            raise ValueError("XLSX cell exceeds the text limit")
+        cell.value = veiler.token(basis)
+        return True
     if cell.data_type == "s" and len(str(cell.value)) > _MAX_CELL_TEXT:
         raise ValueError("XLSX cell exceeds the text limit")
     original = _xlsx_cell_values.pack(cell)
@@ -274,6 +287,7 @@ def veil(
     nouns: bool = False,
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Veil detected spans, whole text cells or every populated cell in scope."""
     _validate_scope(sheet, header_rows)
@@ -283,11 +297,14 @@ def veil(
         raise ValueError("XLSX mode='all_cells' requires the openpyxl engine")
 
     veiler = _Pseudonymizer(
-        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        token_mode=token_mode,
     )
     rewrite = partial(
         _writer(engine),
-        data,
         sheet=sheet,
         rows=_bounds(rows, _MAX_ROW, "rows"),
         columns=_bounds(columns, _MAX_COLUMN, "columns"),
@@ -299,7 +316,7 @@ def veil(
             rewrite,
             edit_cell=partial(_veil_cell, veiler=veiler, whole=mode == "all_cells"),
         )
-    return _veil_file(store, rewrite, veiler)
+    return _veil_file(data, store, rewrite, veiler, kind="xlsx")
 
 
 def unveil(
@@ -308,9 +325,13 @@ def unveil(
     store: KeysetStore,
     *,
     engine: Literal["openpyxl", "umya"] = "openpyxl",
+    token_mode: TokenMode = "key",
 ) -> bytes:
-    """Restore exact tokens from a saved keyset across all worksheets."""
+    """Restore worksheet tokens or recover the original workbook in length mode."""
     writer = _writer(engine)
+    _validate_token_mode(token_mode)
+    if token_mode == "length":
+        return _load_length_document(data, keyset_id, store, "xlsx")
     originals = _load_keyset(keyset_id, store)
     image_prefix = _image_value_prefix(keyset_id)
     if any(value.startswith(image_prefix) for value in originals.values()):

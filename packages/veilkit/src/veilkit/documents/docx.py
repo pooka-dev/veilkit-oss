@@ -16,6 +16,7 @@ from .._detection import DictionaryMatcher
 from .._edits import EditText, TextEdit
 from .._keyset_store import KeysetStore
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
+from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
 from ._shared import check_zip, rewrite_text_nodes
@@ -185,6 +186,7 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
@@ -195,8 +197,9 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        token_mode=token_mode,
     )
-    return _veil_file(store, partial(_rewrite, data), veiler)
+    return _veil_file(data, store, _rewrite, veiler, kind="docx")
 
 
 def unveil(
@@ -205,11 +208,14 @@ def unveil(
     store: KeysetStore,
     *,
     engine: Literal["python-docx"] = "python-docx",
+    token_mode: TokenMode = "key",
 ) -> bytes:
-    """Restore known tokens in the document body, headers, and footers."""
+    """Restore Word text tokens or recover the original file in length mode."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
-    return _unveil_file(keyset_id, store, partial(_rewrite, data))
+    return _unveil_file(
+        data, keyset_id, store, _rewrite, kind="docx", token_mode=token_mode
+    )
 
 
 pseudonymize = veil

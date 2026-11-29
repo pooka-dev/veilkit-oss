@@ -9,7 +9,7 @@ from unittest.mock import patch
 from xml.etree.ElementTree import Element, fromstring, tostring
 from zipfile import ZipFile
 
-from veilkit import DetectionPolicy, SQLiteKeysetStore, unveil
+from veilkit import DetectionPolicy, KeysetNotFoundError, SQLiteKeysetStore, unveil
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -47,6 +47,43 @@ class XlsxTests(unittest.TestCase):
         self.addCleanup(self.workbook.close)
         self.sheet = self.workbook.active
         self.sheet.title = "Contacts"
+
+    def test_length_masks_typed_cells_and_restores_the_original_workbook_bytes(self):
+        self.sheet.append(["이름", "금액", "검사", "수식", "배열"])
+        self.sheet.append(["홍예시", -12.5, True, "=B2*2"])
+        self.sheet["E2"] = ArrayFormula("E2:E2", "=B2*3")
+        source = _serialize(self.workbook)
+        for mode in ("all_cells", "pii"):
+            with self.subTest(mode=mode):
+                result = xlsx.veil(
+                    source, self.store, mode=mode, numbers=True, token_mode="length"
+                )
+                masked = load_workbook(BytesIO(result.data))
+                self.addCleanup(masked.close)
+                header, values = masked.active.values
+                self.assertEqual(header, ("이름", "금액", "검사", "수식", "배열"))
+                self.assertEqual(masked.active["B2"].value, "XXXXX")
+                if mode == "all_cells":
+                    self.assertEqual(values, ("XXX", "XXXXX", "XXXX", "XXXXX", "XXXXX"))
+                else:
+                    self.assertEqual(masked.active["D2"].value, "=B2*2")
+                self.assertEqual(
+                    xlsx.unveil(
+                        result.data, result.keyset_id, self.store, token_mode="length"
+                    ),
+                    source,
+                )
+                with self.assertRaises(KeysetNotFoundError):
+                    xlsx.unveil(
+                        result.data + b"\x00",
+                        result.keyset_id,
+                        self.store,
+                        token_mode="length",
+                    )
+                with self.assertRaises(KeysetNotFoundError):
+                    xlsx_bulk.unveil(
+                        result.data, result.keyset_id, self.store, token_mode="length"
+                    )
 
     def test_shared_policy_and_number_kind_control_in_workbook(self):
         original = "Diagnosis: example condition"

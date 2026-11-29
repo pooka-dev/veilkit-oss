@@ -1,6 +1,6 @@
 # veilkit
 
-Use `detect` to find sensitive spans, `veil` to replace them with scoped tokens, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
+Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
 
 Optional extras add XLSX, DOCX, HWPX, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported.
 
@@ -12,9 +12,11 @@ SQLite is the default storage choice for POOKA. Applications pass a store explic
 
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
+Text and document APIs default to `token_mode="key"`, which uses scoped tokens. Set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
+
 Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
 
-Use `veil(text, store, mode="all")` to veil an entire nonempty string with one token. File adapters provide whole masking within their supported text or field scopes.
+Use `veil(text, store, mode="all")` to veil an entire nonempty string. File adapters provide whole masking within their supported text or field scopes.
 
 Import document adapters from `veilkit.documents`. Use `xlsx.veil(data, store, mode="all_cells")` with the default openpyxl engine to veil populated data rows below the first header row, then `xlsx.unveil` to restore the cell values and types. For images, `image.veil(data, store, regions=[image.Region(20, 30, 120, 60)])` returns a veiled PNG and saves the original file. Pass the exact PNG bytes and keyset ID to `image.unveil` to recover the original. Use `image.redact` for permanent masking.
 

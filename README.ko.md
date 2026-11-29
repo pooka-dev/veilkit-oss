@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit은 텍스트·문서·이미지를 로컬에서 가리는 Python 라이브러리입니다. 탐지한 텍스트는 토큰으로 치환하고 지정한 이미지 영역은 픽셀을 덮어씁니다. 키셋을 사용해 원문이나 원본 이미지를 복원할 수 있습니다.
+Veilkit은 텍스트·문서·이미지를 로컬에서 가리는 Python 라이브러리입니다. 텍스트는 토큰이나 같은 길이의 문자로 가리고, 지정한 이미지 영역은 픽셀을 덮어씁니다. 키셋을 사용해 원래 값이나 파일을 복원할 수 있습니다.
 
 초기 개발 단계(`0.x`)로 공개 API는 바뀔 수 있습니다.
 
@@ -54,6 +54,28 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 `[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `unveil_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
 
 `detect_pii`, `pseudonymize`, `restore`, `restore_with_spans`는 호환용 이름으로 계속 쓸 수 있습니다. 복원 가능한 파일 어댑터도 두 이름을 모두 제공하며, 새 `unveil`에서 기존 키셋을 열 수 있습니다.
+
+### 키 기반과 길이 기반 방식
+
+`token_mode`는 `veil`이 값을 어떻게 가리고 `unveil`이 어떻게 복원할지 선택합니다. 가릴 대상은 `mode`와 `policy`로 정합니다.
+
+| `token_mode` | 가림과 복원 |
+| --- | --- |
+| `"key"` (기본값) | 가릴 값을 키셋에 연결된 토큰으로 바꿉니다. 주변 문장을 수정하거나 옮겨도 토큰을 보존하면 복원할 수 있습니다. |
+| `"length"` | 가리기 대상마다 원문과 같은 문자 수의 `X`를 넣습니다. 가린 텍스트나 파일 바이트를 그대로 보관하고, 복원할 때 같은 키셋 ID와 `token_mode="length"`를 전달합니다. |
+
+```python
+text = "연락처: demo@example.org"
+masked = veil(text, store, token_mode="length")
+assert len(masked.text) == len(text)
+assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
+```
+
+길이는 Python 문자열의 `len`으로 계산합니다. 가린 결과에는 가려진 내용의 길이 정보가 남습니다. 두 방식 모두 같은 키셋 저장소와 암호화 설정을 사용합니다.
+
+길이 기반 방식은 `unveil_with_spans`와 CSV, DOCX, HWPX, Markdown, XLSX, XLSX Bulk에서 지원합니다. 문서는 메타데이터를 포함한 원본 파일 전체를 키셋에 저장하고 바이트 단위로 복원합니다. XLSX의 숫자·날짜·수식 등은 파서가 읽은 값의 문자열 표현 또는 수식의 길이를 사용합니다.
+
+Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 CommonMark 문서 구조를 바꾸면 오류를 반환합니다. 이 경우에는 키 기반을 사용할 수 있습니다. 선택형 조사·관사 보정도 키 기반에서 지원합니다. 이미지는 아래의 픽셀 영역 API를 사용합니다.
 
 ## 가릴 범위 선택
 
@@ -121,7 +143,7 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 `from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
 
-텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 한 토큰으로 바꿉니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
+텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 가립니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
 
 Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
 

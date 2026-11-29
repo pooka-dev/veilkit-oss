@@ -6,8 +6,19 @@ from typing import Literal
 from .._detection import DictionaryMatcher
 from .._edits import apply_edits
 from .._keyset_store import KeysetStore
+from .._length import (
+    _load_length_document,
+    _prepare_length_document,
+    _save_length_document,
+)
 from .._policy import DetectionPolicy
-from .._tokens import _image_value_prefix, _stored_value_prefix, _xlsx_cell_value_prefix
+from .._tokens import (
+    TokenMode,
+    _image_value_prefix,
+    _stored_value_prefix,
+    _validate_token_mode,
+    _xlsx_cell_value_prefix,
+)
 from ..masking import PseudonymizedFile, _Pseudonymizer
 from ..restoration import _load_keyset
 from ._shared import check_zip
@@ -43,6 +54,7 @@ def veil(
     nouns: bool = False,
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Read, mask and export cell values to a newly generated XLSX workbook."""
     _validate_scope(sheet, header_rows)
@@ -50,14 +62,23 @@ def veil(
         raise ValueError("mode must be 'pii' or 'all'")
     row_bounds = _bounds(rows, _MAX_ROW, "rows")
     column_bounds = _bounds(columns, _MAX_COLUMN, "columns")
+    pseudonymizer = _Pseudonymizer(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        token_mode=token_mode,
+    )
+    if token_mode == "length":
+        data = _prepare_length_document(data)
     native = _backend()
     _preflight(data, validate_grid=True)
-    pseudonymizer = _Pseudonymizer(
-        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
-    )
 
     def edit_batch(texts: list[str]) -> list[str]:
-        return [apply_edits(text, pseudonymizer.edits(text, False)) for text in texts]
+        return [
+            apply_edits(text, pseudonymizer.edits(text, mode == "all"))
+            for text in texts
+        ]
 
     output, originals = native.mask(
         data,
@@ -66,18 +87,25 @@ def veil(
         row_bounds,
         column_bounds,
         header_rows,
-        edit_batch if mode == "pii" else None,
+        edit_batch if mode == "pii" or token_mode == "length" else None,
     )
     check_zip(output)
-    if mode == "pii":
+    if token_mode == "length":
+        _save_length_document(data, output, pseudonymizer.keyset_id, store, "xlsx-bulk")
+    elif mode == "pii":
         pseudonymizer.save(store)
     else:
         store._save(pseudonymizer.keyset_id, tuple(originals))
     return PseudonymizedFile(output, pseudonymizer.keyset_id)
 
 
-def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
-    """Restore exact keyset tokens and export the recovered workbook values."""
+def unveil(
+    data: bytes, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+) -> bytes:
+    """Restore exported values or recover the original workbook in length mode."""
+    _validate_token_mode(token_mode)
+    if token_mode == "length":
+        return _load_length_document(data, keyset_id, store, "xlsx-bulk")
     native = _backend()
     originals = _load_keyset(keyset_id, store)
     cell_prefix = _xlsx_cell_value_prefix(keyset_id)

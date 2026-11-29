@@ -1,6 +1,6 @@
 # Optional Veilkit native XLSX engines
 
-Use `veilkit.documents.xlsx_bulk` to read an XLSX workbook, veil or unveil selected values, and write a freshly generated XLSX. Calamine reads the values and rust_xlsxwriter creates the output. The core persists and authenticates the keyset. `mode="all"` veils whole text cells in Rust. `mode="pii"` applies the Python detector, including optional dictionary, noun, and number matching, to text cells in batches.
+Use `veilkit.documents.xlsx_bulk` to read and veil selected values in an XLSX workbook. Calamine reads the values and rust_xlsxwriter creates the masked output. The core persists and authenticates the keyset. In key mode, `mode="all"` veils whole text cells in Rust and `unveil` writes a workbook of restored values. `mode="pii"` applies the Python detector in batches. Length mode uses the Python batch callback for both scopes and restores the original workbook bytes.
 
 Use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build the wheel from the repository root.
 

@@ -79,6 +79,23 @@ class HwpxTests(unittest.TestCase):
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
 
+    def test_length_masks_visible_text_and_keeps_previews_in_the_original_only(self):
+        original = "예시 상태"
+        text = f"진단명: {original}; 금액: 42"
+        source = _make_hwpx(
+            _section(f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>")
+        )
+        policy = DetectionPolicy(regions=["EU"], languages=["ko"])
+        result = hwpx.veil(source, self.store, policy=policy, token_mode="length")
+        with ZipFile(BytesIO(result.data)) as archive:
+            root = etree.fromstring(archive.read(_SECTION))
+            self.assertEqual(root.find(".//hp:t", _NS).text, "진단명: XXXXX; 금액: 42")
+            self.assertNotIn("Preview/PrvText.txt", archive.namelist())
+        self.assertEqual(
+            hwpx.unveil(result.data, result.keyset_id, self.store, token_mode="length"),
+            source,
+        )
+
     def test_policy_and_full_text_scope_round_trip(self):
         text = "진단명: 예시 상태; 금액: 42"
         data = _make_hwpx(_section(f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>"))

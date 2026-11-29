@@ -4,7 +4,7 @@ from base64 import b64decode
 from hmac import compare_digest
 
 from .._keyset_store import KeysetNotFoundError, KeysetStore, _validate_keyset_id
-from .._tokens import _image_keyset_digest, _image_value_prefix
+from .._tokens import _artifact_keyset_digest, _image_value_prefix
 from .parsing import _FILE_LIMIT
 
 __all__ = ["unveil"]
@@ -18,7 +18,7 @@ def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
     if not isinstance(data, bytes):
         raise TypeError("Image data must be bytes")
     _validate_keyset_id(keyset_id)
-    digest = _image_keyset_digest(keyset_id, data)
+    digest = _artifact_keyset_digest(keyset_id, data, kind="image")
     storage_id = digest[:32]
     try:
         originals = store._load(storage_id)

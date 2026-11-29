@@ -9,6 +9,7 @@ from .._detection import DictionaryMatcher
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetStore
 from .._policy import DetectionPolicy
+from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
 
@@ -49,6 +50,7 @@ def veil(
     nouns: bool = False,
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Mask cells in the inclusive one-based column scope."""
     if type(header) is not bool or mode not in ("all", "pii"):
@@ -61,23 +63,39 @@ def veil(
     ):
         raise ValueError("CSV columns must be an inclusive one-based pair")
     veiler = _Pseudonymizer(
-        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        token_mode=token_mode,
     )
     return _veil_file(
+        data,
         store,
-        partial(_rewrite, data, header=header, columns=columns, whole=mode == "all"),
+        partial(_rewrite, header=header, columns=columns, whole=mode == "all"),
         veiler,
+        kind="csv",
     )
 
 
 def unveil(
-    data: bytes, keyset_id: str, store: KeysetStore, *, header: bool = True
+    data: bytes,
+    keyset_id: str,
+    store: KeysetStore,
+    *,
+    header: bool = True,
+    token_mode: TokenMode = "key",
 ) -> bytes:
-    """Restore tokens across the CSV data rows."""
+    """Restore CSV data-row tokens or recover the original file in length mode."""
     if type(header) is not bool:
         raise ValueError("CSV header must be a boolean")
     return _unveil_file(
-        keyset_id, store, partial(_rewrite, data, header=header, columns=None)
+        data,
+        keyset_id,
+        store,
+        partial(_rewrite, header=header, columns=None),
+        kind="csv",
+        token_mode=token_mode,
     )
 
 

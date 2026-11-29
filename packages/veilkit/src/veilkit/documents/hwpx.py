@@ -3,7 +3,6 @@
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from functools import partial
 from io import BytesIO
 from posixpath import join, normpath
 from urllib.parse import unquote, urlsplit
@@ -16,6 +15,7 @@ from .._detection import DictionaryMatcher
 from .._edits import EditText
 from .._keyset_store import KeysetStore
 from .._policy import DetectionPolicy, MaskMode, _whole_mode
+from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
 from ._shared import check_zip, rewrite_text_nodes
@@ -214,6 +214,7 @@ def veil(
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     mode: MaskMode = "pii",
+    token_mode: TokenMode = "key",
 ) -> PseudonymizedFile:
     """Replace detected text in HWPX sections using one persisted keyset."""
     veiler = _Pseudonymizer(
@@ -222,13 +223,18 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        token_mode=token_mode,
     )
-    return _veil_file(store, partial(_rewrite, data), veiler)
+    return _veil_file(data, store, _rewrite, veiler, kind="hwpx")
 
 
-def unveil(data: bytes, keyset_id: str, store: KeysetStore) -> bytes:
-    """Restore known tokens in HWPX sections."""
-    return _unveil_file(keyset_id, store, partial(_rewrite, data))
+def unveil(
+    data: bytes, keyset_id: str, store: KeysetStore, *, token_mode: TokenMode = "key"
+) -> bytes:
+    """Restore HWPX section tokens or recover the original file in length mode."""
+    return _unveil_file(
+        data, keyset_id, store, _rewrite, kind="hwpx", token_mode=token_mode
+    )
 
 
 pseudonymize = veil

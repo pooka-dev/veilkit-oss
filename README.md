@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit is a local Python library for veiling text, documents, and images. It replaces detected text with scoped tokens and covers selected image regions. Keysets support restoration of the original text or image.
+Veilkit is a local Python library for veiling text, documents, and images. It masks selected text with scoped tokens or same-length replacements and covers selected image regions. Keysets support restoration of the original values or files.
 
 Veilkit is in early development (`0.x`). Public APIs may change.
 
@@ -54,6 +54,28 @@ SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 3
 `[rocksdb]` adds an encrypted, single-instance-per-directory backend. Use `unveil_with_spans` for offsets and `veilkit.prose.ProsePolisher` for optional grammar repair in rewritten prose.
 
 `detect_pii`, `pseudonymize`, `restore`, and `restore_with_spans` remain available as compatibility aliases. The reversible file adapters also accept both names, and `unveil` can use existing keysets.
+
+### Key and length modes
+
+Use `token_mode` to choose how `veil` represents values and how `unveil` restores them. `mode` and `policy` select what to veil.
+
+| `token_mode` | Masking and restoration |
+| --- | --- |
+| `"key"` (default) | Replaces values with scoped tokens. Intact tokens can be restored after the surrounding text is edited or moved. |
+| `"length"` | Replaces each selected span with the same number of `X` characters. Pass the original masked text or file bytes, the keyset ID, and `token_mode="length"` to restore it. |
+
+```python
+text = "Contact: demo@example.org"
+masked = veil(text, store, token_mode="length")
+assert len(masked.text) == len(text)
+assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
+```
+
+Length mode counts characters with Python's `len`. The masked output retains information about the length of the hidden text. Both modes use the same keyset store and its encryption settings.
+
+Length mode supports `unveil_with_spans` and the CSV, DOCX, HWPX, Markdown, XLSX, and XLSX bulk adapters. For documents, it saves the entire original file, including metadata, in the keyset and restores it byte for byte. For non-text XLSX cells, it counts characters in the parsed value's string representation or formula.
+
+Markdown rejects a mask that would change the CommonMark structure. For example, a run of `X` characters can match an existing reference label and create a link. Key mode can handle that case and supports optional prose repair. Images use the pixel-region API below.
 
 ## Choose what to veil
 
@@ -121,7 +143,7 @@ Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. 
 
 Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
-Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` creates one token for the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
+Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` masks the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 

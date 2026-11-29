@@ -281,6 +281,28 @@ class XlsxBulkTests(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as connection:
             return connection.execute("SELECT count(*) FROM keysets").fetchone()[0]
 
+    def test_length_masks_selected_text_fields_and_recovers_the_original(self):
+        self.sheet.append(["Header", "Amount"])
+        self.sheet.append(["연락 " + _EMAIL, 42])
+        source = _serialize(self.source)
+        for mode in ("all", "pii"):
+            with self.subTest(mode=mode):
+                result = xlsx_bulk.veil(
+                    source, self.store, mode=mode, token_mode="length"
+                )
+                masked = self._open_result(result.data).active
+                prefix = "XXX" if mode == "all" else "연락 "
+                expected = prefix + "X" * len(_EMAIL)
+                self.assertEqual(
+                    list(masked.values), [("Header", "Amount"), (expected, 42)]
+                )
+                self.assertEqual(
+                    xlsx_bulk.unveil(
+                        result.data, result.keyset_id, self.store, token_mode="length"
+                    ),
+                    source,
+                )
+
     def test_all_masks_scoped_sparse_values_and_deduplicates(self):
         self.sheet["A1"] = "Header"
         self.sheet["A2"] = _EMAIL
