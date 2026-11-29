@@ -14,6 +14,8 @@ For short-lived local chat work, use `LocalKeysetSession` with the encryption ex
 
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
+For position-based review, use `analyze_text(text, policy_version=...)`, `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`, and `apply_text_review(text, approval, store, policy_version=...)`. The result reports half-open Python string offsets into the source and output, kind, origin, and the decision for each reviewed range. A `keep` entry is an exact candidate `(start, end)` and an `add` entry is a `PiiMatch` for a disjoint range. See the repository README for a synthetic example and the review contract.
+
 Text and document APIs default to `token_mode="key"`, which uses scoped tokens. For text and adapters that support it, set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
 
 Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
