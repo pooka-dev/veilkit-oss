@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veilkit"
-version = "0.1.1rc2"
+version = "0.1.1rc3.dev1"
 description = "Local, reversible pseudonymization of sensitive text"
 readme = "README.md"
 requires-python = ">=3.11"

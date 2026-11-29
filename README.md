@@ -205,7 +205,7 @@ Keep the plan and approval in the local process. Pass the current application po
 
 #### Project with your own replacements
 
-Use `project_text_review` when the application supplies replacements or manages its own tokens.
+`project_text_review` is planned for `0.1.1rc3` and is available in the local development build `0.1.1rc3.dev1`. Use it when the application supplies replacements or manages its own tokens.
 
 ```python
 from veilkit import project_text_review
@@ -223,9 +223,7 @@ assert projection.text == "🙂 [EMAIL] / demo@example.org / [ORG]"
 
 Projection rechecks the original text, policy revision, plan format, and approval integrity before calling `replace`. It raises `TextReviewValidationError` (a `ValueError`) for failed validation and `TypeError` for an invalid argument type or a replacement that returns a non-string. Exceptions raised by `replace` propagate unchanged. VeilKit uses the callback's strings regardless of the plan's `token_mode` and processes the projection in memory without keyset or temporary-file writes. The caller owns any persistence or restoration and any callback side effects.
 
-##### POOKA adapter migration
-
-In `backend/app/services/protected_runtime/text_review_experiment.py`, replace the `apply_text_review` call in `_Segment.replacements` with `project_text_review` and remove the `_DiscardKeyset` adapter. Pass a callback that returns `vault.issue_review_token(_KINDS[candidate.kind], original)`. For each `veil` span, add the segment's start to its source offsets and slice `projection.text[span.output_start:span.output_end]` for the token. This preserves the field-level assembly with mandatory replacements and avoids issuing a token twice. Keep the UTF-16 and grapheme checks ahead of approval and retain the outbound guard after assembly. Update the failure injection in `backend/tests/test_text_review_experiment.py` to patch `project_text_review`.
+To migrate an adapter that issues its own tokens, pass its token issuer as `replace` and use `projection.text` as the result. If the adapter assembles output from several segments, use each veiled span's output offsets to recover the exact replacement from `projection.text`.
 
 ## Formats and options
 
