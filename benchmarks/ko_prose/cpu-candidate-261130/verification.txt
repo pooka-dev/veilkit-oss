@@ -1,0 +1,47 @@
+VeilKit 0.1.1rc2 local verification
+source: da40500172f5410915a5a7b45bdba6ced5aedd55
+baseline: a96cf108b06dab45e0419ab0d2abb6546e3fec8d
+host: macOS 26.5.2 (25F84) arm64
+build: CPython 3.12.12, uv 0.9.26, setuptools 84.2.1, SOURCE_DATE_EPOCH=1795983719
+
+Clean build A/B
+wheel A/B: 2173fa05150d4e6ae26194c38965ccab8f889c3908e868d0e364b8a114983a95
+sdist A: 8f03246850341a5a133d9689b0d3b2a1f4ceafe1c1ef1379f2c6aad5dc7771df
+sdist B: edc8943f86ec39e56b698a7d0ef82a4cf5c92ac4a043d12bddf2813c77ae59c9
+File paths and bytes identical across 69 sdist entries
+Changed tar entry attributes: mtime (13 entries) and its PAX header (13 entries)
+Build A wheel and sdist: SHA256SUMS and twine check --strict passed
+release_version.py --tag v0.1.1rc2: 0.1.1rc2
+uv lock --offline --check: 32 packages, no changes required
+
+Installed rc2 core + local macOS arm64 rc2 native wheels
+Native formats wheel: b0e8cb949cf7fdcb0bd87a40ae36bb54242c7356cfe87a5122eb8fdf6fa4bedc
+Native XLSX wheel: e0ef1901a541503d49caa8e8c0874e35addbd400036ec7e863c56d46774fe636
+CPython 3.11.14: Ran 10223 tests in 12.491s, OK, 0 skipped
+CPython 3.12.12: Ran 10223 tests in 12.211s, OK, 0 skipped
+CPython 3.14.7: Ran 10223 tests in 12.640s, OK, 0 skipped
+
+Fresh environments
+CPython 3.11.14: wheel and sdist each installed offline with no dependencies; 25 core tests and key/length smoke passed in each
+CPython 3.12.12: wheel and sdist each installed offline with no dependencies; 25 core tests and key/length smoke passed in each
+CPython 3.14.7: wheel and sdist each installed offline with no dependencies; 25 core tests and key/length smoke passed in each
+Veilkit 0.1.1rc2 wheel and sdist passed check_core_distribution.py on Python 3.11.14, 3.12.12 and 3.14.7
+
+Default/off comparison, network blocked
+baseline e0: 2160 cases, four profiles, exact kind/offsets and detect_pii validated
+baseline cp04: 120 cases, four profiles, exact kind/offsets and detect_pii validated
+baseline ORG: rejected as a policy kind
+candidate e0: 2160 cases, four profiles, exact kind/offsets and detect_pii validated
+candidate cp04: 120 cases, four profiles, exact kind/offsets and detect_pii validated
+candidate ORG: accepted as a policy kind; built-in matches require opt-in; custom matches accepted with off
+E0 default and region prediction files: byte-identical to archived baseline
+E0 opt-in exact TP/FP: PERSON 160/0, ORG 192/0, ADDRESS 192/0; 480 changed, 0 new FP / lost TP / new confusion hits / execution errors
+CP-04 opt-in exact TP/FP: PERSON 4/1, ORG 7/2, ADDRESS 8/5; 5 partial addresses, 3/56 public hits
+
+Compatibility, network blocked for the installed candidate
+3.11.14: 12 legacy pickles, 12 detection and 24 review plans matched
+3.12.12: 12 legacy pickles, 12 detection and 24 review plans matched
+3.14.7: 12 legacy pickles, 12 detection and 24 review plans matched
+POOKA installed pin generated 1 encrypted keyset with 3 token occurrences
+Restored 3/3 legacy token occurrences; wrong-key, malformed/unknown token and ciphertext cases returned no originals
+Desktop/005 synthetic example: 4/4 partial to full; public code kept; source and output UTF-16 highlights exact; 1 analysis and 0 additional detector calls
