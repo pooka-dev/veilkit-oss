@@ -169,6 +169,14 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 `detect`, `veil` 또는 텍스트 문서 어댑터의 `detector=`에 `PiiMatch(start, end, kind)`를 반환하는 함수를 전달할 수 있습니다. 함수는 셀이나 문단 등 원문 텍스트 단위를 받으며, 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. 정책에 `kinds`를 명시하면 사용자 정의 탐지에도 적용합니다. 겹치는 탐지 구간은 합치며, 제공한 구간이 기존 토큰의 경계를 넘으면 `ValueError`가 발생합니다.
 
+### 텍스트 가림 검토
+
+`analyze_text(text, policy_version=...)`로 키셋 없이 후보를 얻습니다. `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`에 유지할 후보의 정확한 `(start, end)`와 수동으로 가릴 `PiiMatch`를 전달합니다. 수동 구간은 기존 후보 및 다른 수동 구간과 겹칠 수 없고, 끝과 시작이 맞닿을 수 있습니다. `apply_text_review(text, approval, store, policy_version=...)`가 승인된 가림을 적용합니다.
+
+결과의 `spans`는 각 구간의 원문과 출력 위치, 종류, 출처, 가림 또는 유지 결정, 키 방식의 순번을 제공합니다. 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. JavaScript에서 강조하려면 각각 원문과 출력의 UTF-16 인덱스로 변환합니다. 가린 구간이 없으면 `keyset_id`는 `None`입니다. 기본 `pii` 모드는 기존 토큰을 보호하고, `all` 모드는 기존 토큰을 포함한 전체 입력을 대상으로 합니다.
+
+계획과 승인은 같은 로컬 프로세스에서 관리합니다. 탐지 설정·사전·모델이 바뀌면 앱의 `policy_version`을 바꿉니다. 원문이나 정책 버전이 바뀌면 다시 검토해야 합니다. [합성 사용 예제](README.md#review-text-before-veiling)
+
 ## 지원 포맷과 옵션
 
 | 포맷 | 설치 | 범위 |
