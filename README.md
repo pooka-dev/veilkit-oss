@@ -8,7 +8,7 @@ Veilkit is in early development (`0.x`). Public APIs may change.
 
 ## Install
 
-Use Python 3.11 or later. Run these commands from a checkout of this repository.
+Use Python 3.11 or later. For a versioned wheel, follow the [release installation instructions](RELEASING.md#build-and-release-on-github). From a repository checkout, run:
 
 ```sh
 python -m venv .venv
@@ -19,6 +19,8 @@ python -m pip install './packages/veilkit[encryption]'
 On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Install `./packages/veilkit` for the standard-library text core, or install `./packages/veilkit[all]` for the base format adapters and keyset encryption. Extras can be combined, for example `./packages/veilkit[encryption,docx,hwpx]`.
 
 For a checkout-free install of current development source, run `python -m pip install "veilkit[encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"` inside an activated environment. Pin a full commit SHA in the archive URL when you need reproducible installs. [Versioned installs](RELEASING.md)
+
+The core, format adapters, and `[all]` use the CPU. Rule-based detection runs locally with the standard library. Optional language and OCR engines are prepared separately for those workflows.
 
 ## Run the quickstart
 
@@ -38,6 +40,7 @@ key = token_bytes(32)
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
     masked = veil(source, SQLiteKeysetStore(db, key=key))
+    assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)

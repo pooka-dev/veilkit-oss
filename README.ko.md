@@ -8,7 +8,7 @@ Veilkit은 텍스트·문서·이미지를 로컬에서 가리는 Python 라이�
 
 ## 설치
 
-Python 3.11 이상을 사용합니다. 저장소를 체크아웃한 뒤 루트에서 실행합니다.
+Python 3.11 이상을 사용합니다. 버전이 지정된 휠은 [릴리스 설치 안내](RELEASING.md#build-and-release-on-github)를 따릅니다. 저장소를 체크아웃했다면 루트에서 다음 명령을 실행합니다.
 
 ```sh
 python -m venv .venv
@@ -19,6 +19,8 @@ python -m pip install './packages/veilkit[encryption]'
 Windows PowerShell에서는 `.\.venv\Scripts\Activate.ps1`로 환경을 활성화합니다. `./packages/veilkit`은 표준 라이브러리만 사용하는 텍스트 코어를, `./packages/veilkit[all]`은 기본 문서·이미지 어댑터와 키셋 암호화를 설치합니다. `./packages/veilkit[encryption,docx,hwpx]`처럼 필요한 옵션을 조합할 수 있습니다.
 
 체크아웃 없이 개발 버전을 설치하려면 가상환경에서 `python -m pip install "veilkit[encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"`을 실행합니다. 같은 소스를 재현하려면 아카이브 URL을 전체 커밋 SHA로 고정합니다. [버전별 설치](RELEASING.md)
+
+기본 코어, 문서 어댑터, `[all]`은 CPU에서 실행합니다. 규칙 탐지는 표준 라이브러리만 써서 기기 안에서 처리합니다. 선택형 언어 모델과 OCR 엔진은 해당 기능을 사용하기 전에 별도로 준비합니다.
 
 ## 실행
 
@@ -38,6 +40,7 @@ key = token_bytes(32)
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
     masked = veil(source, SQLiteKeysetStore(db, key=key))
+    assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)
