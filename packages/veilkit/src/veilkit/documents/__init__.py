@@ -1,1 +1,1 @@
-"""Format adapters for CSV, DOCX, HWPX, Markdown, and XLSX documents."""
+"""Format adapters for CSV, DOCX, HWPX, Markdown, PDF, PPTX, and XLSX."""

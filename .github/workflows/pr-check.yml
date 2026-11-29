@@ -52,18 +52,18 @@ jobs:
 
       - name: Build and install the core package
         run: |
-          python -m pip install build
+          python -m pip install build uv==0.9.26
           python -m build packages/veilkit --outdir "$RUNNER_TEMP/veilkit-dist"
           python -m pip install "$RUNNER_TEMP/veilkit-dist"/veilkit-*.whl
 
       - name: Run dependency-free core tests
         run: python -m unittest discover -s packages/veilkit/tests -p test_text_core.py
 
-      - name: Run adapter tests against the installed wheel
+      - name: Run adapter and language model tests against the installed wheel
         run: |
-          wheels=("$RUNNER_TEMP/veilkit-dist"/veilkit-*.whl)
-          python -m pip install "${wheels[0]}[all,phone,rocksdb]" python-pptx==1.0.2
-          python -m unittest discover -s packages/veilkit/tests
+          uv export --locked --package veilkit --all-extras --no-emit-workspace --output-file "$RUNNER_TEMP/veilkit-requirements.txt"
+          python -m pip install --require-hashes -r "$RUNNER_TEMP/veilkit-requirements.txt"
+          python scripts/test_python.py
 
   native-xlsx:
     runs-on: ubuntu-latest

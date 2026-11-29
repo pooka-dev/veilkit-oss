@@ -174,10 +174,11 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 | DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
 | PPTX | `[pptx]` | 슬라이드 본문·표·발표자 노트의 편집 가능한 텍스트. |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
+| PDF | `[pdf]` | 지원하는 텍스트 페이지에서 자동 탐지하거나 지정 영역을 가림. 결과는 이미지 전용 PDF |
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
 | 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
-한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+한국어 조사 보정에도 Kiwi를 사용합니다. 자동 OCR은 개발 중입니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
 `from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
 
@@ -186,6 +187,14 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 PowerPoint는 `veilkit.documents`에서 `pptx`를 불러와 키 기반 모드로 `pptx.veil(data, store)`과 `pptx.unveil(result.data, result.keyset_id, store)`을 사용합니다. 여러 서식으로 나뉜 한 문단의 문자열도 연결해 탐지하며 삽입 그림은 원본 바이트를 보존합니다. Office 수식이나 차트·SmartArt 등 표 이외의 그래픽 프레임이 있으면 `ValueError`가 발생합니다. 링크 대상·주석·설명 메타데이터에는 민감정보가 남을 수 있습니다. 파일 미리보기와 캐시된 제목 목록은 제거합니다.
 
 Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
+
+### PDF 가리기
+
+`./packages/veilkit[pdf,encryption]`을 설치하고 `veilkit.documents`에서 `pdf`를 불러옵니다. `pdf.page_kinds(data)`는 페이지별로 `"text"` 또는 `"no-text"`를 반환합니다. `pdf.redact(data)`는 텍스트를 자동 탐지하고, 필요하면 `policy` 또는 `detector`를 받습니다. 이미 탐지한 객체를 제거한 뒤 사용자 정의 탐지기를 다시 호출할 수 있습니다. 자동 가림은 지원하는 텍스트 객체로만 구성된 페이지에 적용됩니다. 스캔본이나 이미지·벡터 도형·태그가 섞인 페이지, 지원하지 않는 글꼴은 `regions=[pdf.Region(0, 40, 80, 240, 105)]`처럼 영역을 직접 지정합니다. 영역 좌표는 표시된 페이지 왼쪽 위를 기준으로 하며, 단위는 PDF 좌표 단위(보통 포인트)입니다. 첫 페이지 번호는 0입니다.
+
+`pdf.redact`는 PDF 좌표 단위당 2픽셀(일반적으로 144 DPI)의 이미지 전용 PDF를 생성합니다. 원본 텍스트 레이어, 메타데이터, 대화형 폼, 주석, 첨부를 복사하지 않습니다. 자동 탐지는 추출된 문자가 화면의 글자와 일치해야 작동합니다. 글꼴의 유니코드 매핑이 화면과 다르거나 추출 과정에서 식별자가 분리되면 영역을 직접 지정합니다. 자동 가림은 탐지된 텍스트 객체 전체를 렌더링 전에 제거하므로, 같은 객체에 담긴 주변 텍스트도 사라질 수 있습니다. 공유 전에 가린 페이지를 확인하세요.
+
+`pdf.veil(data, store, ...)`은 같은 방식으로 가리고 원본 전체를 파일 스냅샷을 허용한 키셋 저장소에 보관합니다. `pdf.unveil(result.data, result.keyset_id, store)`로 원본을 바이트 단위로 복원합니다. 암호화 PDF는 지원하지 않으며, 입력과 출력은 각각 16 MiB로 제한됩니다. 페이지 수, 텍스트 길이, 렌더링 픽셀 수에도 제한이 있습니다.
 
 ### XLSX 데이터 행 가리기
 
@@ -223,11 +232,15 @@ assert image.unveil(masked.data, masked.keyset_id, store) == source_image
 ## 개발
 
 ```sh
-uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
+uv run --locked --package veilkit --all-extras python scripts/test_python.py
 uv build --package veilkit
 ```
 
+테스트 명령은 Kiwi, NLTK, PowerPoint 검증용 리더를 포함한 개발 의존성을 잠금 파일 기준으로 설치합니다. 첫 실행에서 지정된 영어 품사 모델을 내려받아 SHA-256을 확인하고 현재 Python 환경에 저장합니다. 네이티브 어댑터까지 테스트하려면 [포맷 휠](native/formats/README.md)과 [XLSX 휠](native/xlsx/README.md)을 빌드하고 같은 환경에 `uv pip install`로 설치한 뒤 테스트를 다시 실행합니다.
+
 [한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
+
+`uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus`로 텍스트 PDF 50개와 이미지 전용 PDF 50개를 생성하고 검증할 수 있습니다.
 
 ### 코드 구조
 

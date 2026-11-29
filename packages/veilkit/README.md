@@ -2,7 +2,9 @@
 
 Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
 
-Optional extras add XLSX, DOCX, PPTX, HWPX, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. Binary HWP is unsupported.
+Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. Automatic OCR is in development. Binary HWP is unsupported.
+
+Install `[pdf]` for `veilkit.documents.pdf`. It detects text on supported digital pages, covers explicit regions on scans, and writes a fresh image-only PDF. A file snapshot in the keyset store enables exact restoration.
 
 SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext and can reopen legacy plaintext files. `migrate_keyset_store(old_path, new_path, key=key)` copies a legacy database into a new encrypted file while preserving keyset IDs.
 
