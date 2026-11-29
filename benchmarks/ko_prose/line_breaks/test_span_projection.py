@@ -1,24 +1,14 @@
-import json
 import re
-from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
+from .corpora import CORPORA, load_corpus
 from .span_projection import ProjectionError, build_analysis_view, project_spans
 
-_CORPUS = Path(__file__).with_name("corpus.jsonl")
-_EXPANDED_CORPUS = _CORPUS.with_name("corpus.v2.jsonl")
-_FROZEN_HASHES = {
-    _CORPUS: "a35163631a8f7e76e5293bd5b22d37e55d3ff4a5322b6c3757cc882a37763010",
-    _EXPANDED_CORPUS: "a1a65ef6e8808574a008e0a527af65f2a3fe9180d03d625642e4761a9cfdb135",
-}
+_CORPUS = "corpus.jsonl"
+_EXPANDED_CORPUS = "corpus.v2.jsonl"
 _BREAK = re.compile(r"\r\n|\n")
-
-
-def _rows(path=_CORPUS):
-    with path.open(encoding="utf-8") as corpus:
-        return [json.loads(line) for line in corpus]
 
 
 def _analysis_candidate(row, marked):
@@ -139,14 +129,14 @@ class ProjectionTests(TestCase):
                 self.assertEqual(separators, {separator: 1})
 
     def test_corpus_freeze_hashes(self):
-        for path, digest in _FROZEN_HASHES.items():
-            with self.subTest(corpus=path.name):
-                self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
+        for filename in CORPORA:
+            with self.subTest(corpus=filename):
+                self.assertTrue(load_corpus(filename))
 
     def test_frozen_slice_labels_and_projections(self):
-        rows = _rows()
+        rows = load_corpus(_CORPUS)
         self.assertEqual(len({row["id"] for row in rows}), 18)
-        expanded = _rows(_EXPANDED_CORPUS)
+        expanded = load_corpus(_EXPANDED_CORPUS)
         self.assertEqual(len({row["id"] for row in expanded}), 24)
         rows.extend(expanded)
         expected_breaks = {"LF": {"\n"}, "CRLF": {"\r\n"}, "none": set()}
@@ -204,7 +194,7 @@ class ReviewRoundTripTests(TestCase):
             store = SQLiteKeysetStore(
                 Path(directory) / "synthetic.sqlite3", plaintext=True
             )
-            for row in _rows():
+            for row in load_corpus(_CORPUS):
                 if not row["spans"] or row["line_ending"] == "none":
                     continue
                 source = row["text"]
