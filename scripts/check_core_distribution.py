@@ -15,8 +15,9 @@ OFFLINE = """
 import sys
 
 def reject_external_activity(event, args):
-    if event in {"socket.connect", "socket.getaddrinfo", "socket.gethostbyname",
-                 "socket.sendto", "subprocess.Popen", "os.system", "os.posix_spawn"}:
+    if event.startswith("socket.") or event in {
+        "subprocess.Popen", "os.system", "os.posix_spawn", "os.exec", "os.spawn", "os.startfile",
+    }:
         raise AssertionError(f"Offline SDK invoked {event}")
 
 sys.addaudithook(reject_external_activity)
@@ -97,7 +98,9 @@ def check_readme_quickstarts(python: Path, directory: Path) -> None:
             raise ValueError(f"Missing Python quickstart in {relative}")
         print(f"Checking the {relative} quickstart", flush=True)
         subprocess.run(
-            [python, "-I", "-c", OFFLINE + example[1]], cwd=directory, check=True
+            [python, "-I", "-X", "utf8", "-c", OFFLINE + example[1]],
+            cwd=directory,
+            check=True,
         )
 
 
@@ -161,7 +164,9 @@ def check_core_distribution(directory: Path, version: str) -> None:
         print("Checking the dependency-free wheel offline", flush=True)
         run_pip(python, work, "install", "--no-index", "--ignore-installed", wheel)
         subprocess.run(
-            [python, "-I", "-c", OFFLINE + CORE_SMOKE, version], cwd=work, check=True
+            [python, "-I", "-X", "utf8", "-c", OFFLINE + CORE_SMOKE, version],
+            cwd=work,
+            check=True,
         )
         check_cpu_dependencies(python, wheel, work / "cpu-dependencies.json")
 
@@ -179,7 +184,15 @@ def check_core_distribution(directory: Path, version: str) -> None:
             )
             run_pip(python, case, "check")
             subprocess.run(
-                [python, "-I", "-c", OFFLINE + CORE_SMOKE + ENCRYPTED_SMOKE, version],
+                [
+                    python,
+                    "-I",
+                    "-X",
+                    "utf8",
+                    "-c",
+                    OFFLINE + CORE_SMOKE + ENCRYPTED_SMOKE,
+                    version,
+                ],
                 cwd=case,
                 check=True,
             )
