@@ -72,7 +72,7 @@ def improved_scope():
         for match in Candidate("A-plus")(text)
     }
 
-    text = "공개 상품 코드: 서울시 새구 언덕길 812. 인수 주소: 부산시 솔구 북문길 718. 직함: 검수위원. 담당자: 김두관."
+    text = "공개 상품 코드: 서울시 새구 언덕길 812. 인수 주소: 부산시 솔구 북문길 718. 직함: 검수위원. 담당자: 엄논관."
 
     def span(value, kind):
         start = text.index(value)
@@ -81,7 +81,7 @@ def improved_scope():
     assert public_value(text, span("서울시 새구 언덕길 812", "ADDRESS"))
     assert not public_value(text, span("부산시 솔구 북문길 718", "ADDRESS"))
     assert public_value(text, span("검수", "NAME"))
-    assert not public_value(text, span("김두관", "NAME"))
+    assert not public_value(text, span("엄논관", "NAME"))
 
     model = [
         PiiMatch(8, 10, "ADDRESS"),
