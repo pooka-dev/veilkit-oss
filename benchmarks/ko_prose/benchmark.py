@@ -5,12 +5,12 @@ import hashlib
 import json
 import math
 import platform
-import resource
 import statistics
 import sys
 import time
 
 ONE_MIB = 1 << 20
+PLAIN_LINE = "Public information remains clear.\n"
 LATE_EMAIL = "contact@example.org"
 DENSE_LINE = "Email: audit.01@example.test \n"
 KOREAN_LINE = "작성자 김다온 님은 종이별연구소 자료를 읽었다. 장소는 서울시 성북구 달빛길 45이다.\n"
@@ -21,16 +21,15 @@ def repeat_to(text, length):
 
 
 def workloads():
-    plain = "Public information remains clear.\n"
     suffix = " " + LATE_EMAIL
     dense_count = ONE_MIB // len(DENSE_LINE)
     dense = (DENSE_LINE * dense_count).ljust(ONE_MIB, " ")
     korean_count = 10_000 // len(KOREAN_LINE)
     korean = (KOREAN_LINE * korean_count).ljust(10_000, " ")
     return {
-        "ascii_1mib_clear": (repeat_to(plain, ONE_MIB), 0, 60, 10),
+        "ascii_1mib_clear": (repeat_to(PLAIN_LINE, ONE_MIB), 0, 60, 10),
         "ascii_1mib_late_email": (
-            repeat_to(plain, ONE_MIB - len(suffix)) + suffix,
+            repeat_to(PLAIN_LINE, ONE_MIB - len(suffix)) + suffix,
             1,
             60,
             10,
@@ -73,6 +72,8 @@ def measure(call, text, expected_count, runs, warmups):
 
 
 def main():
+    import resource
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile", choices=("default", "multi", "ko-prose-multi"), required=True
