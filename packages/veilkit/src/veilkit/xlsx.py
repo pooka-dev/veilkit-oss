@@ -46,6 +46,7 @@ from ._files import (
     veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._policy import DetectionPolicy
 from ._text import (
     _Pseudonymizer,
     _load_keyset,
@@ -661,6 +662,7 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
 ) -> PseudonymizedFile:
     """Veil detected spans, whole text cells or every populated cell in scope."""
     _validate_scope(sheet, header_rows)
@@ -669,7 +671,9 @@ def veil(
     if mode == "all_cells" and engine != "openpyxl":
         raise ValueError("XLSX mode='all_cells' requires the openpyxl engine")
 
-    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    veiler = _Pseudonymizer(
+        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+    )
     rewrite = partial(
         _writer(engine),
         data,
@@ -679,7 +683,7 @@ def veil(
         header_rows=header_rows,
         whole=mode == "all",
     )
-    if engine == "openpyxl" and (mode == "all_cells" or (mode == "pii" and numbers)):
+    if engine == "openpyxl" and (mode == "all_cells" or (mode == "pii" and veiler.numbers)):
         rewrite = partial(
             rewrite,
             edit_cell=partial(_veil_cell, veiler=veiler, whole=mode == "all_cells"),

@@ -22,6 +22,7 @@ from ._files import (
     veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._policy import DetectionPolicy, MaskMode, _whole_mode
 from ._text import _Pseudonymizer
 
 _HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
@@ -216,9 +217,17 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    mode: MaskMode = "pii",
 ) -> PseudonymizedFile:
     """Replace detected text in HWPX sections using one persisted keyset."""
-    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    veiler = _Pseudonymizer(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        whole=_whole_mode(mode),
+    )
     return veil_file(store, partial(_rewrite, data), veiler)
 
 

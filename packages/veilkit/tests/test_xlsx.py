@@ -9,7 +9,7 @@ from unittest.mock import patch
 from xml.etree.ElementTree import Element, fromstring, tostring
 from zipfile import ZipFile
 
-from veilkit import SQLiteKeysetStore, unveil
+from veilkit import DetectionPolicy, SQLiteKeysetStore, unveil
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -47,6 +47,29 @@ class XlsxTests(unittest.TestCase):
         self.addCleanup(self.workbook.close)
         self.sheet = self.workbook.active
         self.sheet.title = "Contacts"
+
+    def test_shared_policy_and_number_kind_control_in_workbook(self):
+        original = "Diagnosis: example condition"
+        self.sheet.append([original, 101])
+        self.sheet.append([original, 42])
+        data = _serialize(self.workbook)
+        for kinds, numeric in ((["HEALTH"], False), (["HEALTH", "NUMBER"], True)):
+            with self.subTest(kinds=kinds):
+                policy = DetectionPolicy(regions=["EU"], kinds=kinds, numbers=True)
+                result = xlsx.veil(data, self.store, policy=policy)
+                masked = load_workbook(BytesIO(result.data))
+                self.addCleanup(masked.close)
+                self.assertEqual(masked.active["A1"].value, original)
+                self.assertEqual(masked.active["B1"].value, 101)
+                self.assertTrue(masked.active["A2"].value.startswith("Diagnosis: [[veilkit:"))
+                if numeric:
+                    self.assertTrue(masked.active["B2"].value.startswith("[[veilkit:"))
+                else:
+                    self.assertEqual(masked.active["B2"].value, 42)
+                restored_data = xlsx.unveil(result.data, result.keyset_id, self.store)
+                restored = load_workbook(BytesIO(restored_data))
+                self.addCleanup(restored.close)
+                self.assertEqual(list(restored.active.values), [(original, 101), (original, 42)])
 
     def test_pii_scope_round_trips_without_changing_workbook_structure(self):
         self.sheet.append(["header@example.org", "Nonsensitive"])

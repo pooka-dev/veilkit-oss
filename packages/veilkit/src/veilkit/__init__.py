@@ -5,6 +5,7 @@ from ._files import PseudonymizedFile
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_migration import migrate_keyset_store
 from ._keyset_store import KeysetNotFoundError, KeysetStore
+from ._policy import PII_KINDS, DetectionPolicy
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
 from ._text import (
@@ -20,10 +21,12 @@ from ._text import (
 )
 
 __all__ = [
+    "DetectionPolicy",
     "DictionaryMatcher",
     "KeysetAuthenticationError",
     "KeysetNotFoundError",
     "KeysetStore",
+    "PII_KINDS",
     "PiiMatch",
     "PseudonymizedFile",
     "PseudonymizedText",

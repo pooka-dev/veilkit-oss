@@ -6,6 +6,7 @@ from typing import Literal
 from ._detection import DictionaryMatcher
 from ._files import PseudonymizedFile, apply_edits, check_zip
 from ._keyset_store import KeysetStore
+from ._policy import DetectionPolicy
 from ._text import _Pseudonymizer, _load_keyset, _xlsx_cell_value_prefix
 from .xlsx import _MAX_COLUMN, _MAX_ROW, _bounds, _preflight, _validate_scope
 
@@ -32,6 +33,7 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
 ) -> PseudonymizedFile:
     """Read, mask and export cell values to a newly generated XLSX workbook."""
     _validate_scope(sheet, header_rows)
@@ -41,7 +43,9 @@ def veil(
     column_bounds = _bounds(columns, _MAX_COLUMN, "columns")
     native = _backend()
     _preflight(data, validate_grid=True)
-    pseudonymizer = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    pseudonymizer = _Pseudonymizer(
+        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+    )
 
     def edit_batch(texts: list[str]) -> list[str]:
         return [apply_edits(text, pseudonymizer.edits(text, False)) for text in texts]

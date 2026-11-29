@@ -22,6 +22,7 @@ from ._files import (
     veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._policy import DetectionPolicy, MaskMode, _whole_mode
 from ._text import TextEdit, _Pseudonymizer
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -187,11 +188,19 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    mode: MaskMode = "pii",
 ) -> PseudonymizedFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
-    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    veiler = _Pseudonymizer(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        whole=_whole_mode(mode),
+    )
     return veil_file(store, partial(_rewrite, data), veiler)
 
 

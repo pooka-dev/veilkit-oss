@@ -5,7 +5,11 @@ import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
+from ._fields import field_matches
 from ._korean import tokenize as _tokenize_korean
+from ._policy import DetectionPolicy, MaskMode, _check_policy, _whole_mode
+from ._regions import _luhn, regional_matches
+from ._words import word_matches
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,16 +109,7 @@ def _valid_business_number(_text: str, match: re.Match[str]) -> bool:
 
 
 def _valid_card(_text: str, match: re.Match[str]) -> bool:
-    digits = re.sub(r"\D", "", match[0])
-    total = 0
-    for index, character in enumerate(reversed(digits)):
-        digit = int(character)
-        if index % 2:
-            digit *= 2
-            if digit > 9:
-                digit -= 9
-        total += digit
-    return total % 10 == 0
+    return _luhn(re.sub(r"\D", "", match[0]))
 
 
 def _near_keyword(text: str, start: int, keywords: re.Pattern[str]) -> bool:
@@ -144,10 +139,24 @@ _RULES = (
 )
 _PRIORITY = {kind: index for index, (kind, _, _) in enumerate(_RULES)}
 _PRIORITY.update(
-    (kind, len(_RULES) + offset)
-    for offset, kind in enumerate(("DICTIONARY", "NUMBER", "NOUN"))
+    (kind, -index)
+    for index, kind in enumerate(
+        (
+            "IBAN", "US_SSN", "UK_NINO", "UK_NHS_NUMBER", "CA_SIN", "AU_TFN",
+            "IE_PPSN", "ES_DNI", "ES_NIE",
+        ),
+        start=1,
+    )
+)
+_FIELD_PRIORITY = len(_RULES)
+_PRIORITY.update(
+    (kind, _FIELD_PRIORITY + offset)
+    for offset, kind in enumerate(
+        ("DICTIONARY", "NUMBER", "PROPER_NOUN", "NOUN", "WORD"), start=1
+    )
 )
 _Rule = tuple[str, re.Pattern[str], Callable[[str, re.Match[str]], bool] | None]
+_GLOBAL_RULE_KINDS = frozenset({"EMAIL", "CARD", "IP"})
 _ASCII_DIGIT = re.compile(r"[0-9]")
 _EXPONENT = r"[eE][+＋\-−－]?\d+"
 _NUMBER = re.compile(
@@ -210,7 +219,8 @@ def _merge_matches(candidates: list[PiiMatch]) -> list[PiiMatch]:
         previous = found[-1]
         kind = (
             previous.kind
-            if _PRIORITY[previous.kind] <= _PRIORITY[candidate.kind]
+            if _PRIORITY.get(previous.kind, _FIELD_PRIORITY)
+            <= _PRIORITY.get(candidate.kind, _FIELD_PRIORITY)
             else candidate.kind
         )
         # Mask the union to avoid leaking an overlapping suffix.
@@ -223,19 +233,58 @@ def _validate_options(nouns: bool, numbers: bool) -> None:
         raise TypeError("nouns and numbers must be booleans")
 
 
+def _uses_numbers(numbers: bool, policy: DetectionPolicy | None) -> bool:
+    if policy is None:
+        return numbers
+    return (numbers or policy.numbers) and (
+        policy.kinds is None or "NUMBER" in policy.kinds
+    )
+
+
 def _detect_unit(
-    text: str, dictionary: DictionaryMatcher | None, nouns: bool, numbers: bool
+    text: str,
+    dictionary: DictionaryMatcher | None,
+    nouns: bool,
+    numbers: bool,
+    policy: DetectionPolicy | None = None,
 ) -> list[PiiMatch]:
     at = str.__contains__(text, "@")
     digit = _ASCII_DIGIT.search(text) is not None
-    candidates = _rule_candidates(text, _RULES_BY_LANDMARK[at, digit])
-    if dictionary is not None:
+    rules = _RULES_BY_LANDMARK[at, digit]
+    kinds = None if policy is None else policy.kinds
+    if policy is not None:
+        rules = tuple(
+            rule
+            for rule in rules
+            if ("KR" in policy.regions or rule[0] in _GLOBAL_RULE_KINDS)
+            and (kinds is None or rule[0] in kinds)
+        )
+    candidates = _rule_candidates(text, rules)
+    if policy is not None:
+        sensitive_fields = policy.sensitive_fields
+        if sensitive_fields is None:
+            sensitive_fields = "EU" in policy.regions
+        candidates.extend(
+            PiiMatch(*span) for span in regional_matches(text, policy.regions, kinds)
+        )
+        candidates.extend(
+            PiiMatch(*span)
+            for span in field_matches(
+                text, policy.languages, policy.regions, sensitive_fields, kinds
+            )
+        )
+        if policy.word_level != "none":
+            candidates.extend(
+                PiiMatch(*span)
+                for span in word_matches(text, policy.languages, policy.word_level, kinds)
+            )
+    if dictionary is not None and (kinds is None or "DICTIONARY" in kinds):
         candidates.extend(dictionary._matches(text))
     if numbers:
         candidates.extend(
             PiiMatch(*match.span(), "NUMBER") for match in _NUMBER.finditer(text)
         )
-    if nouns and _HANGUL.search(text):
+    if nouns and (kinds is None or "NOUN" in kinds) and _HANGUL.search(text):
         candidates.extend(
             PiiMatch(token.start, token.start + token.len, "NOUN")
             for token in _tokenize_korean(text)
@@ -254,15 +303,61 @@ def _untokenized_ranges(text: str) -> Iterator[tuple[int, int]]:
         yield start, len(text)
 
 
+def _detect_with_policy(
+    text: str,
+    dictionary: DictionaryMatcher | None,
+    nouns: bool,
+    numbers: bool,
+    policy: DetectionPolicy,
+) -> list[PiiMatch]:
+    # Keep field context on both sides of existing tokens without analyzing them.
+    source = _TOKEN.sub(lambda match: " " * len(match[0]), text)
+    matches = _detect_unit(source, dictionary, nouns, numbers, policy)
+    if source is text or not matches:
+        return matches
+
+    clipped = []
+    index = 0
+    for start, end in _untokenized_ranges(text):
+        while index < len(matches) and matches[index].start < end:
+            match = matches[index]
+            left, right = max(start, match.start), min(end, match.end)
+            if left == match.start and right == match.end:
+                clipped.append(match)
+            else:
+                value = text[left:right]
+                stripped = value.strip()
+                if stripped:
+                    offset = left + len(value) - len(value.lstrip())
+                    clipped.append(PiiMatch(offset, offset + len(stripped), match.kind))
+            if match.end > end:
+                break
+            index += 1
+    return clipped
+
+
 def detect(
     text: str,
     *,
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    mode: MaskMode = "pii",
 ) -> list[PiiMatch]:
-    """Return ordered spans using PII rules and optional Korean nouns and numbers."""
+    """Return ordered spans for the selected policy or the entire input."""
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
     _validate_options(nouns, numbers)
+    _check_policy(policy)
+    if _whole_mode(mode):
+        return [PiiMatch(0, len(text), "ALL")] if text else []
+    if policy is not None:
+        if policy.kinds is not None and not policy.kinds:
+            return []
+        return _detect_with_policy(
+            text, dictionary, nouns, _uses_numbers(numbers, policy), policy
+        )
     if not (nouns or numbers):
         return _detect_unit(text, dictionary, nouns, numbers)
 

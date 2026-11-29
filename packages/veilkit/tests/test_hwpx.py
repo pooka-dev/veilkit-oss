@@ -11,7 +11,7 @@ try:
 except ImportError as error:
     raise unittest.SkipTest("Install veilkit[hwpx]") from error
 
-from veilkit import SQLiteKeysetStore, hwpx
+from veilkit import DetectionPolicy, SQLiteKeysetStore, hwpx
 
 _NS = {
     "hp": "http://www.hancom.co.kr/hwpml/2011/paragraph",
@@ -78,6 +78,23 @@ class HwpxTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_policy_and_full_text_scope_round_trip(self):
+        text = "진단명: 예시 상태; 금액: 42"
+        data = _make_hwpx(_section(f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>"))
+        policy = DetectionPolicy(regions=["EU"], languages=["ko"])
+        for mode in ("pii", "all"):
+            with self.subTest(mode=mode):
+                result = hwpx.veil(data, self.store, policy=policy, mode=mode)
+                token = f"[[veilkit:{result.keyset_id}:1]]"
+                expected = f"진단명: {token}; 금액: 42" if mode == "pii" else token
+                with ZipFile(BytesIO(result.data)) as archive:
+                    root = etree.fromstring(archive.read(_SECTION))
+                    self.assertEqual(root.find(".//hp:t", _NS).text, expected)
+                restored = hwpx.unveil(result.data, result.keyset_id, self.store)
+                with ZipFile(BytesIO(restored)) as archive:
+                    root = etree.fromstring(archive.read(_SECTION))
+                    self.assertEqual(root.find(".//hp:t", _NS).text, text)
 
     def test_split_runs_restore_in_first_run_and_drop_previews(self):
         source = _make_hwpx(

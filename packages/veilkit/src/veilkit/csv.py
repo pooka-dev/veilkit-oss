@@ -14,6 +14,7 @@ from ._files import (
     veil_file,
 )
 from ._keyset_store import KeysetStore
+from ._policy import DetectionPolicy
 from ._text import _Pseudonymizer
 
 _LIMIT = 16 * 1024 * 1024
@@ -52,6 +53,7 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
 ) -> PseudonymizedFile:
     """Mask cells in the inclusive one-based column scope."""
     if type(header) is not bool or mode not in ("all", "pii"):
@@ -63,7 +65,9 @@ def veil(
         or not 1 <= columns[0] <= columns[1] <= _LIMIT
     ):
         raise ValueError("CSV columns must be an inclusive one-based pair")
-    veiler = _Pseudonymizer(dictionary=dictionary, nouns=nouns, numbers=numbers)
+    veiler = _Pseudonymizer(
+        dictionary=dictionary, nouns=nouns, numbers=numbers, policy=policy
+    )
     return veil_file(
         store,
         partial(_rewrite, data, header=header, columns=columns, whole=mode == "all"),

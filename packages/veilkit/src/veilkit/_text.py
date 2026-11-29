@@ -5,8 +5,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from ._detection import DictionaryMatcher, _validate_options, detect
+from ._detection import DictionaryMatcher, _uses_numbers, _validate_options, detect
 from ._keyset_store import _KEYSET_ID, KeysetStore
+from ._policy import DetectionPolicy, MaskMode, _check_policy, _whole_mode
 
 TextEdit = tuple[int, int, str]
 EditText = Callable[[str, bool], list[TextEdit]]
@@ -54,8 +55,11 @@ class _Pseudonymizer:
         *,
         nouns: bool = False,
         numbers: bool = False,
+        policy: DetectionPolicy | None = None,
+        whole: bool = False,
     ) -> None:
         _validate_options(nouns, numbers)
+        _check_policy(policy)
         self.keyset_id = uuid4().hex
         self.prefix = _token_prefix(self.keyset_id)
         while self.prefix in text:
@@ -64,29 +68,36 @@ class _Pseudonymizer:
         self.ordinals: dict[str, int] = {}
         self.dictionary = dictionary
         self.nouns = nouns
-        self.numbers = numbers
+        self.numbers = _uses_numbers(numbers, policy)
+        self.policy = policy
+        self.whole = whole
 
     def ordinal(self, original: str) -> int:
         return self.ordinals.setdefault(original, len(self.ordinals) + 1)
 
-    def edits(self, text: str, whole: bool) -> list[TextEdit]:
+    def token(self, original: str) -> str:
+        return f"{self.prefix}{self.ordinal(original)}]]"
+
+    def spans(self, text: str, whole: bool) -> list[tuple[int, int]]:
         if self.prefix in text:
             raise ValueError(
                 "An input text unit contains the newly generated token prefix"
             )
-        if whole and text:
-            spans = [(0, len(text))]
-        else:
-            matches = detect(
-                text, dictionary=self.dictionary, nouns=self.nouns, numbers=self.numbers
-            )
-            spans = [(match.start, match.end) for match in matches]
-        edits: list[TextEdit] = []
-        for start, end in spans:
-            original = text[start:end]
-            ordinal = self.ordinal(original)
-            edits.append((start, end, f"{self.prefix}{ordinal}]]"))
-        return edits
+        if whole or self.whole:
+            return [(0, len(text))] if text else []
+        matches = detect(
+            text,
+            dictionary=self.dictionary,
+            nouns=self.nouns,
+            numbers=self.numbers,
+            policy=self.policy,
+        )
+        return [(match.start, match.end) for match in matches]
+
+    def edits(self, text: str, whole: bool) -> list[TextEdit]:
+        return [
+            (start, end, self.token(text[start:end])) for start, end in self.spans(text, whole)
+        ]
 
     def save(self, store: KeysetStore) -> None:
         store._save(self.keyset_id, tuple(self.ordinals))
@@ -109,9 +120,20 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    mode: MaskMode = "pii",
 ) -> PseudonymizedText:
-    """Replace detected spans with tokens and persist their originals."""
-    pseudonymizer = _Pseudonymizer(text, dictionary, nouns=nouns, numbers=numbers)
+    """Veil detected spans or the entire input and persist their originals."""
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    pseudonymizer = _Pseudonymizer(
+        text,
+        dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        whole=_whole_mode(mode),
+    )
     result = PseudonymizedText(
         apply_edits(text, pseudonymizer.edits(text, False)), pseudonymizer.keyset_id
     )

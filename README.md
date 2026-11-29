@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit is a local Python library for reversible pseudonymization of text and documents. It detects structured PII, including Korean identifiers, replaces it with scoped tokens, and restores the original values from a local keyset. Image redaction overwrites selected pixels.
+Veilkit is a local Python library for reversible pseudonymization of text and documents. It detects personal identifiers and record fields, replaces them with scoped tokens, and restores the original values from a local keyset. Image redaction overwrites selected pixels.
 
 Veilkit is in early development (`0.x`). Public APIs may change.
 
@@ -57,15 +57,55 @@ SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 3
 
 ## Choose what to veil
 
-By default, `detect` and `veil` look for email addresses, Korean phone numbers, resident and business registration numbers, payment cards, IPv4 addresses, and context-based matches for Korean bank accounts and passports.
+Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
 
-- Supply `dictionary=DictionaryMatcher([...])` for known names, addresses, and organization-specific identifiers. Install `veilkit[dictionary]`.
-- Set `nouns=True` to veil Korean common, proper, and dependent nouns tagged by Kiwi. Install `kiwipiepy` separately for local analysis. [Kiwi documentation](https://bab2min.github.io/kiwipiepy/)
-- Set `numbers=True` to veil spans written with Unicode decimal digits, including signed values, grouped decimals, and scientific notation.
+```python
+from veilkit import DetectionPolicy, detect, unveil, veil
 
-The options can be combined and apply to supported text in the reversible file adapters' detection modes. When an AI needs to summarize meaning, compare amounts, or calculate totals, prefer structured detection with a dictionary or a targeted column range. General noun and number masking removes information needed for those tasks.
+policy = DetectionPolicy(
+    regions=("KR", "EU", "US", "UK", "CA", "AU"),
+    languages=("en", "ko"),
+    word_level="low",
+)
+text = "Name: Avery Example; 생년월일: 2000-02-29; Amount: 42.50"
+matches = detect(text, policy=policy)
+masked = veil(text, store, policy=policy)
+assert unveil(masked.text, masked.keyset_id, store) == text
+```
 
-Addresses and postal codes, dates of birth, employee and customer IDs, and health or financial records linked to a person are additional candidates for protection. Use a known dictionary or select the relevant fields. [NIST guidance on identifying personal information](https://csrc.nist.gov/pubs/sp/800/122/final)
+- `regions` selects identifier formats and defaults to `("KR",)`. `languages` selects the form labels and word rules and defaults to English and Korean. For example, `regions=("EU",), languages=("ko",)` applies EU identifier rules and recognizes Korean field labels.
+- `kinds` selects the categories to detect. Use the exported `PII_KINDS` to discover the available values. For example, `kinds={"NAME", "ADDRESS", "DATE_OF_BIRTH"}` masks those categories, and an empty collection yields no matches in detection mode.
+- `numbers=True` in either the policy or the call adds numbers written with Unicode decimal digits, including signed values, grouped decimals, and exponent notation. The default preserves ordinary quantities for analysis.
+- Supply `dictionary=DictionaryMatcher([...])` for known names, addresses, and organization-specific identifiers. Install `veilkit[dictionary]`. The existing `nouns=True` option adds Korean nouns.
+
+### Word levels
+
+| `word_level` | Additional text that is veiled |
+| --- | --- |
+| `none` | Policy identifiers and labeled fields only |
+| `low` | Names in supported forms of address and introductions, such as `Dr. Avery Example` or `예시봄 씨` |
+| `medium` | The low level plus proper nouns tagged by the relevant local analyzer |
+| `high` | The medium level plus common nouns and Korean dependent nouns |
+| `xhigh` | All matched Latin-script and Hangul words in the selected languages |
+
+`medium` and `high` use local part-of-speech analysis for the selected languages. For Korean, install `kiwipiepy`. For English, install `nltk` and provision the model with `python -m nltk.downloader averaged_perceptron_tagger_eng`. Detection uses the installed models locally. Model tags depend on the surrounding text. For AI calculation and summarization, start with structured fields or `low` and enable broader word and number masking where the application needs it. [Kiwi documentation](https://bab2min.github.io/kiwipiepy/) · [NLTK tagging documentation](https://www.nltk.org/api/nltk.tag.html)
+
+### Identifier and field coverage
+
+| Region | Selected formats |
+| --- | --- |
+| `KR` | Korean phone, resident registration, business registration, and contextual account and passport rules |
+| `EU` | EU and EEA IBAN lengths and checksums, supported international phone formats, labeled Irish PPSN, and Spanish DNI and NIE checksums |
+| `US` | Social Security numbers and North American phone numbers |
+| `UK` | UK phones and postcodes, National Insurance numbers, labeled NHS numbers, and GB IBANs |
+| `CA` | Canadian postcodes, North American phones, and labeled Social Insurance numbers |
+| `AU` | Australian phones and labeled tax file numbers |
+
+The shared rules cover email, payment cards, IPv4, IPv6, and MAC addresses. English and Korean form labels cover names, addresses, birth dates and places, account and personal IDs, locations, and online identifiers such as cookies and device IDs. Label values extend to the next field or record separator, so commas inside a postal address stay with that value. Add field separators between phone numbers and nearby quantities, and apply whole-value veiling to selected fields after parsing when the output needs to remain serialized JSON.
+
+The EU policy also enables labeled health, genetic and biometric data, racial or ethnic origin, political opinions, religious or philosophical beliefs, union membership, sex life, sexual orientation, and criminal records. Set `sensitive_fields=True` for other regions or `False` to disable those label rules. GDPR considers whether a person can be identified directly or indirectly, including through other data. Reversible pseudonymization retains that ability through the keyset. [GDPR Articles 4, 9 and 10 and Recital 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [European Commission guidance](https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en)
+
+Detection covers the documented formats and labels. For sensitive narrative, application-specific identifiers, or structured fields whose values have no labels, supply a dictionary or veil the relevant content in full. [NIST guidance on identifying personal information](https://csrc.nist.gov/pubs/sp/800/122/final)
 
 ## Formats and options
 
@@ -81,6 +121,10 @@ Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. 
 
 Import the DOCX adapter with `from veilkit import docx` and call `docx.veil(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store.
 
+Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` creates one token for the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
+
+Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
+
 ### Veil XLSX data rows
 
 ```python
@@ -92,7 +136,7 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 
 With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Set `sheet`, `rows`, or `columns` to narrow the scope. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
 
-`mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl. The optional umya and bulk engines apply detection options to text cells.
+`mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl when the policy includes the `NUMBER` category. The optional umya and bulk engines apply detection options to text cells.
 
 ## Performance
 
@@ -104,6 +148,8 @@ See the [performance report](PERFORMANCE.md) for macOS P95 latency, CPU-only mem
 uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
 ```
+
+The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
 
 ## Releases
 

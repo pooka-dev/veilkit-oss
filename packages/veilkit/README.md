@@ -12,6 +12,10 @@ SQLite is the default storage choice for POOKA. Applications pass a store explic
 
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
+Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
+
+Use `veil(text, store, mode="all")` to veil an entire nonempty string with one token. File adapters provide whole masking within their supported text or field scopes.
+
 Use `xlsx.veil(data, store, mode="all_cells")` with the default openpyxl engine to veil populated data rows below the first header row, then `xlsx.unveil` to restore the cell values and types.
 
 See the [veilkit repository](https://github.com/pooka-dev/veilkit-oss) for the quickstart and roadmap.

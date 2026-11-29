@@ -7,8 +7,11 @@ from importlib.util import find_spec
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from veilkit import (
+    DetectionPolicy,
     DictionaryMatcher,
     SQLiteKeysetStore,
     csv,
@@ -74,6 +77,66 @@ class NounDetectionTests(OptionalTests):
     find_spec("veilkit_native_formats"), "Install the optional native-format wheel"
 )
 class NativeFormatTests(OptionalTests):
+    def test_policy_for_csv_and_markdown(self):
+        policy = DetectionPolicy(regions=["EU"])
+        csv_data = b"Note,Amount\r\nCookie ID: sample-cookie,25.5\r\n"
+        result = csv.veil(csv_data, self.store, policy=policy)
+        self.assertNotIn(b"sample-cookie", result.data)
+        self.assertIn(b"25.5", result.data)
+        self.assertEqual(csv.unveil(result.data, result.keyset_id, self.store), csv_data)
+
+        source = (
+            b"## Regular heading\n\nDiagnosis: sample condition\n\n"
+            b"Some **bold text** with \x60code\x60.\n"
+        )
+        for mode in ("pii", "all"):
+            with self.subTest(mode=mode):
+                result = markdown.veil(source, self.store, policy=policy, mode=mode)
+                self.assertNotIn(b"sample condition", result.data)
+                self.assertEqual(b"Regular heading" in result.data, mode == "pii")
+                self.assertIn(b"**", result.data)
+                self.assertIn(b"\x60code\x60", result.data)
+                self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+    def test_markdown_detection_across_emphasis_and_whole_prose_boundaries(self):
+        policy = DetectionPolicy(regions=["EU"])
+        for source in (
+            b"**Diagnosis:** sample condition\n",
+            b"Diagnosis: **sample condition**\n",
+            b"**Diagnosis:** _sample condition_.\n",
+            b"Diagnosis: _sample_ condition.\n",
+        ):
+            with self.subTest(source=source):
+                result = markdown.veil(source, self.store, policy=policy)
+                self.assertNotIn(b"sample", result.data)
+                self.assertNotIn(b"condition", result.data)
+                self.assertEqual(result.data.count(b"_"), source.count(b"_"))
+                self.assertEqual(result.data.count(b"*"), source.count(b"*"))
+                self.assertEqual(
+                    markdown.unveil(result.data, result.keyset_id, self.store), source
+                )
+
+        source = b"This is _private_.\n"
+        result = markdown.veil(source, self.store, mode="all")
+        self.assertNotIn(b"This is", result.data)
+        self.assertNotIn(b"private", result.data)
+        self.assertTrue(result.data.endswith(b"_.\n"))
+        self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+        source = "A 😀_Casey_😀 Z\n".encode()
+        result = markdown.veil(source, self.store, mode="all")
+        self.assertNotIn(b"Casey", result.data)
+        self.assertIn("😀_".encode(), result.data)
+        self.assertIn("_😀".encode(), result.data)
+        self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+    def test_markdown_policy_reports_missing_group_support(self):
+        with (
+            patch("veilkit.markdown._native_formats.load", return_value=SimpleNamespace()),
+            self.assertRaisesRegex(ImportError, "latest veilkit-native-formats"),
+        ):
+            markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
+
     def test_number_detection_preserves_native_csv_and_markdown_syntax(self):
         csv_data = b'Amount,Unit\r\n"-1,234.56",kg\r\n'
         masked_csv = csv.veil(csv_data, self.store, numbers=True)

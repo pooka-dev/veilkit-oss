@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit은 텍스트와 문서를 로컬에서 가명처리하고 복원하는 Python 라이브러리입니다. 한국형 식별자를 포함한 정형 개인정보를 토큰으로 치환하고, 로컬 키셋에서 원문을 복원합니다. 이미지 가림은 지정한 픽셀을 덮어씁니다.
+Veilkit은 텍스트와 문서를 로컬에서 가명처리하고 복원하는 Python 라이브러리입니다. 개인 식별자와 개인정보 필드를 토큰으로 치환하고, 로컬 키셋에서 원문을 복원합니다. 이미지 가림은 지정한 픽셀을 덮어씁니다.
 
 초기 개발 단계(`0.x`)로 공개 API는 바뀔 수 있습니다.
 
@@ -57,15 +57,55 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 ## 가릴 범위 선택
 
-기본 탐지 대상은 이메일, 한국 전화번호, 주민등록번호, 사업자등록번호, 카드번호, IPv4 주소입니다. 한국 계좌번호와 여권번호는 주변 키워드를 함께 확인합니다.
+정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
 
-- 이름, 주소, 사번처럼 미리 아는 값은 `dictionary=DictionaryMatcher([...])`로 지정합니다. `veilkit[dictionary]`를 설치하세요.
-- `nouns=True`는 Kiwi가 분류한 한국어 일반명사·고유명사·의존명사를 가립니다. 로컬 분석에 필요한 `kiwipiepy`를 별도로 설치하세요. [Kiwi 문서](https://bab2min.github.io/kiwipiepy/v0.24.0/kr/)
-- `numbers=True`는 유니코드 십진 숫자로 적은 값을 가립니다. 부호, 천 단위 구분, 소수, 지수 표기를 지원합니다.
+```python
+from veilkit import DetectionPolicy, detect, unveil, veil
 
-옵션을 함께 켤 수 있으며 파일 어댑터의 탐지 모드에서도 지원하는 텍스트에 적용됩니다. AI가 내용을 요약하거나 금액을 비교·합산해야 한다면 기본 탐지에 사전이나 필요한 열 범위를 더하는 편이 적합합니다. 명사와 숫자를 넓게 가리면 분석에 필요한 문맥과 값도 함께 사라집니다.
+policy = DetectionPolicy(
+    regions=("KR", "EU", "US", "UK", "CA", "AU"),
+    languages=("en", "ko"),
+    word_level="low",
+)
+text = "Name: Avery Example; 생년월일: 2000-02-29; Amount: 42.50"
+matches = detect(text, policy=policy)
+masked = veil(text, store, policy=policy)
+assert unveil(masked.text, masked.keyset_id, store) == text
+```
 
-주소·우편번호, 생년월일, 사번·고객번호, 개인과 연결되는 건강·금융 기록도 가림 대상이 될 수 있습니다. 미리 아는 값은 사전에 넣고 구조화된 자료는 해당 필드를 지정하세요. [NIST 개인정보 식별 가이드](https://csrc.nist.gov/pubs/sp/800/122/final)
+- `regions`는 식별자 형식을 선택하며 기본값은 `("KR",)`입니다. `languages`는 필드명과 단어 탐지 언어를 선택하며 기본값은 영어와 한국어입니다. `regions=("EU",), languages=("ko",)`로 EU 식별자 규칙과 한국어 필드명을 함께 사용할 수 있습니다.
+- `kinds`는 가릴 항목을 선택합니다. 사용할 수 있는 항목은 `PII_KINDS`에 있습니다. 예를 들어 `kinds={"NAME", "ADDRESS", "DATE_OF_BIRTH"}`로 세 항목을 선택하며, 빈 컬렉션을 주면 탐지 모드에서 일치 항목이 없습니다.
+- 정책이나 함수 호출에 `numbers=True`를 주면 유니코드 십진 숫자, 부호, 천 단위 구분, 소수, 지수 표기를 가립니다. 기본값에서는 분석에 필요한 일반 수치를 보존합니다.
+- 미리 아는 이름·주소·내부 식별자는 `dictionary=DictionaryMatcher([...])`로 지정할 수 있습니다. `veilkit[dictionary]`를 설치하세요. 기존 `nouns=True`는 한국어 명사 탐지를 추가합니다.
+
+### 단어 가림 단계
+
+| `word_level` | 추가로 가리는 범위 |
+| --- | --- |
+| `none` | 정책의 식별자와 명시된 필드만 가림 |
+| `low` | `Dr. Avery Example`, `예시봄 씨`처럼 지원하는 호칭·소개 문맥의 이름 추가 |
+| `medium` | `low`에 로컬 분석기가 분류한 고유명사 추가 |
+| `high` | `medium`에 일반명사와 한국어 의존명사 추가 |
+| `xhigh` | 선택한 언어에 해당하는 한글·라틴 문자 단어 전체 |
+
+`medium`과 `high`는 선택한 언어를 로컬에서 품사 분석합니다. 한국어는 `kiwipiepy`를, 영어는 `nltk`와 `python -m nltk.downloader averaged_perceptron_tagger_eng`로 설치하는 영어 모델을 사용합니다. 분류는 주변 문맥에 따라 달라집니다. AI가 내용을 요약하거나 계산해야 한다면 정형 필드나 `low`부터 적용하고 필요한 경우에만 단어·숫자 가림을 확대합니다. [Kiwi 문서](https://bab2min.github.io/kiwipiepy/v0.24.0/kr/) · [NLTK 품사 분석 문서](https://www.nltk.org/api/nltk.tag.html)
+
+### 지원 지역과 개인정보 항목
+
+| 지역 | 지원하는 주요 형식 |
+| --- | --- |
+| `KR` | 전화번호, 주민등록번호, 사업자등록번호, 문맥 기반 계좌·여권 |
+| `EU` | EU·EEA IBAN 길이·체크섬, 지원 국가번호의 국제전화, 라벨이 붙은 아일랜드 PPSN, 스페인 DNI·NIE 체크섬 |
+| `US` | 사회보장번호(SSN), 북미 전화번호 |
+| `UK` | 영국 전화번호·우편번호, 국민보험번호(NINO), 라벨이 붙은 NHS 번호, GB IBAN |
+| `CA` | 캐나다 우편번호, 북미 전화번호, 라벨이 붙은 사회보험번호(SIN) |
+| `AU` | 호주 전화번호, 라벨이 붙은 납세자 번호(TFN) |
+
+이메일·카드번호·IPv4·IPv6·MAC 주소는 공통 규칙으로 탐지합니다. 한국어·영어 필드명으로 이름, 주소, 생년월일·출생지, 계좌·사번·고객번호·환자번호, 위치, 쿠키와 기기 식별자 등을 가릴 수 있습니다. 값은 다음 필드나 레코드 구분자까지 이어지므로 주소에 들어간 쉼표는 값에 포함됩니다. 전화번호 옆에 다른 수치가 있으면 필드 구분자를 사용합니다. JSON 형식을 유지해야 한다면 레코드를 파싱한 뒤 선택한 필드의 값에 전체 가리기를 적용합니다.
+
+EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 출신, 정치적 견해, 종교·철학적 신념, 노조 가입, 성생활·성적 지향, 범죄경력도 가립니다. 다른 지역에서도 `sensitive_fields=True`로 켤 수 있고 `False`로 끌 수 있습니다. GDPR은 다른 데이터와 연결해 개인을 식별할 수 있는 경우도 포함합니다. 가역 가명처리는 키셋을 통해 다시 식별할 수 있습니다. [GDPR 제4·9·10조 및 전문 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [유럽위원회 개인정보 설명](https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en)
+
+탐지는 문서화된 형식과 필드명을 기준으로 합니다. 필드명 없이 들어오는 민감한 산문이나 업무 고유 식별자는 사전에 추가하거나 해당 내용을 전체 가리기로 처리할 수 있습니다. [NIST 개인정보 식별 가이드](https://csrc.nist.gov/pubs/sp/800/122/final)
 
 ## 지원 포맷과 옵션
 
@@ -81,6 +121,10 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 `from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다.
 
+텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 한 토큰으로 바꿉니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
+
+Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
+
 ### XLSX 데이터 행 가리기
 
 ```python
@@ -92,7 +136,7 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 
 기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
 
-`mode="all"`은 텍스트 셀 전체를 가립니다. 기본 탐지 모드에서 `numbers=True`를 쓰면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
+`mode="all"`은 텍스트 셀 전체를 가립니다. 탐지 모드에서 `numbers=True`를 쓰고 정책에서 `NUMBER`를 선택하면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
 
 ## 성능
 
@@ -104,6 +148,8 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
 ```
+
+[한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
 
 ## 릴리즈
 

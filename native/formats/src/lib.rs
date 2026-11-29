@@ -152,6 +152,20 @@ fn rewrite_markdown(
     editor: &Bound<'_, PyAny>,
     classify_prose: bool,
 ) -> PyResult<String> {
+    rewrite_markdown_spans(source, editor, classify_prose, false)
+}
+
+#[pyfunction]
+fn rewrite_markdown_groups(source: &str, editor: &Bound<'_, PyAny>) -> PyResult<String> {
+    rewrite_markdown_spans(source, editor, false, true)
+}
+
+fn rewrite_markdown_spans(
+    source: &str,
+    editor: &Bound<'_, PyAny>,
+    classify_prose: bool,
+    group_inline: bool,
+) -> PyResult<String> {
     let mut spans: Vec<(Range<usize>, bool)> = Vec::new();
     let mut prose = false;
     let mut paragraph = false;
@@ -199,10 +213,45 @@ fn rewrite_markdown(
     }
     let mut output = String::with_capacity(source.len());
     let mut cursor = 0;
-    for (span, eligible) in spans {
+    let mut append = |span: &Range<usize>, replacement: &str| -> PyResult<()> {
+        if output.len() + span.start - cursor + replacement.len() > TEXT_LIMIT {
+            return Err(PyValueError::new_err(
+                "Markdown exceeds the 16 MiB output limit",
+            ));
+        }
+        output.push_str(&source[cursor..span.start]);
+        output.push_str(replacement);
+        cursor = span.end;
+        Ok(())
+    };
+    for group in spans.chunk_by(|(previous, _), (next, _)| {
+        group_inline
+            && source[previous.end..next.start]
+                .bytes()
+                .all(|byte| matches!(byte, b'*' | b'_'))
+    }) {
+        if group_inline {
+            let parts: Vec<_> = group
+                .iter()
+                .map(|(span, _)| &source[span.clone()])
+                .collect();
+            if let Some(replacements) = editor.call1((parts,))?.extract::<Option<Vec<String>>>()? {
+                if replacements.len() != group.len() {
+                    return Err(PyValueError::new_err(
+                        "The Markdown group editor must return one string per span",
+                    ));
+                }
+                for ((span, _), replacement) in group.iter().zip(&replacements) {
+                    append(span, replacement)?;
+                }
+            }
+            continue;
+        }
+
+        let (span, eligible) = &group[0];
         let text = &source[span.clone()];
         let edited = if classify_prose {
-            let line_alone = eligible
+            let line_alone = *eligible
                 && !text.contains(['\r', '\n'])
                 && (span.start == 0 || matches!(source.as_bytes()[span.start - 1], b'\r' | b'\n'))
                 && (span.end == source.len() || source[span.end..].starts_with(['\r', '\n']));
@@ -211,14 +260,7 @@ fn rewrite_markdown(
             editor.call1((text,))?
         };
         if let Some(replacement) = edited.extract::<Option<String>>()? {
-            if output.len() + span.start - cursor + replacement.len() > TEXT_LIMIT {
-                return Err(PyValueError::new_err(
-                    "Markdown exceeds the 16 MiB output limit",
-                ));
-            }
-            output.push_str(&source[cursor..span.start]);
-            output.push_str(&replacement);
-            cursor = span.end;
+            append(span, &replacement)?;
         }
     }
     if output.len() + source.len() - cursor > TEXT_LIMIT {
@@ -364,5 +406,6 @@ fn mask_png<'py>(
 fn veilkit_native_formats(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(rewrite_csv, module)?)?;
     module.add_function(wrap_pyfunction!(rewrite_markdown, module)?)?;
+    module.add_function(wrap_pyfunction!(rewrite_markdown_groups, module)?)?;
     module.add_function(wrap_pyfunction!(mask_png, module)?)
 }
