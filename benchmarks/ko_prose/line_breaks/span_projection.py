@@ -1,21 +1,26 @@
 """Project analysis spans for the Korean line-break design experiment."""
 
 import re
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
+from unicodedata import category
 
 Span = tuple[int, int]
-Rejection = Literal["invalid_bounds", "blocked_boundary", "ambiguous_endpoint"]
+Rejection = Literal[
+    "invalid_bounds", "blocked_boundary", "multi_break", "ambiguous_endpoint"
+]
 
 _LINE_BREAK = re.compile(r"\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
 _FOLDABLE = {"\n", "\r\n"}
 
 
 class ProjectionError(ValueError):
-    def __init__(self, reason: Rejection) -> None:
+    def __init__(self, reason: Rejection, blocked_separators: tuple[str, ...] = ()) -> None:
         self.reason = reason
+        self.blocked_separators = blocked_separators
         super().__init__(reason)
 
 
@@ -23,19 +28,27 @@ class ProjectionError(ValueError):
 class AnalysisView:
     text: str
     source_boundaries: tuple[int, ...]
-    folded: frozenset[int]
+    folded: tuple[int, ...]
     blocked: tuple[Span, ...]
+    hard_breaks: tuple[tuple[int, int, str], ...]
     cuts: tuple[int, ...]
 
     def project(self, start: int, end: int) -> Span:
         if not _valid_span(start, end, len(self.text)):
             raise ProjectionError("invalid_bounds")
         left, right = self.source_boundaries[start], self.source_boundaries[end]
-        if _overlaps(left, right, self.blocked) or any(
+        separators = tuple(
+            value for begin, stop, value in self.hard_breaks
+            if left < stop and begin < right
+        )
+        if separators or _overlaps(left, right, self.blocked) or any(
             left < cut < right for cut in self.cuts
         ):
-            raise ProjectionError("blocked_boundary")
-        if start in self.folded or end - 1 in self.folded:
+            raise ProjectionError("blocked_boundary", separators)
+        folds = bisect_left(self.folded, end) - bisect_left(self.folded, start)
+        if folds > 1:
+            raise ProjectionError("multi_break")
+        if _ambiguous_endpoint(self.text, start, end):
             raise ProjectionError("ambiguous_endpoint")
         return left, right
 
@@ -46,6 +59,21 @@ def _valid_span(start: int, end: int, length: int) -> bool:
 
 def _overlaps(start: int, end: int, spans: Iterable[Span]) -> bool:
     return any(start < right and left < end for left, right in spans)
+
+
+def _mark(char: str) -> bool:
+    return category(char).startswith("M")
+
+
+def _ambiguous_endpoint(text: str, start: int, end: int) -> bool:
+    if text[start].isspace() or _mark(text[start]):
+        return True
+    if end < len(text) and _mark(text[end]):
+        return True
+    last_base = end - 1
+    while _mark(text[last_base]):
+        last_base -= 1
+    return text[last_base].isspace()
 
 
 def build_analysis_view(
@@ -71,27 +99,32 @@ def build_analysis_view(
     seen_starts = set()
     parts = []
     boundaries = [0]
-    folded = set()
+    folded = []
     hard_breaks = []
     previous = 0
-    for match in _LINE_BREAK.finditer(source):
+    breaks = tuple(_LINE_BREAK.finditer(source))
+    for i, match in enumerate(breaks):
         start, end = match.span()
         line_break = match[0]
-        parts.append(source[previous:start])
+        left_line = source[previous:start]
+        next_break = breaks[i + 1].start() if i + 1 < len(breaks) else source_length
+        parts.append(left_line)
         boundaries.extend(range(previous + 1, start + 1))
         if line_break in _FOLDABLE:
             seen_starts.add(start)
         if (
             start in requested_starts
             and line_break in _FOLDABLE
+            and left_line.strip()
+            and source[end:next_break].strip()
             and not _overlaps(start, end, blocked)
             and not any(start <= cut <= end for cut in cut_positions)
         ):
-            folded.add(len(boundaries) - 1)
+            folded.append(len(boundaries) - 1)
             parts.append(" ")
             boundaries.append(end)
         else:
-            hard_breaks.append((start, end))
+            hard_breaks.append((start, end, line_break))
             parts.append(line_break)
             boundaries.extend(range(start + 1, end + 1))
         previous = end
@@ -103,20 +136,23 @@ def build_analysis_view(
     return AnalysisView(
         "".join(parts),
         tuple(boundaries),
-        frozenset(folded),
-        blocked + tuple(hard_breaks),
+        tuple(folded),
+        blocked,
+        tuple(hard_breaks),
         cut_positions,
     )
 
 
 def project_spans(
     view: AnalysisView, spans: Iterable[Span]
-) -> tuple[list[Span], Counter[Rejection]]:
+) -> tuple[list[Span], Counter[Rejection], Counter[str]]:
     projected = []
     rejected: Counter[Rejection] = Counter()
+    separators: Counter[str] = Counter()
     for start, end in spans:
         try:
             projected.append(view.project(start, end))
         except ProjectionError as error:
             rejected[error.reason] += 1
-    return projected, rejected
+            separators.update(error.blocked_separators)
+    return projected, rejected, separators
