@@ -166,6 +166,34 @@ Install `[phone]` and pass `detector=PhoneMatcher("GB")` to add national formats
 
 Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `veil`, or a text-based document adapter as `detector=`. It receives the original text unit, using half-open Python string offsets. A policy's explicit `kinds` also filters callback results. An overlapping match merges with the existing detections. A callback span that crosses a stored token boundary raises `ValueError`.
 
+### Review text before veiling
+
+Call `analyze_text` to get candidates without a keyset, then approve the exact ranges and call `apply_text_review`. An approval veils the candidates by default. Use `keep` to retain individual occurrences and `add` to cover missing ranges.
+
+```python
+from veilkit import PiiMatch, analyze_text, apply_text_review, approve_text_review, unveil
+
+source = "🙂 demo@example.org / demo@example.org / Example Office"
+revision = "text-review-v1"
+plan = analyze_text(source, policy_version=revision)
+second = plan.candidates[1]
+office = source.index("Example Office")
+approval = approve_text_review(
+    source, plan, policy_version=revision,
+    keep=[(second.start, second.end)],
+    add=[PiiMatch(office, len(source), "ORG")],
+)
+masked = apply_text_review(source, approval, store, policy_version=revision)
+assert masked.keyset_id is not None
+assert unveil(masked.text, masked.keyset_id, store) == source
+```
+
+Each returned span includes its original range, output range, kind, `sources`, `decision`, and key-mode `ordinal` where applicable. Both sets of offsets are half-open Python string indices. Convert each range against its own string for UTF-16 consumers. The result uses `keyset_id=None` when there are no replacements, including when every candidate is kept.
+
+The `sources` tuple records contributions from `builtin` detection, the caller's `custom` detector, `whole` mode, or a `manual` addition. Overlapping detections use the existing detection merge rules. Keep ranges must exactly match candidates. Manual additions must be disjoint from all candidates and each other. Adjacent ranges are allowed. The default `mode="pii"` protects existing Veilkit tokens. `mode="all"` covers the entire nonempty input, including prior tokens.
+
+Keep the plan and approval in the local process. Pass the current application policy revision through all three calls and update it when detection configuration, dictionaries, or models change. Changed text, a stale policy revision, conflicting ranges, or a missing approval fails before keyset writes. Applying uses the approved ranges without detecting again. Use the chosen `token_mode` for restoration. In key mode, retain the earlier keyset IDs when reviewing already-veiled text.
+
 ## Formats and options
 
 | Format | Install | Scope |
