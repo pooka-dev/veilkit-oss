@@ -92,3 +92,5 @@ The paired comparison used macOS ARM64, Apple M2 Pro and CPython 3.12.7. Each te
 | XLSX, 20,000 rows, one email column | — | 800.45 → 841.16 ms | 658.25 → 654.41 ms |
 
 Peak process RSS across the macOS text workload was 69.81 MiB on baseline and 70.66 MiB on candidate. The separate XLSX candidate run peaked at 113.1 MiB process RSS. The candidate XLSX run also completed with a peak of 79.75 MB cgroup memory in a network-disabled, CPU-only Linux ARM64 container on the same Mac, under a decimal 1 GB cap and a two-core CPU quota.
+
+The opt-in Korean prose profile has a separate same-host comparison for default and multi-region policies. It covers three fixed 1 MiB detection workloads and 10,000 Korean characters. [Korean prose accuracy, timing, and reproduction](benchmarks/ko_prose/README.ko.md#cpu-성능)

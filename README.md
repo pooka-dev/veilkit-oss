@@ -134,11 +134,17 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 - `numbers=True` in either the policy or the call adds numbers written with Unicode decimal digits, including signed values, grouped decimals, and exponent notation. The default preserves ordinary quantities for analysis.
 - Supply `dictionary=DictionaryMatcher([...])` for known names, addresses, and organization-specific identifiers. Install `veilkit[dictionary]`. The existing `nouns=True` option adds Korean nouns.
 
+### Korean prose candidates
+
+Use `detect(text, policy=DetectionPolicy(korean_prose=True))` to propose `NAME`, `ORG`, and `ADDRESS` spans for human review in Korean notices and meeting minutes. The option defaults to `False` and is active when the policy includes the `KR` region and the `ko` language. It uses local rules for common three-syllable names in specific contexts, contiguous organization names with recognized suffixes, and numbered Korean addresses with administrative clues. It requires no model or extra package.
+
+The candidates use half-open offsets into the original Python string and stop at existing Veilkit tokens. Established field and identifier rules take precedence over overlapping proposals. Caller-supplied detectors keep the existing merge behavior. Use manual review for ambiguous names, institutions, and addresses. [Synthetic evaluation and reproduction](benchmarks/ko_prose/README.ko.md)
+
 ### Word levels
 
 | `word_level` | Additional text that is veiled |
 | --- | --- |
-| `none` | Policy identifiers and labeled fields only |
+| `none` | No additional word-based spans |
 | `low` | Names in supported forms of address and introductions, such as `Dr. Avery Example` or `예시봄 씨` |
 | `medium` | The low level plus proper nouns tagged by the relevant local analyzer |
 | `high` | The medium level plus common nouns and Korean dependent nouns |

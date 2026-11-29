@@ -47,6 +47,8 @@ Text and document APIs default to `token_mode="key"`, which uses scoped tokens. 
 
 Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
 
+Use `detect(text, policy=DetectionPolicy(korean_prose=True))` to propose Korean `NAME`, `ORG`, and `ADDRESS` ranges for review. This opt-in option applies with both `KR` and `ko` selected and requires no model or dependency. Offsets slice the original string. The candidates exclude existing Veilkit tokens.
+
 `[phone]` adds the optional `PhoneMatcher("GB")`. Pass a matcher or a callable yielding `PiiMatch` values as `detector=`. The default email and IP rules retain original offsets, including Unicode mailboxes and IPv6. `[pptx]` supports editable slide text, tables and speaker notes in key mode and preserves embedded pictures.
 
 Use `veil(text, store, mode="all")` to veil an entire nonempty string. File adapters provide whole masking within their supported text or field scopes.
