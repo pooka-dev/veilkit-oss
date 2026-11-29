@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from ..benchmark import KOREAN_LINE, ONE_MIB, workloads
-from .candidates import Candidate
+from .candidates import PROFILES, Candidate
 
 
 def korean_1mib():
@@ -52,7 +52,7 @@ def measure(candidate, text, samples, warmups):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("off", "A", "B", "C"), required=True)
+    parser.add_argument("--profile", choices=PROFILES[2:], required=True)
     parser.add_argument("--bundle", type=Path)
     parser.add_argument(
         "--workload", choices=(*workloads(), "korean_1mib"), required=True
