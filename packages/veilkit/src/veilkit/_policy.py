@@ -1,7 +1,7 @@
 """Selection of regions, languages, kinds, and word masking for detection."""
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Literal, get_args
 
 from ._fields import FIELD_KINDS
@@ -44,6 +44,13 @@ class DetectionPolicy:
     numbers: bool = False
     sensitive_fields: bool | None = None
     korean_prose: bool = False
+
+    def __setstate__(self, state: list[object]) -> None:
+        # Pickles written before korean_prose contain six values in field order.
+        if len(state) == 6:
+            state = [*state, False]
+        for field, value in zip(fields(self), state):
+            object.__setattr__(self, field.name, value)
 
     def __post_init__(self) -> None:
         object.__setattr__(
