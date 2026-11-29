@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit은 텍스트와 문서를 로컬에서 가명처리하고 복원하는 Python 라이브러리입니다. 한국형 식별자를 포함한 정형 개인정보를 토큰으로 치환하고, 로컬 키셋에서 원문을 복원합니다. 이미지 가림은 지정한 픽셀을 덮어씁니다.
+Veilkit은 텍스트·문서·이미지를 로컬에서 가리는 Python 라이브러리입니다. 텍스트는 토큰이나 같은 길이의 문자로 가리고, 지정한 이미지 영역은 픽셀을 덮어씁니다. 키셋을 사용해 원래 값이나 파일을 복원할 수 있습니다.
 
 초기 개발 단계(`0.x`)로 공개 API는 바뀔 수 있습니다.
 
@@ -27,19 +27,19 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore
+from veilkit import SQLiteKeysetStore, detect, unveil, veil
 
 source = "연락처 010-0000-0000, demo@example.com"
-assert [match.kind for match in detect_pii(source)] == ["PHONE", "EMAIL"]
+assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
 key = token_bytes(32)
 
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = pseudonymize(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key))
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)
-    assert restore(masked.text, masked.keyset_id, reopened) == source
+    assert unveil(masked.text, masked.keyset_id, reopened) == source
     print("Exact restoration verified")
 ```
 
@@ -51,21 +51,159 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 평문은 `SQLiteKeysetStore(path, plaintext=True)`로 명시적으로 선택합니다. 기존 평문 파일도 이 방식으로 열 수 있습니다. `migrate_keyset_store(old_path, new_path, key=key)`를 사용하면 키셋 ID를 유지하면서 기존 DB를 암호화한 새 파일로 복사합니다.
 
-`[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `restore_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
+`[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `unveil_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
+
+`detect_pii`, `pseudonymize`, `restore`, `restore_with_spans`는 호환용 이름으로 계속 쓸 수 있습니다. 복원 가능한 파일 어댑터도 두 이름을 모두 제공하며, 새 `unveil`에서 기존 키셋을 열 수 있습니다.
+
+### 키 기반과 길이 기반 방식
+
+`token_mode`는 `veil`이 값을 어떻게 가리고 `unveil`이 어떻게 복원할지 선택합니다. 가릴 대상은 `mode`와 `policy`로 정합니다.
+
+| `token_mode` | 가림과 복원 |
+| --- | --- |
+| `"key"` (기본값) | 가릴 값을 키셋에 연결된 토큰으로 바꿉니다. 주변 문장을 수정하거나 옮겨도 토큰을 보존하면 복원할 수 있습니다. |
+| `"length"` | 가리기 대상마다 원문과 같은 문자 수의 `X`를 넣습니다. 가린 텍스트나 파일 바이트를 그대로 보관하고, 복원할 때 같은 키셋 ID와 `token_mode="length"`를 전달합니다. |
+
+```python
+text = "연락처: demo@example.org"
+masked = veil(text, store, token_mode="length")
+assert len(masked.text) == len(text)
+assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
+```
+
+길이는 Python 문자열의 `len`으로 계산합니다. 가린 결과에는 가려진 내용의 길이 정보가 남습니다. 두 방식 모두 같은 키셋 저장소와 암호화 설정을 사용합니다.
+
+길이 기반 방식은 `unveil_with_spans`와 CSV, DOCX, HWPX, Markdown, XLSX, XLSX Bulk에서 지원합니다. 문서는 메타데이터를 포함한 원본 파일 전체를 키셋에 저장하고 바이트 단위로 복원합니다. XLSX의 숫자·날짜·수식 등은 파서가 읽은 값의 문자열 표현 또는 수식의 길이를 사용합니다.
+
+Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 CommonMark 문서 구조를 바꾸면 오류를 반환합니다. 이 경우에는 키 기반을 사용할 수 있습니다. 선택형 조사·관사 보정도 키 기반에서 지원합니다. 이미지는 아래의 픽셀 영역 API를 사용합니다.
+
+## AI 채팅용 로컬 키셋
+
+`veilkit[encryption]`을 설치하고 사용자 컴퓨터의 앱에서 채팅방마다 `LocalKeysetSession`을 하나 만듭니다. 가리기 코드에는 `task.writer`, 로컬 복원 코드에는 `task.reader`를 전달합니다. 모델에 보낼 데이터는 가린 결과입니다. 작업마다 별도의 AES-256-GCM 키를 임의로 생성하며, 키와 암호문은 세션을 만든 프로세스의 메모리에 둡니다. 이 핸들은 신뢰하는 앱 구성 요소에 작업 단위 권한을 부여합니다. 신뢰하지 않는 코드는 별도의 프로세스 권한으로 격리합니다. [OWASP 암호화 저장 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+
+```python
+from veilkit import LocalKeysetSession, unveil, veil
+
+room = LocalKeysetSession()
+
+async def complete_turn(prompt, ask_model):
+    with room.task(ttl_seconds=180) as task:
+        masked = veil(prompt, task.writer)
+        reply = await ask_model(masked.text)
+        return unveil(reply, masked.keyset_id, task.reader)
+
+# 로컬 앱의 채팅방 종료 이벤트에 room.close를 연결합니다.
+```
+
+| 앱에서 일어난 일 | 키셋 처리 |
+| --- | --- |
+| 작업 성공 후 결과 복원 완료 | 작업 컨텍스트가 `finish()`를 호출합니다. 기본값 `retention="task"`는 즉시 파기합니다. `retention="room"`은 쓰기 권한을 회수하고 방 종료나 만료 시까지 복원을 허용합니다. |
+| 요청 실패 또는 취소 | 작업 컨텍스트가 예외가 발생한 작업의 키셋을 즉시 파기합니다. 별도 취소 처리기에서는 `task.destroy()`를 호출합니다. |
+| 채팅방 종료 | `room.close()`가 진행 중인 작업과 보관 중인 작업의 키셋을 모두 파기합니다. 방 컨텍스트를 벗어날 때도 같은 처리가 이루어집니다. |
+| 유효 시간 만료 | 프로세스가 실행될 때 로컬 타이머가 정리하며 읽기와 쓰기 시에도 기한을 검사합니다. `ttl_seconds`는 작업 생성부터 적용되며 기본값은 900초입니다. 앱 재개 이벤트에는 `room.purge_expired()`를 연결해 지난 기한을 확인합니다. |
+
+파기하면 이후 읽기와 쓰기 권한을 회수하고 메모리의 키와 암호문 참조를 해제합니다. 취소 시점에 복원 값이 이미 읽혔다면 앱에서 진행 중이던 응답도 버립니다. Python `fork` 훅을 지원하는 환경에서는 자식 프로세스가 상속된 키셋 참조를 정리합니다. 이미 복원한 값·채팅 기록·기존 영구 저장소 사본과 OS 스왑·덤프는 앱과 OS에서 별도로 관리합니다. [NIST 매체 소거 가이드](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
+
+기본값으로는 골라 가린 텍스트나 셀 값, 길이 기반 텍스트의 구간 위치, `image.veil(..., restore_mode="pixels")`에서 가린 픽셀만 저장합니다. 파일 전체가 필요한 문서 길이 기반과 `image.veil(..., restore_mode="original")`은 `room.task(allow_file_snapshots=True)`로 작업별 허용이 필요합니다. 종료됐거나 만료된 작업에 접근하면 `KeysetClosedError`가 발생합니다.
+
+## 가릴 범위 선택
+
+정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
+
+```python
+from veilkit import DetectionPolicy, detect, unveil, veil
+
+policy = DetectionPolicy(
+    regions=("KR", "EU", "US", "UK", "CA", "AU"),
+    languages=("en", "ko"),
+    word_level="low",
+)
+text = "Name: Avery Example; 생년월일: 2000-02-29; Amount: 42.50"
+matches = detect(text, policy=policy)
+masked = veil(text, store, policy=policy)
+assert unveil(masked.text, masked.keyset_id, store) == text
+```
+
+- `regions`는 식별자 형식을 선택하며 기본값은 `("KR",)`입니다. `languages`는 필드명과 단어 탐지 언어를 선택하며 기본값은 영어와 한국어입니다. `regions=("EU",), languages=("ko",)`로 EU 식별자 규칙과 한국어 필드명을 함께 사용할 수 있습니다.
+- `kinds`는 가릴 항목을 선택합니다. 사용할 수 있는 항목은 `PII_KINDS`에 있습니다. 예를 들어 `kinds={"NAME", "ADDRESS", "DATE_OF_BIRTH"}`로 세 항목을 선택하며, 빈 컬렉션을 주면 탐지 모드에서 일치 항목이 없습니다.
+- 정책이나 함수 호출에 `numbers=True`를 주면 유니코드 십진 숫자, 부호, 천 단위 구분, 소수, 지수 표기를 가립니다. 기본값에서는 분석에 필요한 일반 수치를 보존합니다.
+- 미리 아는 이름·주소·내부 식별자는 `dictionary=DictionaryMatcher([...])`로 지정할 수 있습니다. `veilkit[dictionary]`를 설치하세요. 기존 `nouns=True`는 한국어 명사 탐지를 추가합니다.
+
+### 단어 가림 단계
+
+| `word_level` | 추가로 가리는 범위 |
+| --- | --- |
+| `none` | 정책의 식별자와 명시된 필드만 가림 |
+| `low` | `Dr. Avery Example`, `예시봄 씨`처럼 지원하는 호칭·소개 문맥의 이름 추가 |
+| `medium` | `low`에 로컬 분석기가 분류한 고유명사 추가 |
+| `high` | `medium`에 일반명사와 한국어 의존명사 추가 |
+| `xhigh` | 선택한 언어에 해당하는 한글·라틴 문자 단어 전체 |
+
+`medium`과 `high`는 선택한 언어를 로컬에서 품사 분석합니다. 한국어는 `kiwipiepy`를, 영어는 `nltk`와 `python -m nltk.downloader averaged_perceptron_tagger_eng`로 설치하는 영어 모델을 사용합니다. 분류는 주변 문맥에 따라 달라집니다. AI가 내용을 요약하거나 계산해야 한다면 정형 필드나 `low`부터 적용하고 필요한 경우에만 단어·숫자 가림을 확대합니다. [Kiwi 문서](https://bab2min.github.io/kiwipiepy/v0.24.0/kr/) · [NLTK 품사 분석 문서](https://www.nltk.org/api/nltk.tag.html)
+
+### 지원 지역과 개인정보 항목
+
+| 지역 | 지원하는 주요 형식 |
+| --- | --- |
+| `KR` | 전화번호, 주민등록번호, 사업자등록번호, 문맥 기반 계좌·여권 |
+| `EU` | EU·EEA IBAN 길이·체크섬, 지원 국가번호의 국제전화, 라벨이 붙은 아일랜드 PPSN, 스페인 DNI·NIE 체크섬 |
+| `US` | 사회보장번호(SSN), 북미 전화번호 |
+| `UK` | 영국 전화번호·우편번호, 국민보험번호(NINO), 라벨이 붙은 NHS 번호, GB IBAN |
+| `CA` | 캐나다 우편번호, 북미 전화번호, 라벨이 붙은 사회보험번호(SIN) |
+| `AU` | 호주 전화번호, 라벨이 붙은 납세자 번호(TFN) |
+
+이메일·카드번호·IPv4·IPv6·MAC 주소는 공통 규칙으로 탐지합니다. 한국어·영어 필드명으로 이름, 주소, 생년월일·출생지, 계좌·사번·고객번호·환자번호, 위치, 쿠키와 기기 식별자 등을 가릴 수 있습니다. 값은 다음 필드나 레코드 구분자까지 이어지므로 주소에 들어간 쉼표는 값에 포함됩니다. 전화번호 옆에 다른 수치가 있으면 필드 구분자를 사용합니다. JSON 형식을 유지해야 한다면 레코드를 파싱한 뒤 선택한 필드의 값에 전체 가리기를 적용합니다.
+
+EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 출신, 정치적 견해, 종교·철학적 신념, 노조 가입, 성생활·성적 지향, 범죄경력도 가립니다. 다른 지역에서도 `sensitive_fields=True`로 켤 수 있고 `False`로 끌 수 있습니다. GDPR은 다른 데이터와 연결해 개인을 식별할 수 있는 경우도 포함합니다. 가역 가명처리는 키셋을 통해 다시 식별할 수 있습니다. [GDPR 제4·9·10조 및 전문 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [유럽위원회 개인정보 설명](https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en)
+
+탐지는 문서화된 형식과 필드명을 기준으로 합니다. 필드명 없이 들어오는 민감한 산문이나 업무 고유 식별자는 사전에 추가하거나 해당 내용을 전체 가리기로 처리할 수 있습니다. [NIST 개인정보 식별 가이드](https://csrc.nist.gov/pubs/sp/800/122/final)
 
 ## 지원 포맷과 옵션
 
 | 포맷 | 설치 | 범위 |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.xlsx_bulk` 사용 가능 |
+| XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.documents.xlsx_bulk` 사용 가능 |
 | DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
-| 이미지 | `[image]` | 지정 픽셀 영역 영구 가림 |
+| 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
-`[dictionary]`는 리터럴 사전 탐지를 추가합니다. 한국어 조사 보정에는 별도 설치한 Kiwi 분석기가 필요합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+한국어 조사 보정에도 Kiwi를 사용합니다. PDF와 자동 OCR은 개발 중입니다. PPTX와 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
-`from veilkit import docx`로 DOCX 어댑터를 불러온 뒤 `docx.pseudonymize(path.read_bytes(), store)`로 가명처리합니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.restore(result.data, result.keyset_id, store)`를 호출합니다.
+`from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
+
+텍스트, DOCX, HWPX, CSV, Markdown, XLSX, XLSX bulk의 `mode="pii"`에서 같은 `policy`를 사용합니다. 탐지와 관계없이 가리려면 `mode="all"`을 선택합니다. 일반 텍스트는 입력이 비어 있지 않으면 `detect`가 `ALL` 구간을 반환하고 `veil`이 전체를 가립니다. DOCX·HWPX는 탭 등의 문서 제어 요소로 구분된 텍스트 구간에 적용됩니다. Markdown은 일반 산문을 가리며 마크업과 구간 경계의 구두점·기호·공백을 유지합니다. CSV·XLSX는 지정 범위의 필드·텍스트 셀에 적용됩니다. 복원에는 결과와 키셋을 사용합니다.
+
+Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
+
+### XLSX 데이터 행 가리기
+
+```python
+from veilkit.documents import xlsx
+
+masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
+restored = xlsx.unveil(masked.data, masked.keyset_id, store)
+```
+
+기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
+
+`mode="all"`은 텍스트 셀 전체를 가립니다. 탐지 모드에서 `numbers=True`를 쓰고 정책에서 `NUMBER`를 선택하면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
+
+### 이미지 가리고 복원하기
+
+`veilkit[image,encryption]`을 설치하고 실행 예시의 암호화 저장소를 사용합니다. 원본 이미지 바이트와 가릴 영역의 좌표를 전달합니다.
+
+```python
+from veilkit import image
+
+regions = [image.Region(left=20, top=30, right=120, bottom=60)]
+masked = image.veil(source_image, store, regions=regions)
+assert image.unveil(masked.data, masked.keyset_id, store) == source_image
+```
+
+`image.parse(source_image)`는 표시 방향으로 보정한 RGB 이미지를 반환합니다. 좌표 원점은 왼쪽 위이며 오른쪽·아래쪽 경계 픽셀은 기본 좌표 범위에서 제외합니다. 가리기에는 기본으로 2픽셀 여백을 더합니다. 단일 프레임 PNG·JPEG·WebP를 최대 16 MiB, 2,000만 픽셀까지 입력할 수 있습니다. 선택형 Rust 엔진은 단일 프레임 8비트 RGB·RGBA PNG를 지원합니다. [Pillow 방향 보정 문서](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [네이티브 빌드](native/formats/README.md)
+
+`image.veil`은 새로 생성한 PNG를 반환합니다. 기본값 `restore_mode="original"`은 메타데이터를 포함한 원본 파일을 바이트 단위로 복원합니다. `restore_mode="pixels"`는 여백을 포함해 가린 픽셀의 색상과 위치를 저장하고, `image.unveil`은 해당 픽셀을 복원한 RGB PNG를 반환합니다. 두 방식 모두 복원할 때 가린 PNG 바이트와 키셋 ID를 전달합니다. 영구 가림에는 `image.redact`를 사용합니다.
 
 ## 성능
 
@@ -77,6 +215,21 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
 ```
+
+[한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
+
+### 코드 구조
+
+| 영역 | 시작할 코드 |
+| --- | --- |
+| 문서 파서 | [`veilkit.documents`](packages/veilkit/src/veilkit/documents)의 CSV·DOCX·HWPX·Markdown·XLSX 어댑터가 파일을 읽고 포맷에 맞춰 텍스트 편집을 적용합니다. XLSX 패키지 검증은 [`_xlsx_validation.py`](packages/veilkit/src/veilkit/documents/_xlsx_validation.py)에 있습니다. |
+| 가명처리 | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py)이 탐지 범위에 토큰을 할당하고 원문을 저장합니다. 이미지 영역을 덮는 코드는 [이미지 가림 모듈](packages/veilkit/src/veilkit/image/masking.py)에 있습니다. |
+| 텍스트·문서 복원 | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py)이 키셋을 조회해 토큰을 원문으로 복원합니다. 저장소의 키셋 인증·복호화는 [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py)에 있습니다. |
+| 이미지 파서 | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py)이 이미지 디코딩과 방향 보정, 영역 좌표를 담당합니다. |
+| 이미지 복원 | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py)이 가린 PNG를 키셋에 대조해 원본 파일 또는 가린 픽셀을 복원합니다. |
+| 로컬 키셋 | [`veilkit.keyset_session`](packages/veilkit/src/veilkit/keyset_session.py)이 작업 수명과 접근 권한을 관리합니다. [`_memory_keysets.py`](packages/veilkit/src/veilkit/_memory_keysets.py)는 인증된 암호문을 메모리에 저장합니다. |
+
+선택형 Rust 구현은 CSV·Markdown·PNG가 [`native/formats/src`](native/formats/src), XLSX가 [`native/xlsx/src`](native/xlsx/src)에 있습니다.
 
 ## 릴리즈
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Veilkit is a local Python library for reversible pseudonymization of text and documents. It detects structured PII, including Korean identifiers, replaces it with scoped tokens, and restores the original values from a local keyset. Image redaction overwrites selected pixels.
+Veilkit is a local Python library for veiling text, documents, and images. It masks selected text with scoped tokens or same-length replacements and covers selected image regions. Keysets support restoration of the original values or files.
 
 Veilkit is in early development (`0.x`). Public APIs may change.
 
@@ -27,19 +27,19 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore
+from veilkit import SQLiteKeysetStore, detect, unveil, veil
 
 source = "연락처 010-0000-0000, demo@example.com"
-assert [match.kind for match in detect_pii(source)] == ["PHONE", "EMAIL"]
+assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
 key = token_bytes(32)
 
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = pseudonymize(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key))
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)
-    assert restore(masked.text, masked.keyset_id, reopened) == source
+    assert unveil(masked.text, masked.keyset_id, reopened) == source
     print("Exact restoration verified")
 ```
 
@@ -51,21 +51,159 @@ SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 3
 
 `SQLiteKeysetStore(path, plaintext=True)` explicitly opts into plaintext and can reopen legacy plaintext files. Use `migrate_keyset_store(old_path, new_path, key=key)` to copy a legacy database to a new encrypted file while preserving keyset IDs.
 
-`[rocksdb]` adds an encrypted, single-instance-per-directory backend. Use `restore_with_spans` for offsets and `veilkit.prose.ProsePolisher` for optional grammar repair in rewritten prose.
+`[rocksdb]` adds an encrypted, single-instance-per-directory backend. Use `unveil_with_spans` for offsets and `veilkit.prose.ProsePolisher` for optional grammar repair in rewritten prose.
+
+`detect_pii`, `pseudonymize`, `restore`, and `restore_with_spans` remain available as compatibility aliases. The reversible file adapters also accept both names, and `unveil` can use existing keysets.
+
+### Key and length modes
+
+Use `token_mode` to choose how `veil` represents values and how `unveil` restores them. `mode` and `policy` select what to veil.
+
+| `token_mode` | Masking and restoration |
+| --- | --- |
+| `"key"` (default) | Replaces values with scoped tokens. Intact tokens can be restored after the surrounding text is edited or moved. |
+| `"length"` | Replaces each selected span with the same number of `X` characters. Pass the original masked text or file bytes, the keyset ID, and `token_mode="length"` to restore it. |
+
+```python
+text = "Contact: demo@example.org"
+masked = veil(text, store, token_mode="length")
+assert len(masked.text) == len(text)
+assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
+```
+
+Length mode counts characters with Python's `len`. The masked output retains information about the length of the hidden text. Both modes use the same keyset store and its encryption settings.
+
+Length mode supports `unveil_with_spans` and the CSV, DOCX, HWPX, Markdown, XLSX, and XLSX bulk adapters. For documents, it saves the entire original file, including metadata, in the keyset and restores it byte for byte. For non-text XLSX cells, it counts characters in the parsed value's string representation or formula.
+
+Markdown rejects a mask that would change the CommonMark structure. For example, a run of `X` characters can match an existing reference label and create a link. Key mode can handle that case and supports optional prose repair. Images use the pixel-region API below.
+
+## Local keysets for AI chat
+
+Install `veilkit[encryption]` and create a `LocalKeysetSession` in the local app for each chat room. Give the masking code `task.writer` and the local restoration code `task.reader`. The model gets the masked content. Each task uses its own random AES-256-GCM key, and Veilkit keeps the key and ciphertext in the creating process's memory. Task handles are scoped to their task and intended for trusted app components. Use process permissions separately when running untrusted code. [OWASP Cryptographic Storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+
+```python
+from veilkit import LocalKeysetSession, unveil, veil
+
+room = LocalKeysetSession()
+
+async def complete_turn(prompt, ask_model):
+    with room.task(ttl_seconds=180) as task:
+        masked = veil(prompt, task.writer)
+        reply = await ask_model(masked.text)
+        return unveil(reply, masked.keyset_id, task.reader)
+
+# Connect room.close to the local application's room-close event.
+```
+
+| App event | Keyset action |
+| --- | --- |
+| A task succeeds and its output has been restored | The task context calls `finish()`. The default `retention="task"` destroys the keyset. `retention="room"` ends writes and retains reads for the remainder of the task's lifetime. |
+| A request fails or is cancelled | The task context destroys the keysets on exception. For external cancellation handlers, call `task.destroy()`. |
+| User closes the room | Call `room.close()` to destroy all its active and retained task keysets. The room context also calls it on exit. |
+| The TTL expires | A local timer clears the task when the process can run. Reads and writes also check the deadline. `ttl_seconds` defaults to 900 and starts at task creation. Connect `room.purge_expired()` to the app's resume event to catch up after suspension. |
+
+On destruction, Veilkit revokes further reads and writes and releases the in-memory key and ciphertext. A restore that already loaded its values can still return, so the app should discard in-flight responses after cancellation. On systems with fork hooks, a Python forked child clears inherited keyset references. Already restored values, chat history, operating-system swap and dumps, and existing persistent store copies have separate lifecycles. [NIST media sanitization guidance](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
+
+By default, the task stores only selected text or cell values, span offsets for length-mode text, or the covered pixels in `image.veil(..., restore_mode="pixels")`. Document length mode and `image.veil(..., restore_mode="original")` require `room.task(allow_file_snapshots=True)` because byte-exact recovery uses the complete source file. `KeysetClosedError` signals a closed or expired task when an app attempts to use it.
+
+## Choose what to veil
+
+Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
+
+```python
+from veilkit import DetectionPolicy, detect, unveil, veil
+
+policy = DetectionPolicy(
+    regions=("KR", "EU", "US", "UK", "CA", "AU"),
+    languages=("en", "ko"),
+    word_level="low",
+)
+text = "Name: Avery Example; 생년월일: 2000-02-29; Amount: 42.50"
+matches = detect(text, policy=policy)
+masked = veil(text, store, policy=policy)
+assert unveil(masked.text, masked.keyset_id, store) == text
+```
+
+- `regions` selects identifier formats and defaults to `("KR",)`. `languages` selects the form labels and word rules and defaults to English and Korean. For example, `regions=("EU",), languages=("ko",)` applies EU identifier rules and recognizes Korean field labels.
+- `kinds` selects the categories to detect. Use the exported `PII_KINDS` to discover the available values. For example, `kinds={"NAME", "ADDRESS", "DATE_OF_BIRTH"}` masks those categories, and an empty collection yields no matches in detection mode.
+- `numbers=True` in either the policy or the call adds numbers written with Unicode decimal digits, including signed values, grouped decimals, and exponent notation. The default preserves ordinary quantities for analysis.
+- Supply `dictionary=DictionaryMatcher([...])` for known names, addresses, and organization-specific identifiers. Install `veilkit[dictionary]`. The existing `nouns=True` option adds Korean nouns.
+
+### Word levels
+
+| `word_level` | Additional text that is veiled |
+| --- | --- |
+| `none` | Policy identifiers and labeled fields only |
+| `low` | Names in supported forms of address and introductions, such as `Dr. Avery Example` or `예시봄 씨` |
+| `medium` | The low level plus proper nouns tagged by the relevant local analyzer |
+| `high` | The medium level plus common nouns and Korean dependent nouns |
+| `xhigh` | All matched Latin-script and Hangul words in the selected languages |
+
+`medium` and `high` use local part-of-speech analysis for the selected languages. For Korean, install `kiwipiepy`. For English, install `nltk` and provision the model with `python -m nltk.downloader averaged_perceptron_tagger_eng`. Detection uses the installed models locally. Model tags depend on the surrounding text. For AI calculation and summarization, start with structured fields or `low` and enable broader word and number masking where the application needs it. [Kiwi documentation](https://bab2min.github.io/kiwipiepy/) · [NLTK tagging documentation](https://www.nltk.org/api/nltk.tag.html)
+
+### Identifier and field coverage
+
+| Region | Selected formats |
+| --- | --- |
+| `KR` | Korean phone, resident registration, business registration, and contextual account and passport rules |
+| `EU` | EU and EEA IBAN lengths and checksums, supported international phone formats, labeled Irish PPSN, and Spanish DNI and NIE checksums |
+| `US` | Social Security numbers and North American phone numbers |
+| `UK` | UK phones and postcodes, National Insurance numbers, labeled NHS numbers, and GB IBANs |
+| `CA` | Canadian postcodes, North American phones, and labeled Social Insurance numbers |
+| `AU` | Australian phones and labeled tax file numbers |
+
+The shared rules cover email, payment cards, IPv4, IPv6, and MAC addresses. English and Korean form labels cover names, addresses, birth dates and places, account and personal IDs, locations, and online identifiers such as cookies and device IDs. Label values extend to the next field or record separator, so commas inside a postal address stay with that value. Add field separators between phone numbers and nearby quantities, and apply whole-value veiling to selected fields after parsing when the output needs to remain serialized JSON.
+
+The EU policy also enables labeled health, genetic and biometric data, racial or ethnic origin, political opinions, religious or philosophical beliefs, union membership, sex life, sexual orientation, and criminal records. Set `sensitive_fields=True` for other regions or `False` to disable those label rules. GDPR considers whether a person can be identified directly or indirectly, including through other data. Reversible pseudonymization retains that ability through the keyset. [GDPR Articles 4, 9 and 10 and Recital 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [European Commission guidance](https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en)
+
+Detection covers the documented formats and labels. For sensitive narrative, application-specific identifiers, or structured fields whose values have no labels, supply a dictionary or veil the relevant content in full. [NIST guidance on identifying personal information](https://csrc.nist.gov/pubs/sp/800/122/final)
 
 ## Formats and options
 
 | Format | Install | Scope |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.xlsx_bulk` for values-only export. |
+| XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.documents.xlsx_bulk` for values-only export. |
 | DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
-| Image | `[image]` | Permanent redaction of explicit pixel regions. |
+| Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
-`[dictionary]` adds literal dictionary matching. Korean grammar repair uses a separately installed Kiwi analyzer. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. PPTX and binary HWP are unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
-Import the DOCX adapter with `from veilkit import docx` and call `docx.pseudonymize(path.read_bytes(), store)`. Write `result.data` and save `result.keyset_id`. Call `docx.restore(result.data, result.keyset_id, store)` with the same store.
+Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
+
+Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bulk adapters in `mode="pii"`. To veil content independently of detection, use `mode="all"`. For plain text `detect` reports an `ALL` span and `veil` masks the entire nonempty string. DOCX and HWPX veil text groups bounded by document controls. Markdown veils literal prose and keeps markup, punctuation, symbols, and spacing at text boundaries. CSV and XLSX veil whole fields or text cells in scope. Restore with the result and its keyset.
+
+Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
+
+### Veil XLSX data rows
+
+```python
+from veilkit.documents import xlsx
+
+masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
+restored = xlsx.unveil(masked.data, masked.keyset_id, store)
+```
+
+With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Set `sheet`, `rows`, or `columns` to narrow the scope. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
+
+`mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl when the policy includes the `NUMBER` category. The optional umya and bulk engines apply detection options to text cells.
+
+### Veil and restore an image
+
+Install `veilkit[image,encryption]` and use an encrypted store as in the quickstart. Supply the source image bytes and bounding boxes you want to cover.
+
+```python
+from veilkit import image
+
+regions = [image.Region(left=20, top=30, right=120, bottom=60)]
+masked = image.veil(source_image, store, regions=regions)
+assert image.unveil(masked.data, masked.keyset_id, store) == source_image
+```
+
+`image.parse(source_image)` returns an oriented RGB image for choosing coordinates. Bounds use a top-left origin and exclude the right and bottom pixels. Veiling adds two pixels of padding by default. PNG, JPEG, and WebP inputs are limited to one frame, 16 MiB, and 20 megapixels. The optional Rust pixel engine supports single-frame, 8-bit RGB and RGBA PNGs. [Pillow orientation operation](https://pillow.readthedocs.io/en/stable/reference/ImageOps.html#PIL.ImageOps.exif_transpose) · [Native format build](native/formats/README.md)
+
+`image.veil` returns a fresh PNG. With `restore_mode="original"` (the default), it saves the complete source file, including its metadata, for byte-exact recovery. With `restore_mode="pixels"`, it saves the covered pixel colors and their positions, including padding, and `image.unveil` produces a normalized RGB PNG. Both modes use the exact masked PNG bytes and the keyset ID for restoration. Use `image.redact` for a permanent mask that only returns a PNG.
 
 ## Performance
 
@@ -77,6 +215,21 @@ See the [performance report](PERFORMANCE.md) for macOS P95 latency, CPU-only mem
 uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
 uv build --package veilkit
 ```
+
+The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
+
+### Code layout
+
+| Area | Where to start |
+| --- | --- |
+| Document parsers | [`veilkit.documents`](packages/veilkit/src/veilkit/documents) contains CSV, DOCX, HWPX, Markdown, and XLSX adapters. Each parses and rewrites its format by applying text edits. XLSX package checks live in [`_xlsx_validation.py`](packages/veilkit/src/veilkit/documents/_xlsx_validation.py). |
+| Masking | [`veilkit.masking`](packages/veilkit/src/veilkit/masking.py) detects spans, assigns tokens, and saves originals. [Image masking](packages/veilkit/src/veilkit/image/masking.py) applies pixel regions. |
+| Text and document restoration | [`veilkit.restoration`](packages/veilkit/src/veilkit/restoration.py) resolves scoped tokens against the keyset. The store handles keyset authentication and decryption through [`_keyset_crypto.py`](packages/veilkit/src/veilkit/_keyset_crypto.py). |
+| Image parsing | [`veilkit.image.parsing`](packages/veilkit/src/veilkit/image/parsing.py) decodes and normalizes pixels and defines region coordinates. |
+| Image restoration | [`veilkit.image.restoration`](packages/veilkit/src/veilkit/image/restoration.py) matches the veiled PNG to its keyset and restores the source file or covered pixels. |
+| Local keysets | [`veilkit.keyset_session`](packages/veilkit/src/veilkit/keyset_session.py) manages task lifetime and access. [`_memory_keysets.py`](packages/veilkit/src/veilkit/_memory_keysets.py) keeps authenticated ciphertext in memory. |
+
+The optional Rust implementations are in [`native/formats/src`](native/formats/src) for CSV, Markdown, and PNG and [`native/xlsx/src`](native/xlsx/src) for XLSX.
 
 ## Releases
 

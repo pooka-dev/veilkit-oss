@@ -1,0 +1,293 @@
+[
+  {
+    "id": "kr-existing-identifiers",
+    "text": "주민번호 000229-3000000 / 전화 010-0000-0000 / 메일 demo@example.test",
+    "policy": {"regions": ["KR"]},
+    "expected": [["RRN", "000229-3000000"], ["PHONE", "010-0000-0000"], ["EMAIL", "demo@example.test"]]
+  },
+  {
+    "id": "ko-labelled-person",
+    "text": "이름: 예시봄; 생년월일: 2000-02-29; 우편번호: 00000; 고객번호: FIXTURE-KO-001; 수량: 18",
+    "policy": {"regions": ["KR"], "languages": ["ko"]},
+    "expected": [["NAME", "예시봄"], ["DATE_OF_BIRTH", "2000-02-29"], ["POSTCODE", "00000"], ["CUSTOMER_ID", "FIXTURE-KO-001"]]
+  },
+  {
+    "id": "ko-address-and-licence",
+    "text": "주소：서울 예시로 42, 예시동 101호 | 운전면허번호: FIXTURE-KO-42 | 차량번호: 예시-차량-1",
+    "policy": {"regions": ["KR"]},
+    "expected": [["ADDRESS", "서울 예시로 42, 예시동 101호"], ["DRIVER_LICENSE", "FIXTURE-KO-42"], ["VEHICLE_ID", "예시-차량-1"]]
+  },
+  {
+    "id": "no-expansion-into-public-korean-totals",
+    "text": "보고서에는 금액 -1,234.50원, 수량 42, 예정일 2026-11-30이 있다.",
+    "policy": {"regions": ["KR", "EU"]},
+    "expected": []
+  },
+  {
+    "id": "us-formatted-ssn-and-phone",
+    "text": "Fixture 321-54-9876, call +12025550142 x51 or (202) 555-0134.",
+    "policy": {"regions": ["US"]},
+    "expected": [["US_SSN", "321-54-9876"], ["PHONE", "+12025550142 x51"], ["PHONE", "(202) 555-0134"]]
+  },
+  {
+    "id": "us-labelled-compact-ssn",
+    "text": "SSN: 321549876. ZIP code: 00000. Product name: Demo Widget.",
+    "policy": {"regions": ["US"]},
+    "expected": [["US_SSN", "321549876"], ["POSTCODE", "00000"]]
+  },
+  {
+    "id": "us-invalid-ssns-and-plain-numbers",
+    "text": "000-54-9876 / 666-54-9876 / 900-54-9876 / 321-00-9876 / 321-54-0000 / 321549876",
+    "policy": {"regions": ["US"]},
+    "expected": []
+  },
+  {
+    "id": "us-without-kr-regional-rules",
+    "text": "한국 전화 010-0000-0000, USA (202) 555-0174.",
+    "policy": {"regions": ["US"]},
+    "expected": [["PHONE", "(202) 555-0174"]]
+  },
+  {
+    "id": "uk-phones-postcode-and-nino",
+    "text": "Call (020) 7946 0420 or 07700 900123. Postcode: SW1A 1AA; NINO: AB 12 34 56 C.",
+    "policy": {"regions": ["UK"]},
+    "expected": [["PHONE", "(020) 7946 0420"], ["PHONE", "07700 900123"], ["POSTCODE", "SW1A 1AA"], ["UK_NINO", "AB 12 34 56 C"]]
+  },
+  {
+    "id": "uk-serialized-and-parenthesized-formats",
+    "text": "Contact (0117) 496 0000 or (01632) 960000; postal format SW1A1AA or SW1A  1AA.",
+    "policy": {"regions": ["UK"]},
+    "expected": [["PHONE", "(0117) 496 0000"], ["PHONE", "(01632) 960000"], ["POSTCODE", "SW1A1AA"], ["POSTCODE", "SW1A  1AA"]]
+  },
+  {
+    "id": "uk-invalid-nino",
+    "text": "GB 12 34 56 C / DA 12 34 56 C / AB 12 34 56 E",
+    "policy": {"regions": ["UK"]},
+    "expected": []
+  },
+  {
+    "id": "uk-valid-and-invalid-nhs-numbers",
+    "text": "NHS number: 999 000 0018; NHS number: 999 000 0017; sample 9990000018.",
+    "policy": {"regions": ["UK"]},
+    "expected": [["UK_NHS_NUMBER", "999 000 0018"]]
+  },
+  {
+    "id": "ca-phone-postcode-and-sin",
+    "text": "SIN: 812 340 008; postcode: K1A 0B1; call (613) 555-0129.",
+    "policy": {"regions": ["CA"]},
+    "expected": [["CA_SIN", "812 340 008"], ["POSTCODE", "K1A 0B1"], ["PHONE", "(613) 555-0129"]]
+  },
+  {
+    "id": "ca-missing-context-or-checksum",
+    "text": "Ref 812 340 008. SIN: 812 340 009; bad postal code D1A 0B1.",
+    "policy": {"regions": ["CA"]},
+    "expected": []
+  },
+  {
+    "id": "au-local-format-and-labelled-tfn",
+    "text": "Call (02) 5550 0123 or 0491 570 006. TFN: 123 456 789.",
+    "policy": {"regions": ["AU"]},
+    "expected": [["PHONE", "(02) 5550 0123"], ["PHONE", "0491 570 006"], ["AU_TFN", "123 456 789"]]
+  },
+  {
+    "id": "au-unlabelled-and-wrong-size-tfn",
+    "text": "Ref 123 456 789; TFN: 1234567.",
+    "policy": {"regions": ["AU"]},
+    "expected": []
+  },
+  {
+    "id": "eu-iban-followed-by-prose",
+    "text": "The IBAN DE89 3704 0044 0532 0130 00 remains on file; second DE89370400440532013000.",
+    "policy": {"regions": ["EU"]},
+    "expected": [["IBAN", "DE89 3704 0044 0532 0130 00"], ["IBAN", "DE89370400440532013000"]]
+  },
+  {
+    "id": "bad-iban-checksum",
+    "text": "Invalid fixture DE88 3704 0044 0532 0130 00.",
+    "policy": {"regions": ["EU"], "kinds": ["IBAN"]},
+    "expected": []
+  },
+  {
+    "id": "uk-iban",
+    "text": "Example GB82 WEST 1234 5698 7654 32.",
+    "policy": {"regions": ["UK"]},
+    "expected": [["IBAN", "GB82 WEST 1234 5698 7654 32"]]
+  },
+  {
+    "id": "eu-ireland-and-spain",
+    "text": "PPS number: 1234567AB; sample DNI 12345678Z and NIE Z1234567R; failed DNI 12345678A.",
+    "policy": {"regions": ["EU"]},
+    "expected": [["IE_PPSN", "1234567AB"], ["ES_DNI", "12345678Z"], ["ES_NIE", "Z1234567R"]]
+  },
+  {
+    "id": "eu-country-code-phone",
+    "text": "Contact point is +353 1 234 5678. Amount: 15.25.",
+    "policy": {"regions": ["EU"]},
+    "expected": [["PHONE", "+353 1 234 5678"]]
+  },
+  {
+    "id": "eu-phone-followed-by-ordinary-quantity",
+    "text": "Test numbers +33 1 99 00 00 00 42.50 and +353 1 234 5678 42.",
+    "policy": {"regions": ["EU"]},
+    "expected": [["PHONE", "+33 1 99 00 00 00"], ["PHONE", "+353 1 234 5678"]]
+  },
+  {
+    "id": "device-and-network-identifiers",
+    "text": "Hosts [2001:db8::1] [::ffff:192.0.2.1] fe80::1%eth0. MAC 02:00:5e:10:00:00; clock 12:30:00.",
+    "policy": {"regions": ["EU"]},
+    "expected": [["IP", "2001:db8::1"], ["IP", "::ffff:192.0.2.1"], ["IP", "fe80::1%eth0"], ["MAC", "02:00:5e:10:00:00"]]
+  },
+  {
+    "id": "data-subject-fields",
+    "text": "Full name: Avery Example; Date of birth: February 29, 2000; Place of birth: Sampleton; GPS: 51.0001, -10.0001; Employee ID: FIXTURE-E001; Amount: 20.50",
+    "policy": {"regions": ["EU"]},
+    "expected": [["NAME", "Avery Example"], ["DATE_OF_BIRTH", "February 29, 2000"], ["PLACE_OF_BIRTH", "Sampleton"], ["LOCATION", "51.0001, -10.0001"], ["EMPLOYEE_ID", "FIXTURE-E001"]]
+  },
+  {
+    "id": "additional-address-fields-preserve-quantity-unit",
+    "text": "Address: 42 Example Road, Apt: 2, Sampleton; Unit: kg",
+    "policy": {"regions": ["EU"]},
+    "expected": [["ADDRESS", "42 Example Road"], ["ADDRESS", "2, Sampleton"]]
+  },
+  {
+    "id": "online-identifiers-in-two-languages",
+    "text": "사용자 id: fixture-user; Cookie ID: fixture-cookie; 광고 식별자: fixture-device; patient ID: fixture-patient; Driver's licence: FIXTURE-UK-42",
+    "policy": {"regions": ["EU", "UK"]},
+    "expected": [["ONLINE_ID", "fixture-user"], ["COOKIE_ID", "fixture-cookie"], ["DEVICE_ID", "fixture-device"], ["PATIENT_ID", "fixture-patient"], ["DRIVER_LICENSE", "FIXTURE-UK-42"]]
+  },
+  {
+    "id": "quoted-fields-with-commas",
+    "text": "{\"full_name\": \"Casey Sample\", \"amount\": 42, \"cookie_id\": \"sample, diagnosis: fixture\"}",
+    "policy": {"regions": ["EU"]},
+    "expected": [["NAME", "Casey Sample"], ["COOKIE_ID", "sample, diagnosis: fixture"]]
+  },
+  {
+    "id": "unquoted-final-scalar-keeps-record-brace",
+    "text": "{\"ssn\":321549876}",
+    "policy": {"regions": ["US"]},
+    "expected": [["US_SSN", "321549876"]]
+  },
+  {
+    "id": "unquoted-sensitive-field-keeps-record-brace",
+    "text": "{\"diagnosis\":true}",
+    "policy": {"regions": ["EU"]},
+    "expected": [["HEALTH", "true"]]
+  },
+  {
+    "id": "eu-health-genetic-and-biometric-fields",
+    "text": "Health data: example condition; genetic test result: fixture-genetic; biometric template: test-template; medication: sample dose",
+    "policy": {"regions": ["EU"]},
+    "expected": [["HEALTH", "example condition"], ["GENETIC", "fixture-genetic"], ["BIOMETRIC", "test-template"], ["HEALTH", "sample dose"]]
+  },
+  {
+    "id": "eu-belief-membership-and-background-fields",
+    "text": "Racial or ethnic origin: example group; Political opinions: demo position; Religious or philosophical beliefs: sample belief; Trade union membership: example union",
+    "policy": {"regions": ["EU"]},
+    "expected": [["ETHNIC_ORIGIN", "example group"], ["POLITICAL_OPINION", "demo position"], ["RELIGION_OR_BELIEF", "sample belief"], ["UNION_MEMBERSHIP", "example union"]]
+  },
+  {
+    "id": "eu-intimate-and-criminal-fields",
+    "text": "Sexual orientation: sample value; Sex life: example note; Criminal conviction: fictional record",
+    "policy": {"regions": ["EU"]},
+    "expected": [["SEXUAL_ORIENTATION", "sample value"], ["SEX_LIFE", "example note"], ["CRIMINAL_RECORD", "fictional record"]]
+  },
+  {
+    "id": "eu-korean-sensitive-fields",
+    "text": "건강 정보: 예시 질환, 금액: 12.5, 유전 정보: 예시-유전; 생체 정보: 예시-생체; 정치적 견해: 예시-의견; 노동조합 가입: 예시-조합",
+    "policy": {"regions": ["EU"], "languages": ["ko"]},
+    "expected": [["HEALTH", "예시 질환"], ["GENETIC", "예시-유전"], ["BIOMETRIC", "예시-생체"], ["POLITICAL_OPINION", "예시-의견"], ["UNION_MEMBERSHIP", "예시-조합"]]
+  },
+  {
+    "id": "sensitive-fields-can-be-disabled",
+    "text": "Diagnosis: sample condition; 종교: 예시 신념; Name: Avery Example",
+    "policy": {"regions": ["EU"], "sensitive_fields": false},
+    "expected": [["NAME", "Avery Example"]]
+  },
+  {
+    "id": "sensitive-fields-can-be-enabled-outside-eu",
+    "text": "진단명: 예시 질환; diagnosis: sample condition;",
+    "policy": {"regions": ["KR"], "sensitive_fields": true},
+    "expected": [["HEALTH", "예시 질환"], ["HEALTH", "sample condition"]]
+  },
+  {
+    "id": "language-selection-for-fields",
+    "text": "Name: Avery Example; 이름: 예시봄; Mail demo@example.test",
+    "policy": {"regions": [], "languages": ["ko"]},
+    "expected": [["NAME", "예시봄"], ["EMAIL", "demo@example.test"]]
+  },
+  {
+    "id": "kind-selection-before-merge",
+    "text": "Address: Example Road, demo@example.test; Name: Avery Example; Phone: (202) 555-0175",
+    "policy": {"regions": ["US"], "kinds": ["EMAIL"]},
+    "expected": [["EMAIL", "demo@example.test"]]
+  },
+  {
+    "id": "no-optional-word-rules",
+    "text": "Dr. Avery Example met 예시봄 씨. Amount: 42.",
+    "policy": {"word_level": "none"},
+    "expected": []
+  },
+  {
+    "id": "low-person-names-in-english",
+    "text": "Dr. Avery O'Neill arrived. My name is Casey Example.",
+    "policy": {"languages": ["en"], "word_level": "low"},
+    "expected": [["NAME", "Avery O'Neill"], ["NAME", "Casey Example"]]
+  },
+  {
+    "id": "low-initials-inner-capitals-and-name-particles",
+    "text": "Dr. J. Avery McDonald arrived. My name is Casey van der EXAMPLE. Dr. Casey Černý left.",
+    "policy": {"languages": ["en"], "word_level": "low"},
+    "expected": [["NAME", "J. Avery McDonald"], ["NAME", "Casey van der EXAMPLE"], ["NAME", "Casey Černý"]]
+  },
+  {
+    "id": "low-person-names-in-korean",
+    "text": "제 이름은 예시봄입니다. 예시달 님이 보고서를 작성했다.",
+    "policy": {"languages": ["ko"], "word_level": "low"},
+    "expected": [["NAME", "예시봄"], ["NAME", "예시달"]]
+  },
+  {
+    "id": "medium-proper-nouns-with-installed-models",
+    "text": "London has many museums. 서울에서 고양이가 왔다.",
+    "policy": {"word_level": "medium"},
+    "requires_models": true,
+    "expected": [["PROPER_NOUN", "London"], ["PROPER_NOUN", "서울"]]
+  },
+  {
+    "id": "high-common-nouns-with-installed-models",
+    "text": "London has many museums. 서울에서 고양이가 왔다.",
+    "policy": {"word_level": "high"},
+    "requires_models": true,
+    "expected": [["PROPER_NOUN", "London"], ["NOUN", "museums"], ["PROPER_NOUN", "서울"], ["NOUN", "고양이"]]
+  },
+  {
+    "id": "xhigh-word-rules-with-percent-and-decimal",
+    "text": "Café sells 42.5 kg. 지금 확인했다.",
+    "policy": {"word_level": "xhigh"},
+    "expected": [["WORD", "Café"], ["WORD", "sells"], ["WORD", "kg"], ["WORD", "지금"], ["WORD", "확인했다"]]
+  },
+  {
+    "id": "xhigh-english-only",
+    "text": "Report: 구간 합계 25.5",
+    "policy": {"word_level": "xhigh", "languages": ["en"]},
+    "expected": [["WORD", "Report"]]
+  },
+  {
+    "id": "xhigh-latin-and-hangul-extensions",
+    "text": "Nguyễn Ｎａｍｅ ꥠᄀ한글 25",
+    "policy": {"word_level": "xhigh"},
+    "expected": [["WORD", "Nguyễn"], ["WORD", "Ｎａｍｅ"], ["WORD", "ꥠᄀ한글"]]
+  },
+  {
+    "id": "numbers-only-when-selected",
+    "text": "Total -1,234.50; 수량 ９; report 1.e-3.",
+    "policy": {"numbers": true, "kinds": ["NUMBER"]},
+    "expected": [["NUMBER", "-1,234.50"], ["NUMBER", "９"], ["NUMBER", "1.e-3"]]
+  },
+  {
+    "id": "entire-multiline-input",
+    "text": "  A public example\n한글 합계 42.5\t",
+    "policy": {"kinds": []},
+    "mode": "all",
+    "expected": [["ALL", "  A public example\n한글 합계 42.5\t"]]
+  }
+]

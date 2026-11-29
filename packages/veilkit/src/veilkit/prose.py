@@ -4,15 +4,14 @@ import re
 from bisect import bisect_right
 from collections.abc import Mapping
 from dataclasses import dataclass
-from functools import lru_cache
-from os import PathLike, getpid
+from os import PathLike
 from pathlib import Path
-from threading import Lock
 from typing import Literal
 from unicodedata import category, normalize
 
-from ._keyset_store import KeysetStore
-from ._text import RestoredSpan, RestoredText, restore_with_spans
+from ._keyset_store import KeysetReader
+from ._korean import _ForkedAnalyzerError, tokenize
+from .restoration import RestoredSpan, RestoredText, unveil_with_spans
 
 _WINDOW = 28
 _MAX_VALUE = 96
@@ -109,8 +108,6 @@ _PARTICLES = {
     for index, surface in enumerate(forms)
 }
 _SUPPLEMENTS = ("부터", "도", "만")
-_KIWI_LOCK = Lock()
-_KIWI_PID: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,25 +118,11 @@ class _Patch:
     new: str
 
 
-@lru_cache(maxsize=1)
-def _kiwi():
-    try:
-        from kiwipiepy import Kiwi
-    except ImportError:
-        raise ImportError(
-            "Install kiwipiepy separately for Korean grammar repair"
-        ) from None
-    return Kiwi(num_workers=1, integrate_allomorph=False, model_type="cong")
-
-
 def _tokenize(window: str):
-    global _KIWI_PID
-    pid = getpid()
-    if _KIWI_PID is not None and _KIWI_PID != pid:
+    try:
+        return tokenize(window)
+    except _ForkedAnalyzerError:
         return ()
-    _KIWI_PID = pid
-    with _KIWI_LOCK:
-        return _kiwi().tokenize(window)
 
 
 def _cmu_onsets(path: str | PathLike[str]) -> dict[str, bool | None]:
@@ -421,9 +404,11 @@ class ProsePolisher:
         self._vowels = dict(english_vowel_sounds or {})
         self._cmu = _cmu_onsets(cmudict_path) if cmudict_path is not None else {}
 
-    def restore(self, text: str, keyset_id: str, store: KeysetStore) -> str:
+    def unveil(self, text: str, keyset_id: str, store: KeysetReader) -> str:
         """Restore exact values, then repair qualified plain-prose neighbors."""
-        return self._polish(restore_with_spans(text, keyset_id, store))
+        return self._polish(unveil_with_spans(text, keyset_id, store))
+
+    restore = unveil
 
     def _polish(self, exact: RestoredText) -> str:
         text = exact.text

@@ -13,6 +13,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from veilkit import SQLiteKeysetStore
+from veilkit._tokens import _image_value_prefix
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -22,7 +23,7 @@ except ModuleNotFoundError as exc:
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Font
-from veilkit import xlsx, xlsx_bulk
+from veilkit.documents import xlsx, xlsx_bulk
 
 _NATIVE_WHEEL = find_spec("veilkit_native_xlsx")
 _EMAIL = "bulk-pseudonymization-marker@example.invalid"
@@ -109,6 +110,17 @@ class BulkWheelBoundaryTests(unittest.TestCase):
             self._assert_empty_store()
             result = xlsx.pseudonymize(self.data, self.store)
         self.assertEqual(self.store._load(result.keyset_id), {"1": _EMAIL})
+
+    def test_image_keyset_is_not_forwarded_to_the_text_engine(self):
+        keyset_id = "a" * 32
+        self.store._save(keyset_id, (_image_value_prefix(keyset_id) + "snapshot",))
+        with (
+            patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
+            self.assertRaisesRegex(ValueError, r"require image\.unveil"),
+        ):
+            xlsx_bulk.unveil(self.data, keyset_id, self.store)
+        with self.assertRaisesRegex(ValueError, r"require image\.unveil"):
+            xlsx.unveil(self.data, keyset_id, self.store)
 
     def test_invalid_native_output_leaves_no_keyset(self):
         def malformed_output(*_args):
@@ -268,6 +280,28 @@ class XlsxBulkTests(unittest.TestCase):
     def _keyset_count(self):
         with closing(sqlite3.connect(self.path)) as connection:
             return connection.execute("SELECT count(*) FROM keysets").fetchone()[0]
+
+    def test_length_masks_selected_text_fields_and_recovers_the_original(self):
+        self.sheet.append(["Header", "Amount"])
+        self.sheet.append(["연락 " + _EMAIL, 42])
+        source = _serialize(self.source)
+        for mode in ("all", "pii"):
+            with self.subTest(mode=mode):
+                result = xlsx_bulk.veil(
+                    source, self.store, mode=mode, token_mode="length"
+                )
+                masked = self._open_result(result.data).active
+                prefix = "XXX" if mode == "all" else "연락 "
+                expected = prefix + "X" * len(_EMAIL)
+                self.assertEqual(
+                    list(masked.values), [("Header", "Amount"), (expected, 42)]
+                )
+                self.assertEqual(
+                    xlsx_bulk.unveil(
+                        result.data, result.keyset_id, self.store, token_mode="length"
+                    ),
+                    source,
+                )
 
     def test_all_masks_scoped_sparse_values_and_deduplicates(self):
         self.sheet["A1"] = "Header"

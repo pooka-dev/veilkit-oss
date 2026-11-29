@@ -7,18 +7,61 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from veilkit import (
     KeysetNotFoundError,
     SQLiteKeysetStore,
+    detect,
     detect_pii,
     pseudonymize,
     restore,
+    unveil,
+    unveil_with_spans,
+    veil,
 )
 from veilkit._detection import _RULES, _merge_matches, _rule_candidates
 
 
 class DetectionTests(unittest.TestCase):
+    def test_numbers_cover_unicode_decimals_and_preserve_pii_priority(self):
+        token = f"[[veilkit:{'a' * 32}:1]]"
+        source = f"demo8@example.org {token} -1,234.50 ６．０ ١٬٠٠٠٫٥ +.5 1.2e-4 1.e-3."
+        self.assertEqual([match.kind for match in detect(source)], ["EMAIL"])
+        self.assertEqual(
+            [
+                (match.kind, source[match.start : match.end])
+                for match in detect(source, numbers=True)
+            ],
+            [
+                ("EMAIL", "demo8@example.org"),
+                ("NUMBER", "-1,234.50"),
+                ("NUMBER", "６．０"),
+                ("NUMBER", "١٬٠٠٠٫٥"),
+                ("NUMBER", "+.5"),
+                ("NUMBER", "1.2e-4"),
+                ("NUMBER", "1.e-3"),
+            ],
+        )
+
+    def test_nouns_use_source_offsets_and_keep_particles(self):
+        token = f"[[veilkit:{'a' * 32}:cell:1]]"
+        source = f"{token}🙂 부산에서 고양이 두 마리를 봤다"
+        tokens = [
+            SimpleNamespace(start=2, len=2, tag="NNP"),
+            SimpleNamespace(start=4, len=2, tag="JKB"),
+            SimpleNamespace(start=7, len=3, tag="NNG"),
+            SimpleNamespace(start=11, len=1, tag="MM"),
+            SimpleNamespace(start=13, len=2, tag="NNB"),
+        ]
+        with patch("veilkit._detection._tokenize_korean", return_value=tokens):
+            found = detect(source, nouns=True)
+        self.assertEqual(
+            [(match.kind, source[match.start : match.end]) for match in found],
+            [("NOUN", "부산"), ("NOUN", "고양이"), ("NOUN", "마리")],
+        )
+
     def test_rule_landmarks_match_a_full_scan_on_mixed_unicode(self):
         randomizer = random.Random(261127013)
         fragments = (
@@ -114,6 +157,85 @@ class KeysetTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_length_preserves_offsets_and_distinct_equal_length_values(self):
+        source = "🙂 XX 전화 010-0000-0000 / aa@example.org / bb@example.org / 공개 42"
+        matches = detect(source)
+        originals = [source[match.start : match.end] for match in matches]
+        self.assertEqual(
+            originals, ["010-0000-0000", "aa@example.org", "bb@example.org"]
+        )
+        masked = veil(source, self.store, token_mode="length")
+        expected = source
+        for original in originals:
+            expected = expected.replace(original, "X" * len(original))
+        self.assertEqual(masked.text, expected)
+        reopened = SQLiteKeysetStore(self.path, plaintext=True)
+        trace = unveil_with_spans(
+            masked.text, masked.keyset_id, reopened, token_mode="length"
+        )
+        self.assertEqual(trace.text, source)
+        self.assertEqual(
+            [(span.start, span.end, span.original) for span in trace.spans],
+            [
+                (match.start, match.end, original)
+                for match, original in zip(matches, originals, strict=True)
+            ],
+        )
+        self.assertEqual(
+            unveil(masked.text, masked.keyset_id, reopened, token_mode="length"), source
+        )
+
+    def test_length_restoration_rejects_edited_artifacts_and_the_wrong_mode(self):
+        masked = veil("연락 aa@example.org", self.store, token_mode="length")
+        changed = masked.text.replace("연락", "전화")
+        self.assertEqual(len(changed), len(masked.text))
+        with self.assertRaises(KeysetNotFoundError):
+            unveil(changed, masked.keyset_id, self.store, token_mode="length")
+        with self.assertRaises(KeysetNotFoundError):
+            restore(f"[[veilkit:{masked.keyset_id}:1]]", masked.keyset_id, self.store)
+        keyed = veil("연락 aa@example.org", self.store, token_mode="key")
+        with self.assertRaises(KeysetNotFoundError):
+            unveil(keyed.text, keyed.keyset_id, self.store, token_mode="length")
+        with self.assertRaisesRegex(ValueError, "token_mode"):
+            veil("aa@example.org", self.store, token_mode="unknown")
+        with self.assertRaisesRegex(ValueError, "token_mode"):
+            unveil(keyed.text, keyed.keyset_id, self.store, token_mode="unknown")
+
+    def test_full_length_mask_and_empty_keysets_round_trip(self):
+        for source in ("", "한글 e\u0301 🙂\n\ud83d\ude00"):
+            with self.subTest(source=source):
+                masked = pseudonymize(
+                    source, self.store, mode="all", token_mode="length"
+                )
+                self.assertEqual(masked.text, "X" * len(source))
+                self.assertEqual(
+                    restore(
+                        masked.text, masked.keyset_id, self.store, token_mode="length"
+                    ),
+                    source,
+                )
+
+    def test_new_names_restore_legacy_keys_and_optional_matches(self):
+        source = "금액 -34.50, 참조 ９, 연락처 demo@example.org"
+        legacy = pseudonymize(source, self.store)
+        self.assertEqual(unveil(legacy.text, legacy.keyset_id, self.store), source)
+        self.assertEqual(detect(source), detect_pii(source))
+
+        result = veil(legacy.text, self.store, numbers=True)
+        self.assertIn(legacy.text.split()[-1], result.text)
+        self.assertNotIn("-34.50", result.text)
+        self.assertNotIn("９", result.text)
+        self.assertEqual(restore(result.text, result.keyset_id, self.store), legacy.text)
+        trace = unveil_with_spans(result.text, result.keyset_id, self.store)
+        self.assertEqual(trace.text, legacy.text)
+        self.assertEqual([span.original for span in trace.spans], ["-34.50", "９"])
+
+    def test_detector_flags_reject_non_booleans(self):
+        with self.assertRaisesRegex(TypeError, "must be booleans"):
+            detect("", numbers=1)
+        with self.assertRaisesRegex(TypeError, "must be booleans"):
+            veil("", self.store, nouns="false")
 
     def test_requires_an_encryption_key_by_default_before_creating_a_file(self):
         path = self.path.with_name("missing-key.sqlite3")

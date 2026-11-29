@@ -200,6 +200,12 @@ class EncryptedStoreTests(unittest.TestCase):
         reopened = SQLiteKeysetStore(self.path, key=self.key)
         restored = docx.restore(result.data, result.keyset_id, reopened)
         self.assertEqual(Document(BytesIO(restored)).paragraphs[0].text, _EMAIL)
+
+        length = docx.veil(data.getvalue(), self.store, token_mode="length")
+        restored = docx.unveil(
+            length.data, length.keyset_id, reopened, token_mode="length"
+        )
+        self.assertEqual(restored, data.getvalue())
         self._assert_protected(self.path)
 
     def test_migrates_plaintext_and_rotates_keys_without_changing_source(self):

@@ -26,6 +26,7 @@ from ._keyset_store import (
     _database_path,
     _require_encrypted_path,
 )
+from ._tokens import _persistent_keyset_values
 
 if TYPE_CHECKING:
     from rocksdict import Rdict
@@ -199,6 +200,7 @@ class RocksDBKeysetStore:
     def _save(self, keyset_id: str, originals: tuple[str, ...]) -> None:
         self._check_process()
         record = _record_key(keyset_id)
+        originals = _persistent_keyset_values(keyset_id, originals)
         self._put(record, self._cipher.seal_originals(keyset_id, originals))
 
     def _save_entries(

@@ -1,6 +1,6 @@
 # Optional Veilkit native XLSX engines
 
-Use `veilkit.xlsx_bulk` to read an XLSX workbook, pseudonymize or restore selected values, and write a freshly generated XLSX. Calamine reads the values and rust_xlsxwriter creates the output. The core persists and authenticates the keyset. `mode="all"` masks whole text cells in Rust. `mode="pii"` applies the existing detector in Python batches between the Rust reader and writer.
+Use `veilkit.documents.xlsx_bulk` to read and veil selected values in an XLSX workbook. Calamine reads the values and rust_xlsxwriter creates the masked output. The core persists and authenticates the keyset. In key mode, `mode="all"` veils whole text cells in Rust and `unveil` writes a workbook of restored values. `mode="pii"` applies the Python detector in batches. Length mode uses the Python batch callback for both scopes and restores the original workbook bytes.
 
 Use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build the wheel from the repository root.
 
@@ -18,30 +18,32 @@ python -m pip install './packages/veilkit[xlsx,encryption]' "$bulk_wheel"
 ```
 
 ```python
-from veilkit import SQLiteKeysetStore, xlsx_bulk
+from veilkit import SQLiteKeysetStore
+from veilkit.documents import xlsx_bulk
 
 
 def mask_table(source_xlsx: bytes, key: bytes):
     store = SQLiteKeysetStore("keysets.sqlite3", key=key)
-    return xlsx_bulk.pseudonymize(source_xlsx, store, columns=(2, 4), mode="all")
+    return xlsx_bulk.veil(source_xlsx, store, columns=(2, 4), mode="all")
 
 
 def restore_table(masked_xlsx: bytes, keyset_id: str, key: bytes) -> bytes:
     store = SQLiteKeysetStore("keysets.sqlite3", key=key)
-    return xlsx_bulk.restore(masked_xlsx, keyset_id, store)
+    return xlsx_bulk.unveil(masked_xlsx, keyset_id, store)
 ```
 
-Supply the same 32-byte key from your secret manager when masking and restoring. Use this export for cell values. The standard `veilkit.xlsx` adapter supports editing workbooks with formulas and formatting.
+Supply the same 32-byte key from your secret manager when masking and restoring. Use this export for cell values. The standard `veilkit.documents.xlsx` adapter supports editing workbooks with formulas and formatting.
 
 ## Edit an existing workbook
 
 The same wheel includes umya-spreadsheet for scoped edits to existing XLSX files. Select it for both operations.
 
 ```python
-from veilkit import xlsx
+from veilkit.documents import xlsx
 
-masked = xlsx.pseudonymize(source_xlsx, store, columns=(2, 4), engine="umya")
-restored = xlsx.restore(masked.data, masked.keyset_id, store, engine="umya")
+masked = xlsx.veil(source_xlsx, store, columns=(2, 4), engine="umya")
+restored = xlsx.unveil(masked.data, masked.keyset_id, store, engine="umya")
 ```
 
 The adapter prunes unused shared strings and invalidates text formula caches before returning the workbook.
+Use `xlsx.veil(..., mode="all_cells")` with the default openpyxl engine to veil populated cells of every supported type in scope.

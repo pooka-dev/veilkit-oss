@@ -1,144 +1,20 @@
-"""Convert text to scoped placeholders and restore them from a keyset."""
+"""Compatibility imports for the original text API and serialized result classes."""
 
-import re
-from collections.abc import Callable
-from dataclasses import dataclass, field
-from uuid import uuid4
+from .masking import PseudonymizedText, veil
+from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
 
-from ._detection import DictionaryMatcher, detect_pii
-from ._keyset_store import _KEYSET_ID, KeysetStore
+pseudonymize = veil
+restore = unveil
+restore_with_spans = unveil_with_spans
 
-TextEdit = tuple[int, int, str]
-EditText = Callable[[str, bool], list[TextEdit]]
-
-
-@dataclass(frozen=True, slots=True)
-class PseudonymizedText:
-    """Text with placeholders and the identifier needed to restore them."""
-
-    text: str = field(repr=False)
-    keyset_id: str
-
-
-@dataclass(frozen=True, slots=True)
-class RestoredSpan:
-    """One exact replacement in the restored string, using Python string offsets."""
-
-    start: int
-    end: int
-    original: str = field(repr=False)
-
-
-@dataclass(frozen=True, slots=True)
-class RestoredText:
-    """Exact restored text and spans ordered by their occurrence."""
-
-    text: str = field(repr=False)
-    spans: tuple[RestoredSpan, ...]
-
-
-def _token_prefix(keyset_id: str) -> str:
-    return f"[[veilkit:{keyset_id}:"
-
-
-class _Pseudonymizer:
-    def __init__(
-        self, text: str = "", dictionary: DictionaryMatcher | None = None
-    ) -> None:
-        self.keyset_id = uuid4().hex
-        self.prefix = _token_prefix(self.keyset_id)
-        while self.prefix in text:
-            self.keyset_id = uuid4().hex
-            self.prefix = _token_prefix(self.keyset_id)
-        self.ordinals: dict[str, int] = {}
-        self.dictionary = dictionary
-
-    def edits(self, text: str, whole: bool) -> list[TextEdit]:
-        if self.prefix in text:
-            raise ValueError(
-                "An input text unit contains the newly generated token prefix"
-            )
-        if whole and text:
-            spans = [(0, len(text))]
-        else:
-            matches = (
-                detect_pii(text)
-                if self.dictionary is None
-                else detect_pii(text, dictionary=self.dictionary)
-            )
-            spans = [(match.start, match.end) for match in matches]
-        edits: list[TextEdit] = []
-        for start, end in spans:
-            original = text[start:end]
-            ordinal = self.ordinals.setdefault(original, len(self.ordinals) + 1)
-            edits.append((start, end, f"{self.prefix}{ordinal}]]"))
-        return edits
-
-    def save(self, store: KeysetStore) -> None:
-        store._save(self.keyset_id, tuple(self.ordinals))
-
-
-def apply_edits(text: str, edits: list[TextEdit]) -> str:
-    parts: list[str] = []
-    end = 0
-    for start, stop, replacement in edits:
-        parts.extend((text[end:start], replacement))
-        end = stop
-    parts.append(text[end:])
-    return "".join(parts)
-
-
-def pseudonymize(
-    text: str, store: KeysetStore, *, dictionary: DictionaryMatcher | None = None
-) -> PseudonymizedText:
-    """Replace supported PII with tokens and persist their originals."""
-    pseudonymizer = _Pseudonymizer(text, dictionary)
-    result = PseudonymizedText(
-        apply_edits(text, pseudonymizer.edits(text, False)), pseudonymizer.keyset_id
-    )
-    pseudonymizer.save(store)
-    return result
-
-
-def _load_keyset(keyset_id: str, store: KeysetStore) -> dict[str, str]:
-    if not isinstance(keyset_id, str) or _KEYSET_ID.fullmatch(keyset_id) is None:
-        raise ValueError(
-            "keyset_id must be a 32-character lowercase hexadecimal string"
-        )
-    return store._load(keyset_id)
-
-
-def _restorer(keyset_id: str, store: KeysetStore) -> EditText:
-    by_ordinal = _load_keyset(keyset_id, store)
-    prefix = re.escape(_token_prefix(keyset_id))
-    tokens = re.compile(prefix + r"([1-9][0-9]*)\]\]")
-
-    def edits(text: str, _whole: bool) -> list[TextEdit]:
-        return [
-            (match.start(), match.end(), by_ordinal[match[1]])
-            for match in tokens.finditer(text)
-            if match[1] in by_ordinal
-        ]
-
-    return edits
-
-
-def restore(text: str, keyset_id: str, store: KeysetStore) -> str:
-    """Restore exact tokens from the selected keyset in a single pass."""
-    return apply_edits(text, _restorer(keyset_id, store)(text, False))
-
-
-def _trace_restoration(text: str, edits: list[TextEdit]) -> RestoredText:
-    spans = []
-    shift = 0
-    for start, end, original in edits:
-        restored_start = start + shift
-        restored_end = restored_start + len(original)
-        spans.append(RestoredSpan(restored_start, restored_end, original))
-        shift = restored_end - end
-    return RestoredText(apply_edits(text, edits), tuple(spans))
-
-
-def restore_with_spans(text: str, keyset_id: str, store: KeysetStore) -> RestoredText:
-    """Restore exact tokens and record spans in the resulting string."""
-    return _trace_restoration(text, _restorer(keyset_id, store)(text, False))
+__all__ = [
+    "PseudonymizedText",
+    "RestoredSpan",
+    "RestoredText",
+    "pseudonymize",
+    "restore",
+    "restore_with_spans",
+    "unveil",
+    "unveil_with_spans",
+    "veil",
+]

@@ -125,6 +125,24 @@ class UmyaTests(unittest.TestCase):
         self.path = Path(directory) / "keys.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
 
+    def test_length_masks_with_umya_and_restores_the_source(self):
+        source = _workbook()
+        masked = xlsx.veil(
+            source, self.store, engine="umya", sheet="Data", token_mode="length"
+        )
+        with closing(load_workbook(BytesIO(masked.data))) as workbook:
+            self.assertEqual(workbook["Data"]["A2"].value, "X" * len(_PII))
+        self.assertEqual(
+            xlsx.unveil(
+                masked.data,
+                masked.keyset_id,
+                self.store,
+                engine="umya",
+                token_mode="length",
+            ),
+            source,
+        )
+
     def test_prunes_shared_strings_and_string_caches_with_hidden_sheet_intact(self):
         result = xlsx.pseudonymize(
             _workbook(),

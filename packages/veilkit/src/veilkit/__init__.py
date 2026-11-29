@@ -1,26 +1,31 @@
-"""Detect, pseudonymize, and restore sensitive text locally."""
+"""Detect, veil, and unveil local content."""
 
-from ._detection import DictionaryMatcher, PiiMatch, detect_pii
-from ._files import PseudonymizedFile
+from ._detection import DictionaryMatcher, PiiMatch, detect, detect_pii
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_migration import migrate_keyset_store
-from ._keyset_store import KeysetNotFoundError, KeysetStore
+from ._keyset_store import KeysetNotFoundError, KeysetReader, KeysetStore, KeysetWriter
+from ._policy import PII_KINDS, DetectionPolicy
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
-from ._text import (
-    PseudonymizedText,
-    RestoredSpan,
-    RestoredText,
-    pseudonymize,
-    restore,
-    restore_with_spans,
-)
+from .keyset_session import KeysetClosedError, LocalKeysetSession
+from .masking import PseudonymizedFile, PseudonymizedText, veil
+from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
+
+pseudonymize = veil
+restore = unveil
+restore_with_spans = unveil_with_spans
 
 __all__ = [
+    "PII_KINDS",
+    "DetectionPolicy",
     "DictionaryMatcher",
     "KeysetAuthenticationError",
+    "KeysetClosedError",
     "KeysetNotFoundError",
+    "KeysetReader",
     "KeysetStore",
+    "KeysetWriter",
+    "LocalKeysetSession",
     "PiiMatch",
     "PseudonymizedFile",
     "PseudonymizedText",
@@ -28,9 +33,13 @@ __all__ = [
     "RestoredText",
     "RocksDBKeysetStore",
     "SQLiteKeysetStore",
+    "detect",
     "detect_pii",
     "migrate_keyset_store",
     "pseudonymize",
     "restore",
     "restore_with_spans",
+    "unveil",
+    "unveil_with_spans",
+    "veil",
 ]

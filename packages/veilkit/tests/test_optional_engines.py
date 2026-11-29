@@ -7,15 +7,21 @@ from importlib.util import find_spec
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from veilkit import (
+    DetectionPolicy,
     DictionaryMatcher,
     SQLiteKeysetStore,
     csv,
+    detect,
     detect_pii,
     markdown,
     pseudonymize,
     restore,
+    unveil,
+    veil,
 )
 
 
@@ -52,10 +58,159 @@ class DictionaryTests(OptionalTests):
         )
 
 
+@unittest.skipUnless(find_spec("kiwipiepy"), "Install kiwipiepy")
+class NounDetectionTests(OptionalTests):
+    def test_local_korean_analyzer_round_trips_nouns_and_numbers(self):
+        source = "🙂 고양이가 산책을 했다. 눈금은 -3.5였다."
+        matches = detect(source, nouns=True, numbers=True)
+        self.assertIn(
+            ("NOUN", "고양이"), [(m.kind, source[m.start : m.end]) for m in matches]
+        )
+        masked = veil(source, self.store, nouns=True, numbers=True)
+        self.assertNotIn("고양이", masked.text)
+        self.assertNotIn("-3.5", masked.text)
+        self.assertIn("가", masked.text)
+        self.assertEqual(unveil(masked.text, masked.keyset_id, self.store), source)
+
+
 @unittest.skipUnless(
     find_spec("veilkit_native_formats"), "Install the optional native-format wheel"
 )
 class NativeFormatTests(OptionalTests):
+    def test_length_preserves_csv_field_lengths_and_original_bytes(self):
+        source = BOM_UTF8 + 'Name,Keep\r\n홍예시,42\r\n"Jane, Example",18\r\n'.encode()
+        masked = csv.veil(
+            source, self.store, columns=(1, 1), mode="all", token_mode="length"
+        )
+        self.assertEqual(
+            list(std_csv.reader(StringIO(masked.data.decode("utf-8-sig")))),
+            [["Name", "Keep"], ["XXX", "42"], ["X" * len("Jane, Example"), "18"]],
+        )
+        self.assertEqual(
+            csv.unveil(masked.data, masked.keyset_id, self.store, token_mode="length"),
+            source,
+        )
+
+    def test_length_preserves_markdown_emphasis_and_code(self):
+        source = b"**Diagnosis:** _sample condition_.\n\n`keep`\n"
+        policy = DetectionPolicy(regions=["EU"])
+        length = len("sample condition")
+        masked = markdown.veil(source, self.store, policy=policy, token_mode="length")
+        self.assertEqual(
+            masked.data, b"**Diagnosis:** _" + b"X" * length + b"_.\n\n`keep`\n"
+        )
+        self.assertEqual(
+            markdown.unveil(
+                masked.data, masked.keyset_id, self.store, token_mode="length"
+            ),
+            source,
+        )
+        whole = markdown.veil(
+            b"**note**.\n", self.store, mode="all", token_mode="length"
+        )
+        self.assertEqual(whole.data, b"**XXXX**.\n")
+
+    def test_length_rejects_markdown_link_collisions_before_saving(self):
+        source = b"User [aa@example.org].\n\n[XXXXXXXXXXXXXX]: /details\n"
+        with (
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "changes CommonMark structure"),
+        ):
+            markdown.veil(source, self.store, token_mode="length")
+        save.assert_not_called()
+
+        keyed = markdown.veil(source, self.store)
+        self.assertNotIn(b"aa@example.org", keyed.data)
+
+    def test_length_restores_empty_csv_and_markdown_files(self):
+        for adapter in (csv, markdown):
+            with self.subTest(adapter=adapter.__name__):
+                masked = adapter.veil(b"", self.store, token_mode="length")
+                restored = adapter.unveil(
+                    masked.data, masked.keyset_id, self.store, token_mode="length"
+                )
+                self.assertEqual(restored, b"")
+
+    def test_policy_for_csv_and_markdown(self):
+        policy = DetectionPolicy(regions=["EU"])
+        csv_data = b"Note,Amount\r\nCookie ID: sample-cookie,25.5\r\n"
+        result = csv.veil(csv_data, self.store, policy=policy)
+        self.assertNotIn(b"sample-cookie", result.data)
+        self.assertIn(b"25.5", result.data)
+        self.assertEqual(csv.unveil(result.data, result.keyset_id, self.store), csv_data)
+
+        source = (
+            b"## Regular heading\n\nDiagnosis: sample condition\n\n"
+            b"Some **bold text** with \x60code\x60.\n"
+        )
+        for mode in ("pii", "all"):
+            with self.subTest(mode=mode):
+                result = markdown.veil(source, self.store, policy=policy, mode=mode)
+                self.assertNotIn(b"sample condition", result.data)
+                self.assertEqual(b"Regular heading" in result.data, mode == "pii")
+                self.assertIn(b"**", result.data)
+                self.assertIn(b"\x60code\x60", result.data)
+                self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+    def test_markdown_detection_across_emphasis_and_whole_prose_boundaries(self):
+        policy = DetectionPolicy(regions=["EU"])
+        for source in (
+            b"**Diagnosis:** sample condition\n",
+            b"Diagnosis: **sample condition**\n",
+            b"**Diagnosis:** _sample condition_.\n",
+            b"Diagnosis: _sample_ condition.\n",
+        ):
+            with self.subTest(source=source):
+                result = markdown.veil(source, self.store, policy=policy)
+                self.assertNotIn(b"sample", result.data)
+                self.assertNotIn(b"condition", result.data)
+                self.assertEqual(result.data.count(b"_"), source.count(b"_"))
+                self.assertEqual(result.data.count(b"*"), source.count(b"*"))
+                self.assertEqual(
+                    markdown.unveil(result.data, result.keyset_id, self.store), source
+                )
+
+        source = b"This is _private_.\n"
+        result = markdown.veil(source, self.store, mode="all")
+        self.assertNotIn(b"This is", result.data)
+        self.assertNotIn(b"private", result.data)
+        self.assertTrue(result.data.endswith(b"_.\n"))
+        self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+        source = "A 😀_Casey_😀 Z\n".encode()
+        result = markdown.veil(source, self.store, mode="all")
+        self.assertNotIn(b"Casey", result.data)
+        self.assertIn("😀_".encode(), result.data)
+        self.assertIn("_😀".encode(), result.data)
+        self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
+
+    def test_markdown_policy_reports_missing_group_support(self):
+        with (
+            patch(
+                "veilkit.documents.markdown._native_formats.load",
+                return_value=SimpleNamespace(),
+            ),
+            self.assertRaisesRegex(ImportError, "latest veilkit-native-formats"),
+        ):
+            markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
+
+    def test_number_detection_preserves_native_csv_and_markdown_syntax(self):
+        csv_data = b'Amount,Unit\r\n"-1,234.56",kg\r\n'
+        masked_csv = csv.veil(csv_data, self.store, numbers=True)
+        self.assertNotIn(b"1,234.56", masked_csv.data)
+        self.assertEqual(
+            csv.unveil(masked_csv.data, masked_csv.keyset_id, self.store), csv_data
+        )
+
+        markdown_data = b"The amount is -1,234.56. `3.4` stays as code.\n"
+        masked_markup = markdown.veil(markdown_data, self.store, numbers=True)
+        self.assertNotIn(b"1,234.56", masked_markup.data)
+        self.assertIn(b"`3.4`", masked_markup.data)
+        self.assertEqual(
+            markdown.unveil(masked_markup.data, masked_markup.keyset_id, self.store),
+            markdown_data,
+        )
+
     def test_csv_scopes_quoted_utf8_fields_and_keeps_the_header(self):
         source = (
             BOM_UTF8
@@ -158,6 +313,14 @@ class NativeFormatTests(OptionalTests):
             self.assertEqual(output.size, (8, 12))
             self.assertEqual(output.tobytes(), reference.tobytes())
             self.assertEqual(output.info, {})
+        reversible = image.veil(
+            data.getvalue(), self.store, regions=regions, padding=1, pixel_engine="rust"
+        )
+        self.assertEqual(reversible.data, native)
+        self.assertEqual(
+            image.unveil(reversible.data, reversible.keyset_id, self.store),
+            data.getvalue(),
+        )
         with self.assertRaisesRegex(TypeError, "regions"):
             image.redact(data.getvalue(), pixel_engine="rust")
         animation = BytesIO()
