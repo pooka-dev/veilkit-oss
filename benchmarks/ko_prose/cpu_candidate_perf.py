@@ -28,6 +28,8 @@ RC2_VERSION = "0.1.1rc2"
 WARMUP_PAIRS = 2
 MEASURED_PAIRS = 30
 P95_BUDGET_PCT = 20
+MAX_ONE_MINUTE_LOAD = 4.0
+LOAD_POLL_SECONDS = 5
 REGIONS = ("KR", "US", "UK")
 LANGUAGES = ("en", "ko")
 COMPARISONS = {
@@ -108,6 +110,34 @@ def load_average():
     if hasattr(os, "getloadavg"):
         return list(os.getloadavg())
     return None
+
+
+def load_observation():
+    return {"utc": datetime.now(UTC).isoformat(), "load_average": load_average()}
+
+
+def above_load_limit(observation):
+    load = observation["load_average"]
+    return load is not None and load[0] > MAX_ONE_MINUTE_LOAD
+
+
+def wait_for_quiet_host(pauses):
+    observation = load_observation()
+    if not above_load_limit(observation):
+        return observation
+    print(
+        f"Waiting for one-minute load <= {MAX_ONE_MINUTE_LOAD} "
+        f"(currently {observation['load_average'][0]:.2f})",
+        file=sys.stderr,
+    )
+    first = observation
+    highest = observation["load_average"][0]
+    while above_load_limit(observation):
+        highest = max(highest, observation["load_average"][0])
+        time.sleep(LOAD_POLL_SECONDS)
+        observation = load_observation()
+    pauses.append({"start": first, "end": observation, "max_one_minute_load": highest})
+    return observation
 
 
 def offline_evidence(description):
@@ -265,12 +295,24 @@ def measure(process, arm, manifest, *, cold):
 
 
 def pairs(arms, sample, runs, reverse, *, workload, phase):
-    groups = {"warmups": [], "measured": []}
+    groups = {"warmups": [], "measured": [], "excluded": [], "load_pauses": []}
     for index in range(WARMUP_PAIRS + runs):
         order = arms[::-1] if (index + reverse) % 2 else arms
-        pair = {"order": order, "load_average": load_average(), "samples": {}}
-        for arm in order:
-            pair["samples"][arm] = sample(arm)
+        while True:
+            start = wait_for_quiet_host(groups["load_pauses"])
+            pair = {
+                "order": order,
+                "start": start,
+                "samples": {arm: sample(arm) for arm in order},
+                "end": load_observation(),
+            }
+            if not above_load_limit(pair["end"]):
+                break
+            groups["excluded"].append(pair)
+            print(
+                f"Excluded {phase} {workload} pair {index + 1} for host load",
+                file=sys.stderr,
+            )
         group = "warmups" if index < WARMUP_PAIRS else "measured"
         groups[group].append(pair)
     print(
@@ -402,7 +444,7 @@ def run(args):
         raise ValueError("Use a release build of CPython")
     manifest = {name: expected_manifest(name) for name in FIXTURES}
     results = {
-        "schema_version": 1,
+        "schema_version": 2,
         "started_utc": datetime.now(UTC).isoformat(),
         "host": {
             "platform": platform.platform(),
@@ -426,6 +468,10 @@ def run(args):
             "measured_pairs": args.pairs,
             "first_pair_reversed": args.reverse,
             "p95_budget_pct": P95_BUDGET_PCT,
+            "max_one_minute_load": (
+                MAX_ONE_MINUTE_LOAD if hasattr(os, "getloadavg") else None
+            ),
+            "load_poll_seconds": LOAD_POLL_SECONDS,
         },
         "workloads": manifest,
         "comparisons": {},
