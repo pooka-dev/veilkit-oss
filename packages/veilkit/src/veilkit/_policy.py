@@ -12,9 +12,11 @@ Language = Literal["en", "ko"]
 WordLevel = Literal["none", "low", "medium", "high", "xhigh"]
 MaskMode = Literal["pii", "all"]
 
+_KOREAN_PROSE_KINDS = frozenset({"NAME", "ADDRESS", "ORG"})
 PII_KINDS = (
     FIELD_KINDS
     | REGIONAL_KINDS
+    | _KOREAN_PROSE_KINDS
     | {"RRN", "BIZNO", "CARD", "DICTIONARY", "NUMBER", "PROPER_NOUN", "NOUN", "WORD"}
 )
 
@@ -41,6 +43,7 @@ class DetectionPolicy:
     kinds: Collection[str] | None = None
     numbers: bool = False
     sensitive_fields: bool | None = None
+    korean_prose: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -59,6 +62,8 @@ class DetectionPolicy:
             )
         if type(self.numbers) is not bool:
             raise TypeError("numbers must be a boolean")
+        if type(self.korean_prose) is not bool:
+            raise TypeError("korean_prose must be a boolean")
         if (
             self.sensitive_fields is not None
             and type(self.sensitive_fields) is not bool
