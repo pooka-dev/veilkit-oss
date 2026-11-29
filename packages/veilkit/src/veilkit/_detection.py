@@ -8,7 +8,13 @@ from dataclasses import dataclass
 from ._fields import FIELD_KINDS, field_matches
 from ._internet import ipv6_addresses, mailboxes
 from ._korean import tokenize as _tokenize_korean
-from ._policy import DetectionPolicy, MaskMode, _check_policy, _whole_mode
+from ._policy import (
+    _KOREAN_PROSE_KINDS,
+    DetectionPolicy,
+    MaskMode,
+    _check_policy,
+    _whole_mode,
+)
 from ._regions import _luhn, regional_matches
 from ._words import word_matches
 
@@ -374,6 +380,38 @@ def _detect_custom(
     return found
 
 
+def _add_korean_prose(
+    text: str, matches: list[PiiMatch], kinds: frozenset[str] | None
+) -> list[PiiMatch]:
+    from ._ko_prose import prose_matches
+
+    proposals = sorted(
+        (
+            PiiMatch(offset + start, offset + end, kind)
+            for offset, stop in _untokenized_ranges(text)
+            for start, end, kind in prose_matches(text[offset:stop], kinds)
+        ),
+        key=lambda match: (match.start, -match.end),
+    )
+    if not proposals:
+        return matches
+
+    # Keep established detector results exact when a proposal overlaps them.
+    result = []
+    index = 0
+    for proposal in proposals:
+        while index < len(matches) and matches[index].end <= proposal.start:
+            result.append(matches[index])
+            index += 1
+        if (
+            (index == len(matches) or proposal.end <= matches[index].start)
+            and (not result or result[-1].end <= proposal.start)
+        ):
+            result.append(proposal)
+    result.extend(matches[index:])
+    return result
+
+
 def detect(
     text: str,
     *,
@@ -407,7 +445,17 @@ def detect(
         ]
     if detector is not None:
         matches.extend(_detect_custom(text, detector, None if policy is None else policy.kinds))
-        return _merge_matches(matches)
+        matches = _merge_matches(matches)
+    if (
+        policy is not None
+        and policy.korean_prose
+        and "ko" in policy.languages
+        and "KR" in policy.regions
+        and (policy.kinds is None or not _KOREAN_PROSE_KINDS.isdisjoint(policy.kinds))
+        and not text.isascii()
+        and _HANGUL.search(text)
+    ):
+        matches = _add_korean_prose(text, matches, policy.kinds)
     return matches
 
 
