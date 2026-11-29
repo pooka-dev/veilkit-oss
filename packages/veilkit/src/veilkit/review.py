@@ -15,6 +15,8 @@ from ._detection import (
     PiiMatch,
     _detect_custom,
     _merge_matches,
+    _untokenized_ranges,
+    _validate_options,
     detect,
 )
 from ._edits import TextEdit
@@ -46,7 +48,7 @@ class TextReviewCandidate:
 
     start: int
     end: int
-    kind: str
+    kind: str = field(repr=False)
     sources: tuple[Source, ...]
 
 
@@ -55,7 +57,7 @@ class TextReviewPlan:
     """Read-only, process-local analysis tied to an input and a policy revision."""
 
     input_sha256: str = field(repr=False)
-    policy_version: str
+    policy_version: str = field(repr=False)
     mode: MaskMode
     token_mode: TokenMode
     candidates: tuple[TextReviewCandidate, ...]
@@ -81,7 +83,7 @@ class TextReviewSpan:
     source_end: int
     output_start: int
     output_end: int
-    kind: str
+    kind: str = field(repr=False)
     sources: tuple[Source, ...]
     decision: Decision
     ordinal: int | None
@@ -96,9 +98,13 @@ class TextReviewResult:
     spans: tuple[TextReviewSpan, ...]
 
 
-def _input_digest(text: str) -> str:
+def _as_text(text: str) -> str:
     if not isinstance(text, str):
         raise TypeError("text must be a string")
+    return str.__str__(text)
+
+
+def _input_digest(text: str) -> str:
     return sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
@@ -108,8 +114,14 @@ def _check_policy_version(policy_version: str) -> None:
 
 
 def _review_seal(*fields: object) -> bytes:
-    # The payload is an ordered tuple of internal primitives and frozen span records.
+    # The payload is an ordered tuple of internal primitives.
     return digest(_REVIEW_KEY, repr((getpid(), fields)).encode("utf-8"), "sha256")
+
+
+def _candidate_fields(
+    candidates: tuple[TextReviewCandidate, ...],
+) -> tuple[tuple[int, int, str, tuple[Source, ...]], ...]:
+    return tuple((s.start, s.end, s.kind, s.sources) for s in candidates)
 
 
 def _plan_seal(
@@ -120,7 +132,17 @@ def _plan_seal(
     token_mode: TokenMode,
     candidates: tuple[TextReviewCandidate, ...],
 ) -> bytes:
-    return _review_seal(version, input_sha256, policy_version, mode, token_mode, candidates)
+    return _review_seal(
+        version, input_sha256, policy_version, mode, token_mode, _candidate_fields(candidates)
+    )
+
+
+def _approval_seal(
+    plan: TextReviewPlan,
+    kept: frozenset[tuple[int, int]],
+    added: tuple[TextReviewCandidate, ...],
+) -> bytes:
+    return _review_seal(plan._seal, tuple(sorted(kept)), _candidate_fields(added))
 
 
 def _frozen_candidates(candidates: tuple[TextReviewCandidate, ...]) -> bool:
@@ -182,21 +204,9 @@ def _review_candidates(
                     spans = next(matches, None)
                 pending[i] = spans
         result.append(
-            TextReviewCandidate(match.start, match.end, str(match.kind), tuple(sources))
+            TextReviewCandidate(match.start, match.end, str.__str__(match.kind), tuple(sources))
         )
     return tuple(result)
-
-
-def _without_token_matches(text: str, matches: list[PiiMatch]) -> list[PiiMatch]:
-    tokens = iter(_TOKEN.finditer(text))
-    token = next(tokens, None)
-    found = []
-    for match in matches:
-        while token is not None and token.end() <= match.start:
-            token = next(tokens, None)
-        if token is None or match.end <= token.start():
-            found.append(match)
-    return found
 
 
 def analyze_text(
@@ -216,22 +226,25 @@ def analyze_text(
     _validate_token_mode(token_mode)
     if type(token_mode) is not str or type(mode) is not str:
         raise ValueError("Text review modes must be strings")
+    text = _as_text(text)
     input_sha256 = _input_digest(text)
-    source = text
     if mode == "pii" and policy is None and not (nouns or numbers):
         # Legacy policy-less detection can match digits inside existing tokens.
-        source = _TOKEN.sub(lambda match: "\x00" * len(match[0]), text)
-    builtins = detect(
-        source,
-        dictionary=dictionary,
-        nouns=nouns,
-        numbers=numbers,
-        policy=policy,
-        mode=mode,
-    )
-    if source is not text:
-        # A caller's dictionary can itself contain the shielding character.
-        builtins = _without_token_matches(text, builtins)
+        _validate_options(nouns, numbers)
+        builtins = [
+            PiiMatch(start + match.start, start + match.end, match.kind)
+            for start, end in _untokenized_ranges(text)
+            for match in detect(text[start:end], dictionary=dictionary)
+        ]
+    else:
+        builtins = detect(
+            text,
+            dictionary=dictionary,
+            nouns=nouns,
+            numbers=numbers,
+            policy=policy,
+            mode=mode,
+        )
     if mode == "all":
         candidates = tuple(
             TextReviewCandidate(m.start, m.end, m.kind, ("whole",)) for m in builtins
@@ -269,6 +282,7 @@ def approve_text_review(
     """Approve the candidates, with exact keep exceptions and new disjoint ranges."""
     if type(plan) is not TextReviewPlan:
         raise TypeError("Expected a TextReviewPlan")
+    text = _as_text(text)
     _check_plan(text, plan, policy_version)
 
     detected = {(span.start, span.end) for span in plan.candidates}
@@ -290,12 +304,14 @@ def approve_text_review(
         if (
             not isinstance(match, PiiMatch)
             or not _valid_bounds(match.start, match.end, len(text))
-            or type(match.kind) is not str
-            or not match.kind.strip()
+            or not isinstance(match.kind, str)
+            or not str.strip(match.kind)
         ):
             raise ValueError("Manual additions must have valid ranges and kinds")
         additions.append(
-            TextReviewCandidate(match.start, match.end, match.kind, ("manual",))
+            TextReviewCandidate(
+                match.start, match.end, str.__str__(match.kind), ("manual",)
+            )
         )
     added = tuple(sorted(additions, key=lambda span: span.start))
     tokens = iter(_TOKEN.finditer(text)) if plan.mode == "pii" else iter(())
@@ -311,7 +327,7 @@ def approve_text_review(
             raise ValueError("Text review range overlaps an existing Veilkit token")
 
     frozen_kept = frozenset(kept)
-    seal = _review_seal(plan._seal, tuple(sorted(kept)), added)
+    seal = _approval_seal(plan, frozen_kept, added)
     return ApprovedTextReview(plan, frozen_kept, added, seal)
 
 
@@ -328,6 +344,7 @@ def apply_text_review(
     plan = approval.plan
     if type(plan) is not TextReviewPlan:
         raise ValueError("Invalid approved text review plan")
+    text = _as_text(text)
     _check_plan(text, plan, policy_version)
     if (
         type(approval.kept) is not frozenset
@@ -338,7 +355,7 @@ def apply_text_review(
         or not _frozen_candidates(approval.added)
     ):
         raise ValueError("Invalid text review approval fields")
-    seal = _review_seal(plan._seal, tuple(sorted(approval.kept)), approval.added)
+    seal = _approval_seal(plan, approval.kept, approval.added)
     if type(approval._seal) is not bytes or not compare_digest(seal, approval._seal):
         raise ValueError("Text review approval has changed or came from another process")
 
