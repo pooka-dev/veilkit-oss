@@ -60,12 +60,15 @@ class KoreanProseTests(unittest.TestCase):
         )
         self.assertEqual(detect(text, policy=DetectionPolicy(korean_prose=True)), [])
 
-    def test_legacy_field_and_custom_spans_win_over_prose(self):
+    def test_legacy_field_and_custom_merge_semantics_with_prose(self):
         text = "주소: 서울시 성북구 달빛길 25\n작성자 김다온 님"
-        custom = _span(text, "김다온 님", "REVIEWED")
+        custom = _span(text, "다온 님", "REVIEWED")
         self.assertEqual(
             detect(text, policy=DetectionPolicy(korean_prose=True), detector=lambda _: (custom,)),
-            [_span(text, "서울시 성북구 달빛길 25", "ADDRESS"), custom],
+            [
+                _span(text, "서울시 성북구 달빛길 25", "ADDRESS"),
+                _span(text, "김다온 님", "NAME"),
+            ],
         )
         numbers = DetectionPolicy(korean_prose=True, numbers=True)
         address = "서울시 성북구 달빛길 25"
