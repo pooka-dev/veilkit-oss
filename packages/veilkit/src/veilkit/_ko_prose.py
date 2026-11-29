@@ -23,11 +23,34 @@ _PERSON_ACTION = re.compile(
     r"(?:했다|하였다|합니다|했습니다|할|하고|하며|하기로)(?!\w)"
     r"|(?<!\w)(?:읽었다|읽었고|말했다|말하며|답했다|서명했다)(?!\w)"
 )
-_NONPERSON = frozenset({
-    "강의실", "고객사", "공문서", "내부자", "담당자", "대리인", "문서팀", "박물관",
-    "보고서", "신청서", "신청인", "연구소", "연구원", "이메일", "이사회", "인사팀",
-    "임시안", "자료팀", "정기회", "조사단", "참석자", "총무팀", "홍보팀", "회의록",
-})
+_NONPERSON = frozenset(
+    {
+        "강의실",
+        "고객사",
+        "공문서",
+        "내부자",
+        "담당자",
+        "대리인",
+        "문서팀",
+        "박물관",
+        "보고서",
+        "신청서",
+        "신청인",
+        "연구소",
+        "연구원",
+        "이메일",
+        "이사회",
+        "인사팀",
+        "임시안",
+        "자료팀",
+        "정기회",
+        "조사단",
+        "참석자",
+        "총무팀",
+        "홍보팀",
+        "회의록",
+    }
+)
 _CONSONANT_PARTICLES = frozenset({"이", "은", "과", "을"})
 _VOWEL_PARTICLES = frozenset({"가", "는", "와", "를"})
 
@@ -36,9 +59,17 @@ _ORG = re.compile(
     r"교육청|위원회|재단|협회|공단|공사|센터))"
     r"(?:으로|에서|에게|에는|와|과|이|가|은|는|을|를|에|의|도|로)?(?![\w@])"
 )
-_GENERIC_ORG = frozenset({
-    "고객센터", "기술센터", "민원센터", "운영위원회", "지원센터", "안내센터", "인사위원회",
-})
+_GENERIC_ORG = frozenset(
+    {
+        "고객센터",
+        "기술센터",
+        "민원센터",
+        "운영위원회",
+        "지원센터",
+        "안내센터",
+        "인사위원회",
+    }
+)
 
 _SPACE = r"[ \t]{1,8}"
 _ADMIN = (
@@ -62,9 +93,8 @@ def _person_matches(text: str) -> Iterator[tuple[int, int, str]]:
         name = match["name"]
         if name in _NONPERSON:
             continue
-        if (
-            _PERSON_TITLE.match(text, match.end("name"))
-            or _PERSON_LEFT.search(text, max(0, match.start() - 24), match.start())
+        if _PERSON_TITLE.match(text, match.end("name")) or _PERSON_LEFT.search(
+            text, max(0, match.start() - 24), match.start()
         ):
             yield *match.span("name"), "NAME"
             continue
@@ -72,9 +102,8 @@ def _person_matches(text: str) -> Iterator[tuple[int, int, str]]:
         if particle is None:
             continue
         has_final_consonant = (ord(name[-1]) - ord("가")) % 28 != 0
-        if (
-            (particle in _CONSONANT_PARTICLES and not has_final_consonant)
-            or (particle in _VOWEL_PARTICLES and has_final_consonant)
+        if (particle in _CONSONANT_PARTICLES and not has_final_consonant) or (
+            particle in _VOWEL_PARTICLES and has_final_consonant
         ):
             continue
         start = match.end()

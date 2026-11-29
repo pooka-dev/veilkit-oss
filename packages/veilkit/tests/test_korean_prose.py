@@ -3,7 +3,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
-from veilkit import DetectionPolicy, PiiMatch, SQLiteKeysetStore, detect, detect_pii, unveil, veil
+from veilkit import (
+    DetectionPolicy,
+    PiiMatch,
+    SQLiteKeysetStore,
+    detect,
+    detect_pii,
+    unveil,
+    veil,
+)
 
 
 def _span(text, value, kind):
@@ -26,12 +34,16 @@ class KoreanProseTests(unittest.TestCase):
             _span(text, "경기도 수원시 팔달구 작은별길 130-4", "ADDRESS"),
             _span(text, "수원시 팔달구 달빛동 산7", "ADDRESS"),
         ]
-        self.assertEqual(detect(text, policy=DetectionPolicy(korean_prose=True)), expected)
+        self.assertEqual(
+            detect(text, policy=DetectionPolicy(korean_prose=True)), expected
+        )
         for match in expected:
             encoded = text.encode("utf-16-le")
-            start = len(text[:match.start].encode("utf-16-le"))
-            end = len(text[:match.end].encode("utf-16-le"))
-            self.assertEqual(encoded[start:end].decode("utf-16-le"), text[match.start:match.end])
+            start = len(text[: match.start].encode("utf-16-le"))
+            end = len(text[: match.end].encode("utf-16-le"))
+            self.assertEqual(
+                encoded[start:end].decode("utf-16-le"), text[match.start : match.end]
+            )
 
     def test_opt_in_region_language_and_kind_selection(self):
         text = "작성자 한새봄 씨 / 별오름재단 / 서울시 성북구 달빛길 25"
@@ -64,7 +76,11 @@ class KoreanProseTests(unittest.TestCase):
         text = "주소: 서울시 성북구 달빛길 25\n작성자 김다온 님"
         custom = _span(text, "다온 님", "REVIEWED")
         self.assertEqual(
-            detect(text, policy=DetectionPolicy(korean_prose=True), detector=lambda _: (custom,)),
+            detect(
+                text,
+                policy=DetectionPolicy(korean_prose=True),
+                detector=lambda _: (custom,),
+            ),
             [
                 _span(text, "서울시 성북구 달빛길 25", "ADDRESS"),
                 _span(text, "김다온 님", "NAME"),
@@ -72,7 +88,9 @@ class KoreanProseTests(unittest.TestCase):
         )
         numbers = DetectionPolicy(korean_prose=True, numbers=True)
         address = "서울시 성북구 달빛길 25"
-        self.assertEqual(detect(address, policy=numbers), [_span(address, "25", "NUMBER")])
+        self.assertEqual(
+            detect(address, policy=numbers), [_span(address, "25", "NUMBER")]
+        )
 
     def test_tokens_are_boundaries_and_survive_both_masking_modes(self):
         directory = self.enterContext(TemporaryDirectory())
@@ -83,20 +101,25 @@ class KoreanProseTests(unittest.TestCase):
             f"서울시 {previous.text} 성북구 달빛길 25. 주소는 서울시 성북구 달빛길 42이다."
         )
         policy = DetectionPolicy(korean_prose=True)
-        self.assertEqual(detect(text, policy=policy), [
-            _span(text, "김다온", "NAME"),
-            _span(text, "박새봄", "NAME"),
-            _span(text, "서울시 성북구 달빛길 42", "ADDRESS"),
-        ])
+        self.assertEqual(
+            detect(text, policy=policy),
+            [
+                _span(text, "김다온", "NAME"),
+                _span(text, "박새봄", "NAME"),
+                _span(text, "서울시 성북구 달빛길 42", "ADDRESS"),
+            ],
+        )
         for token_mode in ("key", "length"):
             with self.subTest(token_mode=token_mode):
                 result = veil(text, store, policy=policy, token_mode=token_mode)
                 self.assertEqual(result.text.count(previous.text), 2)
                 self.assertEqual(
-                    unveil(result.text, result.keyset_id, store, token_mode=token_mode), text
+                    unveil(result.text, result.keyset_id, store, token_mode=token_mode),
+                    text,
                 )
                 self.assertEqual(
-                    unveil(previous.text, previous.keyset_id, store), "original@example.org"
+                    unveil(previous.text, previous.keyset_id, store),
+                    "original@example.org",
                 )
 
     def test_token_contents_custom_boundaries_and_whole_mode(self):
@@ -115,11 +138,18 @@ class KoreanProseTests(unittest.TestCase):
                     _span(text, "42", "NUMBER"),
                 ]
                 inner = _span(text, "12005", "NUMBER")
-                self.assertEqual(detect(text, policy=policy, detector=lambda _: (inner,)), expected)
+                self.assertEqual(
+                    detect(text, policy=policy, detector=Mock(return_value=(inner,))),
+                    expected,
+                )
                 crossing = PiiMatch(text.index(token) - 1, inner.end, "NAME")
-                with self.assertRaisesRegex(ValueError, "crosses an existing Veilkit token"):
-                    detect(text, policy=policy, detector=lambda _: (crossing,))
-                detector = Mock(side_effect=AssertionError("detector called in whole mode"))
+                with self.assertRaisesRegex(
+                    ValueError, "crosses an existing Veilkit token"
+                ):
+                    detect(text, policy=policy, detector=Mock(return_value=(crossing,)))
+                detector = Mock(
+                    side_effect=AssertionError("detector called in whole mode")
+                )
                 self.assertEqual(
                     detect(text, policy=policy, mode="all", detector=detector),
                     [PiiMatch(0, len(text), "ALL")],
@@ -132,9 +162,12 @@ class KoreanProseTests(unittest.TestCase):
             "user@example.org 010-0000-1234 계좌: 000-2300-999999 901201-1999999"
         )
         self.assertIs(detect_pii, detect)
-        self.assertEqual(detect_pii(text), [
-            _span(text, "user@example.org", "EMAIL"),
-            _span(text, "010-0000-1234", "PHONE"),
-            _span(text, "000-2300-999999", "ACCOUNT"),
-            _span(text, "901201-1999999", "RRN"),
-        ])
+        self.assertEqual(
+            detect_pii(text),
+            [
+                _span(text, "user@example.org", "EMAIL"),
+                _span(text, "010-0000-1234", "PHONE"),
+                _span(text, "000-2300-999999", "ACCOUNT"),
+                _span(text, "901201-1999999", "RRN"),
+            ],
+        )
