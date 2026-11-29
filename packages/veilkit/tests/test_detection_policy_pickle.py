@@ -1,5 +1,7 @@
 import pickle
 import unittest
+from dataclasses import dataclass, field
+from unittest.mock import patch
 
 from veilkit import DetectionPolicy, PiiMatch, detect
 
@@ -49,3 +51,34 @@ class DetectionPolicyPickleTests(unittest.TestCase):
                 policy = pickle.loads(pickle.dumps(original))
                 self.assertEqual(policy, original)
                 self.assertEqual(detect(_TEXT, policy=policy), expected_matches)
+
+    def test_rejects_invalid_pickle_state_and_policy_values(self):
+        states = DetectionPolicy().__getstate__()
+        legacy = states[:6]
+        cases = (
+            (legacy[:5], ValueError, "between 6 and 7 fields"),
+            ([], ValueError, "between 6 and 7 fields"),
+            ([*states, None], ValueError, "between 6 and 7 fields"),
+            ({}, TypeError, "state must be a list"),
+            ([("XX",), *legacy[1:]], ValueError, "regions"),
+            (["KR", *legacy[1:]], TypeError, "regions"),
+            ([*legacy, 1], TypeError, "korean_prose"),
+        )
+        for state, error, message in cases:
+            with self.subTest(state=state):
+                with patch.object(DetectionPolicy, "__getstate__", return_value=state):
+                    payload = pickle.dumps(DetectionPolicy())
+                with self.assertRaisesRegex(error, message):
+                    pickle.loads(payload)
+
+    def test_current_pickle_uses_default_for_an_appended_field(self):
+        @dataclass(frozen=True, slots=True)
+        class ExtendedPolicy(DetectionPolicy):
+            review_kinds: tuple[str, ...] = field(default_factory=lambda: ("NAME",))
+            __setstate__ = DetectionPolicy.__setstate__
+
+        payload = pickle.dumps(DetectionPolicy(korean_prose=True))
+        with patch("veilkit._policy.DetectionPolicy", ExtendedPolicy):
+            policy = pickle.loads(payload)
+
+        self.assertEqual(policy, ExtendedPolicy(korean_prose=True))
