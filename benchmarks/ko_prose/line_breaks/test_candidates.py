@@ -49,32 +49,86 @@ class LineBreakCandidateTests(TestCase):
                 expected = [PiiMatch(0, len(source) - 1, "ADDRESS")] if right.startswith("8541") else []
                 self.assertEqual(actual, expected)
 
+    def test_number_separated_from_nonaddress_unit_is_still_an_item(self):
+        for value in ("2971 건 접수", "12 개 항목", "2048 년 결산", "12-3 번 안건"):
+            with self.subTest(value=value):
+                self.assertEqual(line_break_candidates(f"하루비눗방울로\n{value}")[0], [])
+
     def test_separate_organizations_are_not_joined_inside_protected_field(self):
         source = "보호 기관 은실결연구소\n종이조각센터"
         self.assertEqual(line_break_candidates(source)[0], [])
 
+    def test_organization_joins_general_fields_and_blocks_public_headings(self):
+        for label in ("수신처:", "기관명：", "소속 = ", "의뢰 기관은 "):
+            source = f"{label} 별무게기록\n자료보존연구소"
+            with self.subTest(label=label):
+                self.assertEqual(
+                    line_break_candidates(source)[0],
+                    [PiiMatch(source.index("별무게"), len(source), "ORG")],
+                )
+        for label in ("공개용 수신처:", "【공지】 기관명:", "별첨 수신처:"):
+            with self.subTest(label=label):
+                source = f"{label} 별무게기록\n자료보존연구소"
+                self.assertEqual(line_break_candidates(source)[0], [])
+
     def test_admin_variant_requires_both_ordered_prefix_and_numbered_body(self):
-        for prefix, qualifies in (
-            ("새모래군 찰칵나루읍", True),
-            ("찰칵나루읍 새모래군", False),
-            ("비공개 주소 새모래군 찰칵나루읍", False),
+        for prefix, expected_start in (
+            ("새모래군 찰칵나루읍", 0),
+            ("찰칵나루읍 새모래군", None),
+            ("일반 메모 새모래군 찰칵나루읍", None),
+            ("비공개 주소 새모래군 찰칵나루읍", len("비공개 주소 ")),
+            ("배달 위치 [새모래군 찰칵나루읍", len("배달 위치 [")),
         ):
             for body, numbered in (("달콩물비늘길 7521-38", True), ("달콩물비늘길", False)):
                 source = f"{prefix}\r\n{body}"
                 with self.subTest(prefix=prefix, body=body):
                     self.assertEqual(line_break_candidates(source)[0], [])
                     found, _ = line_break_candidates(source, administrative=True)
-                    expected = [PiiMatch(0, len(source), "ADDRESS")] if qualifies and numbered else []
+                    expected = []
+                    if expected_start is not None and numbered:
+                        expected = [PiiMatch(expected_start, len(source), "ADDRESS")]
                     self.assertEqual(found, expected)
 
         for row in load_corpus("corpus.v2.jsonl"):
-            if "public_admin" in row["tags"]:
-                (kind, start, end, _), = row["forbidden_joins"]
+            if "admin_variant" in row["tags"]:
+                marked = row["forbidden_joins"] or row["spans"]
+                (kind, start, end, _), = marked
                 self.assertEqual(line_break_candidates(row["text"])[0], [])
                 self.assertEqual(
                     line_break_candidates(row["text"], administrative=True)[0],
                     [PiiMatch(start, end, kind)],
                 )
+
+    def test_021_extends_only_guarded_same_line_address_prefix(self):
+        for separator in ("\n", "\r\n"):
+            for before, prefix, included in (
+                ("반송 주소: ", "가람뜰구", True),
+                ("대조 주소는 (", "새벽고리면", True),
+                ("안쪽 ", "서울특별시 가람뜰구", True),
+                ("반송 주소: ", "10시", False),
+                ("반송 주소: ", "끝나면", False),
+                ("반송 주소: ", "친구", False),
+                ("반송 주소: ", "서울시 끝나면", False),
+                ("반송 주소: ", "서울시 친구", False),
+            ):
+                with self.subTest(separator=separator, prefix=prefix):
+                    source = f"{before}{prefix}\t낮별솟음로{separator}7421-86"
+                    start = source.index("낮별")
+                    narrow = PiiMatch(start, len(source), "ADDRESS")
+                    self.assertEqual(line_break_candidates(source)[0], [narrow])
+                    combined, _ = line_break_candidates(source, use_021=True)
+                    self.assertEqual(
+                        combined,
+                        [PiiMatch(len(before) if included else start, len(source), "ADDRESS")],
+                    )
+                    if included:
+                        projected, counts = line_break_candidates(
+                            source, use_021=True, blocked_spans=[(len(before), len(before) + 1)]
+                        )
+                        self.assertEqual(projected, [narrow])
+                        self.assertEqual(
+                            counts, {"blocked_boundary": 1, "same_line_prefix_fallback": 1}
+                        )
 
     def test_token_and_supplied_cut_override_shape(self):
         token = "[[veilkit:feed0220feed0220feed0220feed0220:1]]"
@@ -210,7 +264,8 @@ class ScoreTests(TestCase):
         for path in ("022", "022_with_021"):
             with self.subTest(path=path):
                 self.assertEqual(result[path]["scores"]["CRLF/ADDRESS/exact_tp"], 1)
-                self.assertEqual(result[path]["scores"]["LF/ADDRESS/partial"], 1)
                 self.assertEqual(
                     result[path]["exact_rates"]["CRLF/ADDRESS"], {"precision": 1, "recall": 1}
                 )
+        self.assertEqual(result["022"]["scores"]["LF/ADDRESS/partial"], 1)
+        self.assertEqual(result["022_with_021"]["scores"]["LF/ADDRESS/exact_tp"], 1)
