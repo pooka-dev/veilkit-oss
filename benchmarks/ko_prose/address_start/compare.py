@@ -1,4 +1,4 @@
-"""Run only the frozen 021 synthetic development corpus."""
+"""Score the 021 development corpus or the separate synthetic reviewer cases."""
 
 import argparse
 import hashlib
@@ -25,17 +25,26 @@ from ..generalization.compare import metrics, overlap
 from .candidates import corrected_rules, expand_model_starts
 from .review_checks import check_applied, checked_spans, rejects, token_checks
 
-CORPUS = Path(__file__).with_name("corpus.jsonl")
-CORPUS_SHA = "49a004c40b4f8385d89b87ac37d155d64ab8545d0a1ba87f3daa2c7ad587931b"
+SUITES = {
+    "development": (
+        "corpus.jsonl",
+        "49a004c40b4f8385d89b87ac37d155d64ab8545d0a1ba87f3daa2c7ad587931b",
+    ),
+    "reviewer": (
+        "reviewer_cases.jsonl",
+        "7b00a1e1d329b74b6ea8f022f74fa36d879a2708b8ff3ce88273ab718b316d8c",
+    ),
+}
 OFF = DetectionPolicy(regions=REGIONS)
 BASELINES = {"A-plus-ordered": "A-plus", "B-expanded": "B"}
 MODES = ("key", "length")
 
 
-def load_corpus():
-    data = CORPUS.read_bytes()
-    if hashlib.sha256(data).hexdigest() != CORPUS_SHA:
-        raise ValueError("Frozen 021 corpus hash mismatch")
+def load_corpus(suite):
+    filename, expected_hash = SUITES[suite]
+    data = Path(__file__).with_name(filename).read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected_hash:
+        raise ValueError(f"021 {suite} corpus hash mismatch")
     rows = list(map(json.loads, data.splitlines()))
     for row in rows:
         text = row["text"]
@@ -247,7 +256,7 @@ def structured_check(rules, model, store):
 def line_boundaries():
     for separator in ("\n", "\r\n"):
         prefix = "서울특별시" + separator
-        stem = "종로구 나무우물길 512-27"
+        stem = "대전광역시 서구 나무우물길 512-27"
         text = prefix + stem
         expected = [PiiMatch(len(prefix), len(text), "ADDRESS")]
         model = [PiiMatch(text.index("나무"), len(text), "ADDRESS")]
@@ -289,8 +298,8 @@ def summarize(cases):
     return counts
 
 
-def run(bundle, store):
-    rows = load_corpus()
+def run(suite, bundle, store):
+    rows = load_corpus(suite)
     rules, model = Candidate("A-plus"), Candidate("B", bundle)
     structured = structured_check(rules, model, store)
     token_checks(store)
@@ -334,12 +343,13 @@ def run(bundle, store):
             row_cases[name] = case
             cases.setdefault(name, []).append(case)
     return {
-        "corpus_sha256": CORPUS_SHA,
+        "suite": suite,
+        "corpus_sha256": SUITES[suite][1],
         "cases": len(rows),
         "checks": {
             "structured_kinds": structured,
             "review_modes": MODES,
-            "protected_token_cases": 4,
+            "protected_token_cases": sum(bool(row["tokens"]) for row in rows),
             "line_barriers": ["LF", "CRLF"],
             "review_paths_per_mode": len(rows) * len(cases),
         },
@@ -350,12 +360,13 @@ def run(bundle, store):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=SUITES, default="development")
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
         store = SQLiteKeysetStore(Path(directory) / "synthetic.sqlite3", plaintext=True)
-        report = run(args.bundle, store)
+        report = run(args.suite, args.bundle, store)
     args.output.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

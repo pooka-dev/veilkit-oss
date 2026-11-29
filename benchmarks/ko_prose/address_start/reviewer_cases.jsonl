@@ -1,0 +1,18 @@
+{"id":"review-verb-ending","family":"prefix-control","text":"회의가 끝나면 아홉돛대로 358-29에서 만나자.","spans":[["ADDRESS",8,20]],"public":[["non_address_prefix",4,7]],"tokens":[]}
+{"id":"review-time-10","family":"prefix-control","text":"내일 오전 10시 나래솜로 12-3에서 만나자.","spans":[["ADDRESS",10,19]],"public":[["non_address_prefix",6,9]],"tokens":[]}
+{"id":"review-time-3","family":"prefix-control","text":"새벽 3시 해솜다리로 418-72에 도착했다.","spans":[["ADDRESS",6,18]],"public":[["non_address_prefix",3,5]],"tokens":[]}
+{"id":"review-common-friend","family":"prefix-control","text":"친구 해솜다리로 418-72에 들렀다.","spans":[["ADDRESS",3,15]],"public":[["non_address_prefix",0,2]],"tokens":[]}
+{"id":"review-neighbor-name","family":"prefix-control","text":"수령인 김민구 해솜다리로 418-72로 보내 주세요.","spans":[["ADDRESS",8,20]],"public":[["neighbor_name",4,7]],"tokens":[]}
+{"id":"review-common-we","family":"prefix-control","text":"우리 해솜다리로 418-72 사무실로 옮겼다.","spans":[["ADDRESS",3,15]],"public":[["non_address_prefix",0,2]],"tokens":[]}
+{"id":"review-move","family":"prefix-control","text":"같이 이동 해솜다리로 418-72까지 갔다.","spans":[["ADDRESS",6,18]],"public":[["non_address_prefix",3,5]],"tokens":[]}
+{"id":"review-numbered-neighborhood","family":"official-province","text":"서울특별시 중구 명동2가 해솜다리로 418-72","spans":[["ADDRESS",0,26]],"public":[],"tokens":[]}
+{"id":"review-layered-province","family":"official-province","text":"경기도 수원시 영통구 매탄동 해솜다리로 418-72","spans":[["ADDRESS",0,28]],"public":[],"tokens":[]}
+{"id":"review-alias-gyeonggi","family":"bare-province","text":"경기 수원시 영통구 해솜다리로 418-72","spans":[["ADDRESS",0,23]],"public":[],"tokens":[]}
+{"id":"review-alias-seoul","family":"bare-province","text":"서울 종로구 해솜다리로 418-72","spans":[["ADDRESS",0,19]],"public":[],"tokens":[]}
+{"id":"review-layered-island","family":"official-province","text":"제주특별자치도 제주시 애월읍 고내리 해솜다리로 418-72","spans":[["ADDRESS",0,32]],"public":[],"tokens":[]}
+{"id":"review-full-province","family":"official-province","text":"충청북도 청주시 상당구 해솜다리로 418-72","spans":[["ADDRESS",0,25]],"public":[],"tokens":[]}
+{"id":"review-tab-emoji","family":"official-province","text":"📦 é 서울특별시\t종로구  해솜다리로 418-72","spans":[["ADDRESS",5,28]],"public":[],"tokens":[]}
+{"id":"review-punctuation","family":"prefix-control","text":"부산광역시, 해솜다리로 418-72","spans":[["ADDRESS",7,19]],"public":[["public_place",0,5]],"tokens":[]}
+{"id":"review-neighbor-org","family":"prefix-control","text":"모눈유리연구소 해솜다리로 418-72","spans":[["ADDRESS",8,20]],"public":[["neighbor_org",0,7]],"tokens":[]}
+{"id":"review-lot","family":"lot","text":"한빛동 산 12-3","spans":[["ADDRESS",0,10]],"public":[],"tokens":[]}
+{"id":"review-compact-official","family":"official-province","text":"세종시 해솜다리로 418-72","spans":[["ADDRESS",0,16]],"public":[],"tokens":[]}
