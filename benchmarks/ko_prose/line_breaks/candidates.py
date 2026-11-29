@@ -9,7 +9,14 @@ from veilkit._detection import _TOKEN
 
 from ..address_start.candidates import administrative_start, corrected_rules
 from ..generalization.candidates import select_rules
-from ..generalization.improved_rules import _ADDRESS, _LOT, _NUMBER, improved_matches
+from ..generalization.improved_rules import (
+    _ADDRESS,
+    _ADDRESS_CUE,
+    _LOT,
+    _NUMBER,
+    _ORG_CUE,
+    improved_matches,
+)
 from .span_projection import ProjectionError, _LINE_BREAK, _mark, build_analysis_view
 
 _ROAD_HEAD = re.compile(
@@ -18,13 +25,17 @@ _ROAD_HEAD = re.compile(
 _LOT_HEAD = re.compile(rf"(?<![\w@]){_LOT}$")
 _NUMBER_HEAD = re.compile(rf"(?:산[ \t]*)?{_NUMBER}(?:번지)?(?![\w@-]|\.[0-9])")
 _DATE_OR_ITEM = re.compile(
-    r"(?:[0-9]{4}\.[ \t]*[0-9]{1,2}\.|[0-9]+(?:-[0-9]+)?[.)][ \t]+)"
+    rf"(?:[0-9]{{4}}\.[ \t]*[0-9]{{1,2}}\.|[0-9]+(?:-[0-9]+)?[.)][ \t]+|"
+    rf"{_NUMBER}[ \t]+(?:건|개|명|년|월|일|회|점|부)(?![\w@])|"
+    rf"{_NUMBER}[ \t]+번[ \t]+(?:항목|안건|목록)(?![\w@]))"
 )
 _DETAIL = r"(?:[0-9]{1,5}[동호층]|지하[ \t]*[0-9]{1,5}층)"
 _DETAIL_HEAD = re.compile(rf"{_DETAIL}(?:[ \t]+{_DETAIL}){{0,3}}(?![\w@])")
-_LOCAL_ADMIN = re.compile(
-    r"[가-힣][가-힣0-9]{0,11}[시군구][ \t]+[가-힣][가-힣0-9]{0,11}[읍면동리]"
-)
+_LOCAL_UPPER = r"[가-힣][가-힣0-9]{1,11}[시군구]"
+_LOCAL_LOWER = r"[가-힣][가-힣0-9]{1,11}[읍면동리]"
+_LOCAL_ORDERED = re.compile(rf"(?<![\w@]){_LOCAL_UPPER}[ \t]+{_LOCAL_LOWER}[ \t]+\Z")
+_LOCAL_SINGLE = re.compile(rf"(?<![\w@])(?:{_LOCAL_UPPER}|{_LOCAL_LOWER})[ \t]+\Z")
+_ORDINARY_PREFIX = re.compile(r"^친구$|(?:가|오|되|으|나|다)면$")
 _NAME_CHAR = r"[가-힣一-鿿\U00020000-\U000323af]"
 _ORG_LEFT = re.compile(rf"(?<!{_NAME_CHAR}){_NAME_CHAR}{{2,24}}$")
 _ORG_RIGHT = re.compile(
@@ -33,11 +44,39 @@ _ORG_RIGHT = re.compile(
     r"(?=(?:으로|에서|에게|의|은|는|에)?(?![\w@]))"
 )
 _ORG_FIELD = re.compile(
-    r"(?<!\w)(?:비공개[ \t]+수신처|보호[ \t]+참조|보호[ \t]+기관)[ \t]*(?:[:：=])?$"
+    rf"(?<!\w)(?:(?:{_ORG_CUE}|수신처|수신[ \t]*기관|발신처|소속|제출처)"
+    r"(?:은|는|이|가)?[ \t]*(?:[:：=])?|(?:참조|기관)[ \t]*[:：=]|"
+    r"(?:보호|비공개|내부)[ \t]+(?:참조|기관)[ \t]*(?:[:：=])?)$"
 )
 _QUOTES = {"«": "»", "“": "”", "‘": "’", "「": "」", "『": "』", '"': '"'}
 _ITEM = re.compile(r"^[ \t]*(?:[-*•▪]|[0-9]+[.)])[ \t]+")
-_PUBLIC_HEADING = re.compile(r"^[ \t]*(?:공개|안내|목록|참고)(?:[ \t]+|$)")
+_PUBLIC_HEADING = re.compile(
+    r"^[ \t]*(?:[【\[][ \t]*)?(?:공개(?:용|판)?|안내|공지|게시|목록|참고|"
+    r"표제|부록|별첨|항목)(?=[ \t:：\]】]|$)"
+)
+_OPEN_BOUNDARY = "([【〈《「『«“‘\"':：=,;–—"
+
+
+def _guarded_admin_start(left, anchor, *, across_break=False):
+    named = administrative_start(left, anchor)
+    prefix = left[:anchor]
+    candidates = [named] if named < anchor else []
+    if local := _LOCAL_ORDERED.search(prefix):
+        candidates.append(local.start())
+    if not across_break and (local := _LOCAL_SINGLE.search(prefix)):
+        candidates.append(local.start())
+    for start in sorted(set(candidates)):
+        before = prefix[:start].rstrip()
+        address_field = _ADDRESS_CUE.search(before.rstrip(_OPEN_BOUNDARY + " \t"))
+        if start != named and not across_break and not address_field:
+            continue
+        if (
+            across_break and before and before[-1] not in _OPEN_BOUNDARY and not address_field
+        ):
+            continue
+        if not any(_ORDINARY_PREFIX.search(word) for word in prefix[start:].split()):
+            return start
+    return anchor
 
 
 def _address(left, right, administrative):
@@ -65,10 +104,10 @@ def _address(left, right, administrative):
     if administrative:
         body = _ADDRESS.match(right)
         prefix = left + " "
-        if body and (
-            _LOCAL_ADMIN.fullmatch(left) or administrative_start(prefix, len(prefix)) == 0
-        ):
-            return 0, body.end()
+        if body:
+            start = _guarded_admin_start(prefix, len(prefix), across_break=True)
+            if start < len(prefix):
+                return start, body.end()
     return None
 
 
@@ -92,7 +131,9 @@ def _organization(left, right):
     return None
 
 
-def line_break_candidates(text, *, administrative=False, blocked_spans=(), cuts=()):
+def line_break_candidates(
+    text, *, administrative=False, use_021=False, blocked_spans=(), cuts=()
+):
     breaks = tuple(_LINE_BREAK.finditer(text))
     if not breaks:
         return [], Counter()
@@ -132,17 +173,22 @@ def line_break_candidates(text, *, administrative=False, blocked_spans=(), cuts=
         ):
             if span is None:
                 continue
-            start, end = span
-            try:
-                projected = view.project(left_start + start, right_start + end)
-            except ProjectionError as error:
-                counts[error.reason] += 1
-                counts.update(
-                    ("blocked_separator", separator)
-                    for separator in error.blocked_separators
-                )
-            else:
+            base, end = span
+            corrected = _guarded_admin_start(left, base) if kind == "ADDRESS" and use_021 else base
+            for start in (corrected, base) if corrected < base else (base,):
+                try:
+                    projected = view.project(left_start + start, right_start + end)
+                except ProjectionError as error:
+                    counts[error.reason] += 1
+                    counts.update(
+                        ("blocked_separator", separator)
+                        for separator in error.blocked_separators
+                    )
+                    continue
                 proposals.append(PiiMatch(*projected, kind))
+                if start != corrected:
+                    counts["same_line_prefix_fallback"] += 1
+                break
     return proposals, counts
 
 
@@ -214,7 +260,9 @@ def comparison_extras(
     ]
     counts = Counter()
     if line_breaks:
-        proposals, counts = line_break_candidates(text, administrative=administrative)
+        proposals, counts = line_break_candidates(
+            text, administrative=administrative, use_021=use_021
+        )
         new_extras, conflicts = review_extras(text, proposals, [*builtins, *same_line])
         same_line.extend(new_extras)
         counts.update(conflicts)
