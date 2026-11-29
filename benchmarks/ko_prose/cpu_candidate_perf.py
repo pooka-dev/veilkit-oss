@@ -121,9 +121,15 @@ def above_load_limit(observation):
     return load is not None and load[0] > MAX_ONE_MINUTE_LOAD
 
 
-def wait_for_quiet_host(pauses):
+def window_closed(observation, deadline):
+    return (
+        deadline is not None and datetime.fromisoformat(observation["utc"]) >= deadline
+    )
+
+
+def wait_for_quiet_host(pauses, deadline):
     observation = load_observation()
-    if not above_load_limit(observation):
+    if window_closed(observation, deadline) or not above_load_limit(observation):
         return observation
     print(
         f"Waiting for one-minute load <= {MAX_ONE_MINUTE_LOAD} "
@@ -132,7 +138,7 @@ def wait_for_quiet_host(pauses):
     )
     first = observation
     highest = observation["load_average"][0]
-    while above_load_limit(observation):
+    while above_load_limit(observation) and not window_closed(observation, deadline):
         highest = max(highest, observation["load_average"][0])
         time.sleep(LOAD_POLL_SECONDS)
         observation = load_observation()
@@ -294,21 +300,26 @@ def measure(process, arm, manifest, *, cold):
     return result
 
 
-def pairs(arms, sample, runs, reverse, *, workload, phase):
+def pairs(arms, sample, runs, reverse, *, workload, phase, deadline):
     groups = {"warmups": [], "measured": [], "excluded": [], "load_pauses": []}
     for index in range(WARMUP_PAIRS + runs):
         order = arms[::-1] if (index + reverse) % 2 else arms
         while True:
-            start = wait_for_quiet_host(groups["load_pauses"])
+            start = wait_for_quiet_host(groups["load_pauses"], deadline)
+            if window_closed(start, deadline):
+                return groups | {"complete": False, "window_closed": start}
             pair = {
                 "order": order,
                 "start": start,
                 "samples": {arm: sample(arm) for arm in order},
                 "end": load_observation(),
             }
+            if window_closed(pair["end"], deadline):
+                groups["excluded"].append(pair | {"reason": "window_closed"})
+                return groups | {"complete": False, "window_closed": pair["end"]}
             if not above_load_limit(pair["end"]):
                 break
-            groups["excluded"].append(pair)
+            groups["excluded"].append(pair | {"reason": "host_load"})
             print(
                 f"Excluded {phase} {workload} pair {index + 1} for host load",
                 file=sys.stderr,
@@ -318,19 +329,21 @@ def pairs(arms, sample, runs, reverse, *, workload, phase):
     print(
         f"{phase} {workload} {' / '.join(arms)}: {runs} pairs verified", file=sys.stderr
     )
-    return groups
+    return groups | {"complete": True}
 
 
-def cold_pairs(pythons, arms, name, manifest, runs, reverse):
+def cold_pairs(pythons, arms, name, manifest, runs, reverse, deadline):
     def sample(arm):
         with session(pythons[arm], arm) as (process, ready):
             load_fixture(process, name, manifest)
             return ready | measure(process, arm, manifest, cold=True)
 
-    return pairs(arms, sample, runs, reverse, workload=name, phase="cold")
+    return pairs(
+        arms, sample, runs, reverse, workload=name, phase="cold", deadline=deadline
+    )
 
 
-def warm_pairs(pythons, arms, name, manifest, runs, reverse):
+def warm_pairs(pythons, arms, name, manifest, runs, reverse, deadline):
     with ExitStack() as stack:
         if pythons[arms[0]] == pythons[arms[1]]:
             process, _ = stack.enter_context(session(pythons[arms[0]], *arms))
@@ -345,7 +358,9 @@ def warm_pairs(pythons, arms, name, manifest, runs, reverse):
         def sample(arm):
             return measure(workers[arm], arm, manifest, cold=False)
 
-        return pairs(arms, sample, runs, reverse, workload=name, phase="warm")
+        return pairs(
+            arms, sample, runs, reverse, workload=name, phase="warm", deadline=deadline
+        )
 
 
 def audit_install(python, wheel, source, version):
@@ -444,7 +459,7 @@ def run(args):
         raise ValueError("Use a release build of CPython")
     manifest = {name: expected_manifest(name) for name in FIXTURES}
     results = {
-        "schema_version": 2,
+        "schema_version": 3,
         "started_utc": datetime.now(UTC).isoformat(),
         "host": {
             "platform": platform.platform(),
@@ -472,6 +487,10 @@ def run(args):
                 MAX_ONE_MINUTE_LOAD if hasattr(os, "getloadavg") else None
             ),
             "load_poll_seconds": LOAD_POLL_SECONDS,
+            "window_start_utc": args.window_start.isoformat()
+            if args.window_start
+            else None,
+            "window_end_utc": args.window_end.isoformat() if args.window_end else None,
         },
         "workloads": manifest,
         "comparisons": {},
@@ -480,21 +499,54 @@ def run(args):
         ("rc2_default", "rc2_multi_off", "rc2_multi_on"), args.rc2_python
     )
     pythons["baseline_default"] = args.base_python
-    for comparison, arms in COMPARISONS.items():
-        results["comparisons"][comparison] = {}
-        for name, fixture in manifest.items():
-            cold = cold_pairs(pythons, arms, name, fixture, args.pairs, args.reverse)
-            warm = warm_pairs(pythons, arms, name, fixture, args.pairs, args.reverse)
-            results["comparisons"][comparison][name] = {
-                "cold": cold,
-                "warm": warm,
-                "summary": summarize(name, arms, cold, warm),
-            }
+    if args.window_start:
+        delay = (args.window_start - datetime.now(UTC)).total_seconds()
+        if delay > 0:
+            time.sleep(delay)
+    results["complete"] = measure_comparisons(results, pythons, manifest, args)
     results["host"]["end_load_average"] = load_average()
     results["ended_utc"] = datetime.now(UTC).isoformat()
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(results, output, separators=(",", ":"))
         output.write("\n")
+
+
+def measure_comparisons(results, pythons, manifest, args):
+    # Prioritize the gate and the mixed workload if the measurement window closes.
+    order = (
+        "korean_mixed_1mib",
+        "ascii_1mib_clear",
+        "ascii_1mib_dense_email",
+        "korean_10000_chars",
+    )
+    for phase, measure_phase in (("warm", warm_pairs), ("cold", cold_pairs)):
+        for comparison in ("b", "a"):
+            arms = COMPARISONS[comparison]
+            records = results["comparisons"].setdefault(comparison, {})
+            for name in order:
+                record = records.setdefault(name, {})
+                groups = measure_phase(
+                    pythons,
+                    arms,
+                    name,
+                    manifest[name],
+                    args.pairs,
+                    args.reverse,
+                    args.window_end,
+                )
+                record[phase] = groups
+                if not groups["complete"]:
+                    return False
+                if phase == "cold":
+                    record["summary"] = summarize(name, arms, groups, record["warm"])
+    return True
+
+
+def utc_timestamp(value):
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        raise argparse.ArgumentTypeError("Include an explicit time-zone offset")
+    return stamp.astimezone(UTC)
 
 
 def main():
@@ -510,6 +562,14 @@ def main():
     parser.add_argument("--cpu", required=True, help="Host CPU model")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
+        "--window-start", type=utc_timestamp, help="Earliest pair start (ISO 8601)"
+    )
+    parser.add_argument(
+        "--window-end",
+        type=utc_timestamp,
+        help="Save partial data at this deadline (ISO 8601)",
+    )
+    parser.add_argument(
         "--offline-evidence", help="OS isolation evidence on non-macOS hosts"
     )
     parser.add_argument(
@@ -524,6 +584,8 @@ def main():
     args = parser.parse_args()
     if args.pairs < 1:
         parser.error("--pairs must be positive")
+    if args.window_start and args.window_end and args.window_start >= args.window_end:
+        parser.error("--window-start must precede --window-end")
     if args.output.exists():
         parser.error("--output must be a new path")
     run(args)
