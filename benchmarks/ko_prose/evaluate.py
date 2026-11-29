@@ -22,7 +22,9 @@ def configure(e0, profile):
     original = e0["load_tool"]
     if profile in {"default", "region", "pos"}:
         return {
-            "default": "veilkit-default", "region": "veilkit", "pos": "veilkit-pos"
+            "default": "veilkit-default",
+            "region": "veilkit",
+            "pos": "veilkit-pos",
         }[profile]
 
     def load_tool(name):
@@ -71,7 +73,9 @@ def compare(before, after, records):
             continue
         prior, current = old[case_id], new[case_id]
         if "error" in prior or "error" in current:
-            changes.append({"id": case_id, "errors": [prior.get("error"), current.get("error")]})
+            changes.append(
+                {"id": case_id, "errors": [prior.get("error"), current.get("error")]}
+            )
             continue
         expected = set(map(tuple, row["spans"]))
         prior_spans = set(map(tuple, prior["spans"]))
@@ -80,49 +84,66 @@ def compare(before, after, records):
         prior_hits = hits(prior["raw_spans"], row["negatives"])
         current_hits = hits(current["raw_spans"], row["negatives"])
         if added or removed or prior_hits != current_hits:
-            changes.append({
-                "id": case_id,
-                "language": row["language"],
-                "region": row["region"],
-                "slice": row["slice"],
-                "marked": row["marked"],
-                "new_tp": sorted(added & expected),
-                "lost_tp": sorted(removed & expected),
-                "new_fp": sorted(added - expected),
-                "removed_fp": sorted(removed - expected),
-                "new_confusion_hits": sorted(current_hits - prior_hits),
-                "removed_confusion_hits": sorted(prior_hits - current_hits),
-            })
+            changes.append(
+                {
+                    "id": case_id,
+                    "language": row["language"],
+                    "region": row["region"],
+                    "slice": row["slice"],
+                    "marked": row["marked"],
+                    "new_tp": sorted(added & expected),
+                    "lost_tp": sorted(removed & expected),
+                    "new_fp": sorted(added - expected),
+                    "removed_fp": sorted(removed - expected),
+                    "new_confusion_hits": sorted(current_hits - prior_hits),
+                    "removed_confusion_hits": sorted(prior_hits - current_hits),
+                }
+            )
     return changes
 
 
 def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--e0", type=Path, required=True, help="Frozen E0 Python evaluator")
-    parser.add_argument("--corpus", type=Path, required=True, help="Frozen synthetic E0 JSONL")
+    parser.add_argument(
+        "--e0", type=Path, required=True, help="Frozen E0 Python evaluator"
+    )
+    parser.add_argument(
+        "--corpus", type=Path, required=True, help="Frozen synthetic E0 JSONL"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--profile", choices=PROFILES, required=True)
     parser.add_argument("--split", choices=("tuning", "holdout"), default="holdout")
-    parser.add_argument("--compare", type=Path, help="Baseline predictions JSONL for the same split")
+    parser.add_argument(
+        "--compare", type=Path, help="Baseline predictions JSONL for the same split"
+    )
     args = parser.parse_args()
 
     e0 = {"__name__": "e0_baseline", "__file__": str(args.e0)}
-    exec(compile(verified_bytes(args.e0, EVALUATOR_SHA), str(args.e0), "exec"), e0)
-    records = list(map(json.loads, verified_bytes(args.corpus, CORPUS_SHA).splitlines()))
+    # Execute the verified bytes so the scored protocol cannot drift between check and load.
+    exec(compile(verified_bytes(args.e0, EVALUATOR_SHA), str(args.e0), "exec"), e0)  # noqa: S102
+    records = list(
+        map(json.loads, verified_bytes(args.corpus, CORPUS_SHA).splitlines())
+    )
     e0["verify"](records)
     # The E0 scorer operates on a holdout label. Select a split before adapting it.
-    selected = [dict(row, split="holdout") for row in records if row["split"] == args.split]
+    selected = [
+        dict(row, split="holdout") for row in records if row["split"] == args.split
+    ]
     name = configure(e0, args.profile)
     args.output.mkdir(parents=True, exist_ok=True)
     e0["evaluate"](selected, name, args.output)
 
     path = args.output / f"{name}.json"
     report = json.loads(path.read_text(encoding="utf-8"))
-    report.update(split=args.split, corpus_sha256=CORPUS_SHA, evaluator_sha256=EVALUATOR_SHA)
+    report.update(
+        split=args.split, corpus_sha256=CORPUS_SHA, evaluator_sha256=EVALUATOR_SHA
+    )
     if args.profile.startswith("ko-prose-"):
         for score in report["scores"]:
             prose_scope = score["language"] in ("ko", "mixed") and (
@@ -134,7 +155,9 @@ def main():
                 score["supported"] = prose_scope
     write_json(path, report)
     if args.compare:
-        changes = compare(args.compare, args.output / f"{name}-predictions.jsonl", selected)
+        changes = compare(
+            args.compare, args.output / f"{name}-predictions.jsonl", selected
+        )
         write_json(args.output / f"{name}-changes.json", changes)
     print(f"{args.split}: {report['completed']}/{report['attempted']} scored; {path}")
 
