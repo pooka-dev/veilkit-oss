@@ -104,22 +104,20 @@ def check_readme_quickstarts(python: Path, directory: Path) -> None:
         )
 
 
-def check_cpu_dependencies(python: Path, wheel: Path, report: Path) -> None:
+def check_cpu_dependencies(python: Path, wheel: Path, wheelhouse: Path) -> None:
     print("Checking the resolved dependencies of all and Office extras", flush=True)
     run_pip(
         python,
         wheel.parent,
-        "install",
-        "--dry-run",
-        "--ignore-installed",
+        "download",
         "--only-binary=:all:",
-        "--report",
-        report,
+        "--dest",
+        wheelhouse,
         f"./{wheel.name}[all,docx,hwpx,pptx,xlsx]",
     )
+    resolved = sorted(wheelhouse.glob("*.whl"))
     packages = {
-        item["metadata"]["name"].lower().replace("_", "-")
-        for item in json.loads(report.read_text(encoding="utf-8"))["install"]
+        file.name.split("-", 1)[0].lower().replace("_", "-") for file in resolved
     }
     runtimes = {
         "torch",
@@ -147,13 +145,16 @@ def check_cpu_dependencies(python: Path, wheel: Path, report: Path) -> None:
         raise ValueError(
             f"CPU installation includes acceleration packages: {', '.join(accelerated)}"
         )
-    with ZipFile(wheel) as package:
-        if any(
-            Path(name).suffix.lower()
-            in {".onnx", ".safetensors", ".pt", ".engine", ".tflite"}
-            for name in package.namelist()
-        ):
-            raise ValueError("The core wheel includes model weights")
+    model_suffixes = {".onnx", ".safetensors", ".pt", ".pth", ".engine", ".tflite"}
+    for file in [wheel, *(entry for entry in resolved if entry.name != wheel.name)]:
+        with ZipFile(file) as package:
+            if any(
+                Path(name).suffix.lower() in model_suffixes
+                for name in package.namelist()
+            ):
+                raise ValueError(
+                    f"CPU installation includes model weights in {file.name}"
+                )
 
 
 def check_core_distribution(directory: Path, version: str) -> None:
@@ -162,13 +163,29 @@ def check_core_distribution(directory: Path, version: str) -> None:
         work = Path(temporary)
         python = fresh_python(work / "core")
         print("Checking the dependency-free wheel offline", flush=True)
-        run_pip(python, work, "install", "--no-index", "--ignore-installed", wheel)
+        report = work / "core-install.json"
+        run_pip(
+            python,
+            work,
+            "install",
+            "--no-index",
+            "--ignore-installed",
+            "--report",
+            report,
+            wheel,
+        )
+        packages = [
+            item["metadata"]["name"]
+            for item in json.loads(report.read_text(encoding="utf-8"))["install"]
+        ]
+        if packages != ["veilkit"]:
+            raise ValueError(f"Core wheel resolved unexpected dependencies: {packages}")
         subprocess.run(
             [python, "-I", "-X", "utf8", "-c", OFFLINE + CORE_SMOKE, version],
             cwd=work,
             check=True,
         )
-        check_cpu_dependencies(python, wheel, work / "cpu-dependencies.json")
+        check_cpu_dependencies(python, wheel, work / "office-wheels")
 
         for artifact in (wheel, sdist):
             print(f"Checking encrypted restoration from {artifact.name}", flush=True)
