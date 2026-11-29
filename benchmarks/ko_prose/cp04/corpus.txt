@@ -1,0 +1,120 @@
+P01 minutes — [PERSON|가미늬]가 초안을 넘겼고 나머지는 다음 회차에서 다루기로 했다.
+P02 minutes — 비용 표는 [PERSON|탁해온]에게, 일정표는 분과장에게 각각 보냈다.
+P03 minutes — 불참자는 두 명이었다. 그중 [PERSON|남궁새율]은 서면 의견을 냈다.
+P04 minutes — 다음 순서에서 [PERSON|금라온] 위원이 우선안을 설명함.
+P05 minutes — 재검토를 요청한 사람은 기록 말미에 서명한 [PERSON|피다온]이다.
+P06 minutes — [PERSON|모래율]과 [PERSON|설해림]이 번갈아 진행을 맡기로 하였다.
+P07 mail — 안녕하세요, [PERSON|최하늬] 님. 첨부 첫 장만 바꾸시면 됩니다.
+P08 mail — 받는 분은 [PERSON|강온빛]님입니다. 표지는 제가 작성할게요.
+P09 mail — 가능하시면 금일 중으로 [PERSON|표다솜]한테도 공유해 주세요.
+P10 mail — 다음부터는 [PERSON|도해윤] 대리 대신 당직자에게 연락 부탁드립니다.
+P11 mail — [PERSON|나새봄] 씨께 전달드릴 내용은 아래 두 가지예요.
+P12 mail — 제안 주신 분이 [PERSON|연단비]라면 이전 메일을 이어서 보내겠습니다.
+P13 contract — 인수인은 [PERSON|기라온]으로 하며 대리인은 따로 지정하지 않는다.
+P14 contract — [PERSON|서문별하]의 서명일을 본 약정의 효력 발생일로 본다.
+P15 contract — 유효한 수령 확인은 [PERSON|복이솔] 또는 지정된 대리인이 한 것에 한한다.
+P16 contract — 반복 통지에도 [PERSON|명해솔]이 답하지 않으면 서면으로 종결할 수 있다.
+P17 contract — 이의 있는 당사자는 [PERSON|왕단]에게 이유를 소명하여야 한다.
+P18 contract — 발급 권한은 감독자 [PERSON|좌솔아]에게만 부여된다.
+P19 petition — 옆 호실에서 지켜본 [PERSON|우다울]하고 함께 설명을 들었습니다.
+P20 petition — 돌아오는 길에 뵌 분은 [PERSON|갈해온]이었어요.
+P21 petition — 참관한 [PERSON|주여울] 선생님도 같은 시간으로 기억합니다.
+P22 petition — 저는 이 건을 대신 접수하는 [PERSON|박하온]이라고 합니다.
+P23 petition — 일요일에는 형 [PERSON|공다빛]도 집에 없었습니다.
+P24 petition — 확인이 필요하시면 [PERSON|윤하늘]   님을 먼저 찾아주세요.
+A01 minutes — 회의 시작 전에 [ADDRESS|부산광역시 온무구 구름마루로 171]에서 장비를 받기로 했다.
+A02 minutes — 새 연락처 카드의 우편 수신지는 [ADDRESS|대전광역시 다울구 솔결길 48-7]로 정리함.
+A03 minutes — [ADDRESS|경기도 잎새시 아른구 새물로 302, 104동 706호]를 출발점으로 해 두었다.
+A04 minutes — 구 표지에 적힌 [ADDRESS|달결동 78-3]은 신 표지에도 병기한다.
+A05 minutes — 다음 정류 위치를 [ADDRESS|송이샘로12번길 30]으로 의결했다.
+A06 minutes — 점검 보고에 [ADDRESS|충청북도 별무군 조약면 푸리리 6-2]가 빠졌다고 기록했다.
+A07 mail — 서류 원본은 [ADDRESS|인천 물왈구 해찬로 37 2층]까지 보내 주세요.
+A08 mail — 오늘은 [ADDRESS|서울특별시 숨빛구 바실길   808]에 도착하면 메시지 남길게요.
+A09 mail — 배송지를 [ADDRESS|경남 아람시 담너울읍 달빛우물길 72]에서 아래 항목으로 바꿔주세요.
+A10 mail — [ADDRESS|반달고개길 516] 쪽으로 바로 오시면 됩니다.
+A11 mail — 창고 위치는 [ADDRESS|전주시 모루구 오름단풍로 29-2 지하 1층]예요.
+A12 mail — 파일에는 붙여 써서 [ADDRESS|울산광역시샛결구파도바람로102]로 넣어 주세요.
+A13 contract — 사용 장소는 [ADDRESS|광주광역시 이슬구 들녘물길 84-1]이며 그 부속 공간을 포함한다.
+A14 contract — 이 계약의 목적물은 [ADDRESS|전북특별자치도 나루군 봄누르면 햇온리 산 47-9] 소재 임야이다.
+A15 contract — [ADDRESS|제주특별자치도 담풍시 조롱물읍 잣꽃리 602번지]의 일부를 임차한다.
+A16 contract — [ADDRESS|대구광역시 푸르구 늘솔로 153 (은하동, 5층 503호)]의 별지 도면을 기준으로 한다.
+A17 contract — 납품지는 별표에 적힌 [ADDRESS|경북 솔보시 바람둑로 22]로 특정한다.
+A18 contract — 통지 주소를 [ADDRESS|물해구 초롱가람동 418번지 11호]로 정한다.
+A19 petition — 저는 [ADDRESS|강원특별자치도 빛샘군 은그늘면 다래들길 65]에 삽니다.
+A20 petition — [ADDRESS|전남 달무리시 별모동 9-12] 바로 옆에서 소리가 계속 나요.
+A21 petition — 두 번이나 찾았는데, [ADDRESS|세종특별자치시 새결로 225]가 안내 지도에는 없어요.
+A22 petition — 작년까지 [ADDRESS|달돌면  새숨리 42번지]에 있던 안내판입니다.
+A23 petition — 식당 건너 [ADDRESS|경기도 솔비시 눈바람길 131, 가지마을 203호]에서 확인해 주세요.
+A24 petition — 지도에는 [ADDRESS|새나루로 128]이라고 나오는데 누르면 다른 동이 뜹니다.
+O01 minutes — 자료 배포에 [ORG|푸른여울기술단]이 협조하기로 했다.
+O02 minutes — 세 번째 안건은 [ORG|별우물 생활안전 협의회]가 맡고 나머지는 차기 회의에 보고함.
+O03 minutes — 연락 창구를 [ORG|아람빛공방]으로 통일하기로 정리함.
+O04 minutes — 실적은 [ORG|연보라상사] 쪽 집계로 다시 대조한다.
+O05 minutes — [ORG|소리결데이터랩]과 [ORG|온들 자원순환 모임]이 공동 제안자로 올라왔다.
+O06 minutes — 보관 계약은 [ORG|햇밀연구원]에서 맡기로 하였다.
+O07 mail — 문의는 [ORG|구름결연구소]에 먼저 보내면 됩니다.
+O08 mail — 내일은 [ORG|나무숨네트워크]분들과 화상으로 볼게요.
+O09 mail — 인계 자료가 [ORG|별숲센터] 앞으로 도착했나요?
+O10 mail — [ORG|달논이엔씨]랑 이미 시간을 잡았습니다.
+O11 mail — [ORG|담은 테크] 건은 오후에 처리할게요.
+O12 mail — 통화하신 [ORG|흰고개협동조합] 담당도 참조에 넣었습니다.
+O13 contract — 위탁자는 [ORG|주식회사 해모루솔루션]이며, 이하 갑으로 한다.
+O14 contract — 이사회 결의 후 [ORG|유한회사 바름층]에게 계약서 사본을 교부한다.
+O15 contract — 시험 결과는 [ORG|잎새 물성 검사원] 명의로 발행한다.
+O16 contract — 공급사는 [ORG|솔거울물류(주)]이고 계약 기간은 별지에 기재한다.
+O17 contract — 의뢰 기관 [ORG|해솔 표준기술 연구소]의 지시를 서면으로 받아야 한다.
+O18 contract — 계산서 수신인은 [ORG|노을결재단]으로 기재한다.
+O19 petition — 밤부터 이 사실을 [ORG|별무리환경대책위]에도 알렸어요.
+O20 petition — 안내문에 있는 [ORG|한뼘복지센터]는 왜 문을 닫았나요?
+O21 petition — 예전에는 [ORG|풀빗마을회]가 관리했는데 지금 담당을 모르겠습니다.
+O22 petition — [ORG|구름새약국]까지 걸어가야 답을 들을 수 있었습니다.
+O23 petition — 저는 [ORG|담비숲보존기금]에서 연락을 받은 적이 없습니다.
+O24 petition — [ORG|온빛생활연구원]측에서는 접수가 안 됐다고 하네요.
+N01 minutes — 공개 규격표의 [PUBLIC_CODE|RG-77A]와 [PUBLIC_CODE|품목가-37]을 안건명에 병기함.
+N02 mail — 공개 카탈로그에서는 [PUBLIC_CODE|소재샘-117]로 조회하시면 됩니다.
+N03 contract — 공시된 사양 코드는 [PUBLIC_CODE|KR-2026-X38]이며 이 조항에서만 쓴다.
+N04 petition — 열린 목록에서 [PUBLIC_CODE|모형품 125-71]번을 검색했는데 안 나와요.
+N05 minutes — [PUBLIC_CODE|WQ72-014]가 붙은 시제품 사진을 공개 자료에 남김.
+N06 mail — 표준값 [PUBLIC_CODE|Q-01-500] 및 낱개 코드 [PUBLIC_CODE|품목H44]는 전체 수신인에게 공유했습니다.
+N07 contract — 공개 표시는 [PUBLIC_CODE|G-816 47]로 하되 원고의 자간은 유지한다.
+N08 petition — 누구나 보는 [PUBLIC_CODE|가구형 8C-142] 가격표가 어제 내려갔어요.
+N09 minutes — 카탈로그의 [PUBLIC_CODE|단풍로 125]는 공개된 도료 색상 코드로 확인함.
+N10 mail — 품번 [PUBLIC_CODE|서울시 2026]은 협업용 공개 샘플의 값이니 시트에 그대로 두세요.
+N11 minutes — [PUBLIC_TITLE|감사위원]과 [PUBLIC_TITLE|분과장]만 표결에 참여함.
+N12 minutes — [PUBLIC_TITLE|강사님]께서는 녹화 안내를 먼저 해 주셨다.
+N13 mail — [PUBLIC_TITLE|현장책임자]님, 수요일로 옮겨도 괜찮을까요?
+N14 mail — [PUBLIC_TITLE|김 담당]이란 자리는 샘플 서식의 예시 직함입니다.
+N15 contract — [PUBLIC_TITLE|개인정보보호 담당자]를 선임하고 그 권한의 범위를 공개한다.
+N16 contract — 당사자별 [PUBLIC_TITLE|실무위원]은 각 1인으로 한다.
+N17 petition — [PUBLIC_TITLE|의료진]이 오기 전까지는 누구도 들어갈 수 없댔어요.
+N18 petition — [PUBLIC_TITLE|과장님]은 안내 창구에서 상담을 받으라고 하셨습니다.
+N19 mail — [PUBLIC_TITLE|조정관]님과 [PUBLIC_TITLE|서기]에게도 빈 양식을 전달했습니다.
+N20 minutes — [PUBLIC_TITLE|조리사]님에게도 참석 여부를 물어보기로 했다.
+N21 minutes — [PUBLIC_PLACE|서울시]에서 [PUBLIC_PLACE|북한산] 구간의 현황을 공유했다.
+N22 mail — 공개 사진 배경은 [PUBLIC_PLACE|광화문]과 [PUBLIC_PLACE|한강] 사이입니다.
+N23 contract — 동일한 공지는 [PUBLIC_PLACE|부산광역시]와 [PUBLIC_PLACE|제주시]의 홈페이지에도 게시된다.
+N24 petition — 시내버스가 [PUBLIC_PLACE|서울역]과 [PUBLIC_PLACE|남대문시장] 사이를 그냥 지나갑니다.
+N25 minutes — [PUBLIC_PLACE|대전시] 보고에 따르면 17개 사업이 남아 있음.
+N26 mail — [PUBLIC_PLACE|서울시 잎무구 유리마루로 212]는 공개 경기장 주소로 일정 안내에 넣었습니다.
+N27 contract — 공개 시연은 [PUBLIC_PLACE|담물구 소리개대로 172]의 공공 행사 위치에서만 한다.
+N28 petition — [PUBLIC_PLACE|경상북도]에서 발표한 2026 기준이 맞는 건가요?
+N29 mail — [PUBLIC_PLACE|여의도]에서 보면 길 반대편에 있어요.
+N30 minutes — 표에 [PUBLIC_PLACE|부산시] 도시철도 2호선 발차 수를 추가함.
+N31 minutes — [COMMON|고해상] 자료가 아직 없어 기본 사진으로 합의함.
+N32 minutes — [COMMON|학습연구소]라는 임시 분류명은 고유한 기관명이 아니므로 항목을 정리함.
+N33 mail — [COMMON|독서실]과 [COMMON|접수센터] 운영 시간만 먼저 넣어 주세요.
+N34 mail — 이번 파일 제목은 [NONPERSON|금은별]이고, 밤하늘을 찍은 짧은 사진집입니다.
+N35 contract — [COMMON|안전관리협의회]란 각 사업장의 위원회 일반을 뜻한다.
+N36 contract — [COMMON|품질연구원]은 이 문서에서 시험을 수행하는 직종을 뜻한다.
+N37 petition — [NONPERSON|고운별]이 우리 집 반려견 이름인데 명찰이 떨어졌어요.
+N38 petition — [COMMON|문서함]을 열어보니 창구 안내문이 없어요.
+N39 mail — [NONPERSON|문달빛] 씨앗은 신품종 별칭이니 표에 넣어 주세요.
+N40 petition — [NONPERSON|윤은돌]이 등장하는 연극의 제목이 기억나지 않아요.
+M01 minutes — [ORG|열매봄연구소] 의견을 [PERSON|심다율]이 전달했다. [PUBLIC_CODE|L9-45E]는 공개 규격서에 있음.
+M02 minutes — [ADDRESS|대구시 온마다구 솔잎여울로 88]의 실사를 다녀온 [PERSON|백다솜] 부장이 [PUBLIC_PLACE|수성못] 사진도 함께 공유했다.
+M03 mail — [PUBLIC_TITLE|의장님], 내일 [PERSON|전해나]님과 [ORG|별초롱 컴퓨팅 협동조합] 앞으로 보낼 문서를 붙입니다.
+M04 mail — [ADDRESS|빛울시 미리내구 달안개길 10-8]로 보내되, 공개 조회용 [PUBLIC_CODE|공개웜-328]은 상자에도 인쇄해 주세요.
+M05 contract — 통지 수신인 [PERSON|장누리]의 기록 소재지는 [ADDRESS|경기도 솔무리시 바람숲길 113]이며 [ORG|온이음파트너스]가 변경을 승인한다.
+M06 contract — 주문 코드 [PUBLIC_CODE|KCB-411-23]은 카탈로그 공개 항목이며 발주 주체 [ORG|스무숲재단]을 대신하지 않는다.
+M07 petition — [PUBLIC_PLACE|남산]에서 출발하여 [ADDRESS|서울시 들나무구 큰물별길 19]에 도착했지만 [PERSON|정해온] 씨는 이미 갔어요.
+M08 petition — [ORG|소리솟은행]에 물었더니 [COMMON|소방서]부터 찾아가 보라고 했습니다.
