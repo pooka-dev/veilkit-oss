@@ -148,7 +148,7 @@ def _organizations(text):
                 yield PiiMatch(start, end, "ORG")
 
 
-def _addresses(text):
+def _addresses(text, address_prefix_start=None):
     for match in _ADDRESS.finditer(text):
         start, end = match.span()
         left = text[max(0, start - 64) : start]
@@ -163,16 +163,22 @@ def _addresses(text):
             or _ADDRESS_CUE.search(left)
         ):
             continue
+        if address_prefix_start is not None:
+            start = address_prefix_start(text, match.start())
         yield PiiMatch(start, end, "ADDRESS")
 
 
-def improved_matches(text: str) -> Iterator[PiiMatch]:
+def improved_matches(text: str, *, address_prefix_start=None) -> Iterator[PiiMatch]:
     if text.isascii() or not re.search(r"[가-힣]", text):
         return
     for start, end in _untokenized_ranges(text):
         unit = text[start:end]
         # Prefer explicit fields and longer boundaries, with legacy rules as fallback.
-        proposals = [*_names(unit), *_organizations(unit), *_addresses(unit)]
+        proposals = [
+            *_names(unit),
+            *_organizations(unit),
+            *_addresses(unit, address_prefix_start),
+        ]
         proposals.extend(
             PiiMatch(left, right, kind)
             for left, right, kind in prose_matches(unit, None)
