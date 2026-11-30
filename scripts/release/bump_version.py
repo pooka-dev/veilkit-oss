@@ -33,10 +33,14 @@ def edit(text, table, name, version):
         if entry.get("name") != name:
             continue
         pattern = rf'^version = "{re.escape(entry["version"])}"$'
-        sections[i], count = re.subn(pattern, f'version = "{version}"', section, flags=re.M)
+        sections[i], count = re.subn(
+            pattern, f'version = "{version}"', section, flags=re.MULTILINE
+        )
         matches += count
     if matches != 1:
-        raise ValueError(f"Expected one static version for {table} {name}, found {matches}")
+        raise ValueError(
+            f"Expected one static version for {table} {name}, found {matches}"
+        )
     return "".join(sections)
 
 
@@ -50,11 +54,19 @@ def main():
         parser.error("Expected X.Y.Z or X.Y.ZrcN without leading zeros")
     base, rc = match.groups()
     patch = []
-    for path, table, name, version in release_files(args.version, f"{base}-rc.{rc}" if rc else base):
+    for path, table, name, version in release_files(
+        args.version, f"{base}-rc.{rc}" if rc else base
+    ):
         before = (ROOT / path).read_text(encoding="utf-8")
         after = edit(before, table, name, version)
-        patch.extend(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
-                                          f"a/{path}", f"b/{path}"))
+        patch.extend(
+            difflib.unified_diff(
+                before.splitlines(True),
+                after.splitlines(True),
+                f"a/{path}",
+                f"b/{path}",
+            )
+        )
     sys.stdout.writelines(patch)
 
 

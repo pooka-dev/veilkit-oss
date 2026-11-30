@@ -16,8 +16,12 @@ def normalize(path: Path, epoch: int) -> None:
         with (
             tarfile.open(path, "r:gz") as source,
             output.open("wb") as raw,
-            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=epoch) as compressed,
-            tarfile.open(fileobj=compressed, mode="w|", format=tarfile.PAX_FORMAT) as target,
+            gzip.GzipFile(
+                filename="", mode="wb", fileobj=raw, mtime=epoch
+            ) as compressed,
+            tarfile.open(
+                fileobj=compressed, mode="w|", format=tarfile.PAX_FORMAT
+            ) as target,
         ):
             for item in sorted(source, key=lambda member: member.name):
                 if not (item.isfile() or item.isdir()):

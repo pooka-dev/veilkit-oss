@@ -47,7 +47,7 @@ jobs:
           uv lock --check
           SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
           export SOURCE_DATE_EPOCH
-          uv build --package veilkit --out-dir dist
+          uv build --build-constraints scripts/release/build-constraints.txt --package veilkit --out-dir dist
           python scripts/release/normalize_sdist.py dist/*.tar.gz
           python -m twine check --strict dist/*
           python -m pip install --no-deps dist/*.whl
@@ -70,6 +70,9 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, macos-15, windows-2022]
         python: ['3.11', '3.14']
+        include:
+          - {runner: ubuntu-24.04, python: '3.12'}
+          - {runner: ubuntu-24.04, python: '3.13'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
