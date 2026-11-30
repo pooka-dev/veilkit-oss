@@ -61,4 +61,4 @@ Import document adapters from `veilkit.documents`. Use `xlsx.veil(data, store, m
 
 See the [veilkit repository](https://github.com/pooka-dev/veilkit-oss) for the quickstart and roadmap.
 
-DOCX, HWPX and XLSX propagate known originals across supported document text before saving their keysets. Applications with their own vaults can use `KnownValueMatcher(values).spans(text)` for replacements and `residues(text)` or `reject_residue(text)` when verifying a copy. [Matching and scope](https://github.com/pooka-dev/veilkit-oss#repeated-originals-in-office-documents)
+DOCX, HWPX and XLSX propagate known originals across supported document text before saving their keysets. Applications with their own vaults can use `KnownValueMatcher(values).spans(text)` for recognized replacements and `residues(text)` for conservative replacement and verification, including Korean suffixes outside the initial grammar. [Matching and scope](https://github.com/pooka-dev/veilkit-oss#repeated-originals-in-office-documents)
