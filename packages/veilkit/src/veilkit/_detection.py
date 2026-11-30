@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ._fields import FIELD_KINDS, field_matches
 from ._internet import ipv6_addresses, mailboxes
 from ._korean import tokenize as _tokenize_korean
-from ._lexicons import legacy_context_patterns
+from ._lexicons import Cue, context_haystack, legacy_context_patterns, may_contain, near
 from ._policy import (
     _KOREAN_PROSE_KINDS,
     DetectionPolicy,
@@ -79,8 +79,20 @@ _LANDLINE = re.compile(
     r"[-. \t]?[0-9]{3,4}[-. \t]?[0-9]{4}(?!\d)"
 )
 _ACCOUNT = re.compile(
-    r"(?<!\d)(?:[0-9]{2,6}-[0-9]{2,6}-[0-9]{2,8}(?:-[0-9]{1,6})?|[0-9]{10,14})(?!\d)"
+    r"(?<!\d)(?:[0-9]{10,14}|[0-9]{2,6}(?:-[0-9]{2,6}-[0-9]{2,8}(?:-[0-9]{1,6})?"
+    r"|(?P<spaced>(?:[ \t]+[0-9]{2,8}){2,4})(?!-[0-9])))(?!\d)"
 )
+_DATE_ACCOUNT = re.compile(r"(?:19|20)[0-9]{2}-[01]?[0-9]-[0-3]?[0-9]")
+_ACCOUNT_LABEL = re.compile(
+    r"(?<!\w)(?:(?:입금|송금)?계좌(?:[ \t]*번호)?|account(?:[ \t]+(?:number|no\.?))?|acct)"
+    r"[ \t]*[:：]?[ \t]*$",
+    re.IGNORECASE,
+)
+_NON_ACCOUNT_SUFFIX = re.compile(
+    r"[ \t]*(?:(?:만|천|억)[ \t]*원|원|개|명|년|월|일)(?![가-힣])"
+)
+_ORDER_CONTEXT = re.compile(r"주문|예약|운송장|송장")
+_EXTRA_CARD_GROUP = re.compile(r"[- ][0-9]")
 _PASSPORT = re.compile(
     r"(?<![A-Z0-9])[MSROD](?:[0-9]{8}|[0-9]{3}[A-Z][0-9]{4})(?![A-Z0-9])"
 )
@@ -113,12 +125,8 @@ def _valid_business_number(_text: str, match: re.Match[str]) -> bool:
     return -total % 10 == digits[9]
 
 
-def _valid_card(_text: str, match: re.Match[str]) -> bool:
-    return _luhn(re.sub(r"\D", "", match[0]))
-
-
 def _near_keyword(text: str, start: int, keywords: re.Pattern[str]) -> bool:
-    return keywords.search(text[max(0, start - _KEYWORD_WINDOW) : start]) is not None
+    return keywords.search(text, max(0, start - _KEYWORD_WINDOW), start) is not None
 
 
 def _valid_account(text: str, match: re.Match[str]) -> bool:
@@ -127,6 +135,96 @@ def _valid_account(text: str, match: re.Match[str]) -> bool:
 
 def _valid_passport(text: str, match: re.Match[str]) -> bool:
     return _near_keyword(text, match.start(), _PASSPORT_KEYWORDS)
+
+
+def _attached(
+    text: str, cue: Cue, start: int, end: int, separators: str = " \t-"
+) -> bool:
+    gap = text[cue.end : start] if cue.end <= start else text[end : cue.start]
+    return len(gap) <= 2 and not gap.strip(separators)
+
+
+def _extend(text: str, start: int, end: int, cues: list[Cue]) -> tuple[int, int]:
+    attached = [cue for cue in cues if _attached(text, cue, start, end)]
+    return min([start, *(cue.start for cue in attached)]), max(
+        [end, *(cue.end for cue in attached)]
+    )
+
+
+def _account_candidate(
+    text: str, match: re.Match[str], *, has_bank: bool
+) -> PiiMatch | None:
+    start, end = match.span()
+    spaced = match.lastgroup == "spaced"
+    value = match[0]
+    previous = not spaced and _valid_account(text, match)
+    if not has_bank and not spaced:
+        return PiiMatch(start, end, "ACCOUNT") if previous else None
+    if not previous and (
+        not 10 <= sum(char.isdigit() for char in value) <= 14
+        or _DATE_ACCOUNT.fullmatch(value)
+        or _MOBILE.fullmatch(value)
+        or _LANDLINE.fullmatch(value)
+        or _RRN.fullmatch(value)
+        or _NON_ACCOUNT_SUFFIX.match(text, end)
+        or _ORDER_CONTEXT.search(text, max(0, start - _KEYWORD_WINDOW), end + 8)
+    ):
+        return None
+    cues = (
+        [cue for _, cue in near(text, start, end, ("bank",), region="KR")]
+        if has_bank
+        else []
+    )
+    strong = any(cue.strong for cue in cues)
+    if spaced:
+        if not strong and not _ACCOUNT_LABEL.search(
+            text,
+            max(0, start - _KEYWORD_WINDOW),
+            start,
+        ):
+            return None
+    elif (
+        not previous
+        and not strong
+        and not any(_attached(text, cue, start, end) for cue in cues)
+    ):
+        return None
+    return PiiMatch(*_extend(text, start, end, cues), "ACCOUNT")
+
+
+def _card_candidate(
+    text: str,
+    match: re.Match[str],
+    has_issuer: bool,
+    korean: bool,
+) -> PiiMatch | None:
+    start, end = match.span()
+    digits = match[0].replace("-", "").replace(" ", "")
+    valid = _luhn(digits)
+    if valid and (not has_issuer or not korean):
+        return PiiMatch(start, end, "CARD")
+    if not valid and (
+        not korean
+        or len(digits) != 16
+        or _EXTRA_CARD_GROUP.match(text, end)
+        or (
+            start >= 2
+            and _EXTRA_CARD_GROUP.fullmatch(text, start - 1, start + 1)
+            and text[start - 2].isdigit()
+        )
+    ):
+        return None
+    cues = near(text, start, end, ("card_issuer", "card_hint"), region="KR")
+    if not valid and not any(
+        cue.strong and _attached(text, cue, start, end, " \t-:：") for _, cue in cues
+    ):
+        return None
+    return PiiMatch(
+        *_extend(
+            text, start, end, [cue for kind, cue in cues if kind == "card_issuer"]
+        ),
+        "CARD",
+    )
 
 
 def _plain_ipv4(text: str, match: re.Match[str]) -> bool:
@@ -142,12 +240,12 @@ def _plain_ipv4(text: str, match: re.Match[str]) -> bool:
 _RULES = (
     ("RRN", _RRN, _valid_rrn),
     ("BIZNO", _BIZNO, _valid_business_number),
-    ("CARD", _COMPACT_CARD, _valid_card),
-    ("CARD", _GROUPED_CARD, _valid_card),
-    ("CARD", _GROUPED_19_DIGIT_CARD, _valid_card),
+    ("CARD", _COMPACT_CARD, None),
+    ("CARD", _GROUPED_CARD, None),
+    ("CARD", _GROUPED_19_DIGIT_CARD, None),
     ("PHONE", _MOBILE, None),
     ("PHONE", _LANDLINE, None),
-    ("ACCOUNT", _ACCOUNT, _valid_account),
+    ("ACCOUNT", _ACCOUNT, None),
     ("PASSPORT", _PASSPORT, _valid_passport),
     ("IP", _IPV4, _plain_ipv4),
 )
@@ -157,8 +255,15 @@ _PRIORITY.update(
     (kind, -index)
     for index, kind in enumerate(
         (
-            "IBAN", "US_SSN", "UK_NINO", "UK_NHS_NUMBER", "CA_SIN", "AU_TFN",
-            "IE_PPSN", "ES_DNI", "ES_NIE",
+            "IBAN",
+            "US_SSN",
+            "UK_NINO",
+            "UK_NHS_NUMBER",
+            "CA_SIN",
+            "AU_TFN",
+            "IE_PPSN",
+            "ES_DNI",
+            "ES_NIE",
         ),
         start=1,
     )
@@ -201,22 +306,57 @@ def _card_candidates(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[s
 
 
 def _rule_candidates(
-    text: str, rules: Iterable[_Rule], kinds: frozenset[str] | None = None, *, include_zone: bool = False
+    text: str,
+    rules: Iterable[_Rule],
+    kinds: frozenset[str] | None = None,
+    *,
+    include_zone: bool = False,
+    korean: bool = True,
 ) -> list[PiiMatch]:
     candidates: list[PiiMatch] = []
     if kinds is None or "EMAIL" in kinds:
-        candidates.extend(PiiMatch(start, end, "EMAIL") for start, end in mailboxes(text))
-    if (kinds is None or "IP" in kinds) and ":" in text:
-        candidates.extend(PiiMatch(start, end, "IP") for start, end in ipv6_addresses(text, include_zone=include_zone))
-    for kind, pattern, validate in rules:
-        matches = (
-            _card_candidates(pattern, text)
-            if kind == "CARD"
-            else pattern.finditer(text)
+        candidates.extend(
+            PiiMatch(start, end, "EMAIL") for start, end in mailboxes(text)
         )
-        for match in matches:
-            if validate is None or validate(text, match):
-                candidates.append(PiiMatch(*match.span(), kind))
+    if (kinds is None or "IP" in kinds) and ":" in text:
+        candidates.extend(
+            PiiMatch(start, end, "IP")
+            for start, end in ipv6_addresses(text, include_zone=include_zone)
+        )
+    has_bank = has_issuer = None
+    haystack = None
+    for kind, pattern, validate in rules:
+        if kind == "ACCOUNT":
+            for match in pattern.finditer(text):
+                if has_bank is None:
+                    if haystack is None:
+                        haystack = context_haystack(text)
+                    has_bank = may_contain(haystack, "bank", region="KR")
+                if has_bank or match.lastgroup == "spaced":
+                    if (
+                        candidate := _account_candidate(text, match, has_bank=has_bank)
+                    ) is not None:
+                        candidates.append(candidate)
+                elif _valid_account(text, match):
+                    candidates.append(PiiMatch(*match.span(), kind))
+        elif kind == "CARD":
+            for match in _card_candidates(pattern, text):
+                if has_issuer is None:
+                    if korean and haystack is None:
+                        haystack = context_haystack(text)
+                    has_issuer = (
+                        haystack is not None
+                        and korean
+                        and may_contain(haystack, "card_issuer", region="KR")
+                    )
+                if (
+                    candidate := _card_candidate(text, match, has_issuer, korean)
+                ) is not None:
+                    candidates.append(candidate)
+        else:
+            for match in pattern.finditer(text):
+                if validate is None or validate(text, match):
+                    candidates.append(PiiMatch(*match.span(), kind))
 
     return candidates
 
@@ -274,7 +414,13 @@ def _detect_unit(
             if ("KR" in policy.regions or rule[0] in _GLOBAL_RULE_KINDS)
             and (kinds is None or rule[0] in kinds)
         )
-    candidates = _rule_candidates(text, rules, kinds, include_zone=policy is not None)
+    candidates = _rule_candidates(
+        text,
+        rules,
+        kinds,
+        include_zone=policy is not None,
+        korean=policy is None or "KR" in policy.regions,
+    )
     if policy is not None:
         sensitive_fields = policy.sensitive_fields
         if sensitive_fields is None:
@@ -291,7 +437,9 @@ def _detect_unit(
         if policy.word_level != "none":
             candidates.extend(
                 PiiMatch(*span)
-                for span in word_matches(text, policy.languages, policy.word_level, kinds)
+                for span in word_matches(
+                    text, policy.languages, policy.word_level, kinds
+                )
             )
     if dictionary is not None and (kinds is None or "DICTIONARY" in kinds):
         candidates.extend(dictionary._matches(text))
@@ -358,9 +506,11 @@ def _detect_custom(
     for match in detector(text):
         if (
             not isinstance(match, PiiMatch)
-            or type(match.start) is not int or type(match.end) is not int
+            or type(match.start) is not int
+            or type(match.end) is not int
             or not 0 <= match.start < match.end <= len(text)
-            or not isinstance(match.kind, str) or not match.kind.strip()
+            or not isinstance(match.kind, str)
+            or not match.kind.strip()
         ):
             raise ValueError("Detector must return PiiMatch spans in the input text")
         if kinds is None or match.kind in kinds:
@@ -403,9 +553,8 @@ def _add_korean_prose(
         while index < len(matches) and matches[index].end <= proposal.start:
             result.append(matches[index])
             index += 1
-        if (
-            (index == len(matches) or proposal.end <= matches[index].start)
-            and (not result or result[-1].end <= proposal.start)
+        if (index == len(matches) or proposal.end <= matches[index].start) and (
+            not result or result[-1].end <= proposal.start
         ):
             result.append(proposal)
     result.extend(matches[index:])
@@ -454,7 +603,9 @@ def detect(
     ):
         matches = _add_korean_prose(text, matches, policy.kinds)
     if detector is not None:
-        matches.extend(_detect_custom(text, detector, None if policy is None else policy.kinds))
+        matches.extend(
+            _detect_custom(text, detector, None if policy is None else policy.kinds)
+        )
         return _merge_matches(matches)
     return matches
 

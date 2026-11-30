@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "sources": {
+    "legacy": {
+      "origin": "VeilKit pre-lexicon regex literals",
+      "license": "MIT"
+    },
+    "kftc": {
+      "url": "https://openapi.kftc.or.kr/service/openBanking",
+      "checked_on": "2026-12-01",
+      "scope": "Individual Open Banking participant names transcribed as factual identifiers"
+    },
+    "crefia": {
+      "url": "https://m.crefia.or.kr/mobile/company/membership/membershipIntroduction.xx?coCodeSubId=1",
+      "checked_on": "2026-12-01",
+      "scope": "Individual card issuer names transcribed as factual identifiers"
+    },
+    "manual": {
+      "origin": "Curated aliases and context hints",
+      "license": "MIT"
+    },
+    "fss": {
+      "url": "https://finlife.fss.or.kr/finlife/main/main.do?menuNo=700000",
+      "checked_on": "2026-12-01",
+      "scope": "Regulator directory used as a reference for institution categories. No FSS database export is bundled."
+    }
+  },
+  "sha256": {
+    "generic.tsv": "5abe01acc326845dd9cf52c90ba3d5b825c0ed9ae9423be23c88bf27f76e1750",
+    "kr_financial.tsv": "3af34d4faffbf2f56734886c66da2ef0fcc78394f03952173b1d32e5f840f7e2"
+  }
+}

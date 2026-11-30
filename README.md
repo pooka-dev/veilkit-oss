@@ -113,7 +113,7 @@ By default, the task stores only selected text or cell values, span offsets for 
 
 ## Choose what to veil
 
-Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
+Calls without a policy use the built-in rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -156,12 +156,14 @@ The candidates use half-open offsets into the original Python string and stop at
 
 | Region | Selected formats |
 | --- | --- |
-| `KR` | Korean phone, resident registration, business registration, and contextual account and passport rules |
+| `KR` | Korean phone, resident registration, business registration, and contextual account, card, and passport rules |
 | `EU` | EU and EEA IBAN lengths and checksums, supported international phone formats, labeled Irish PPSN, and Spanish DNI and NIE checksums |
 | `US` | Social Security numbers and North American phone numbers |
 | `UK` | UK phones and postcodes, National Insurance numbers, labeled NHS numbers, and GB IBANs |
 | `CA` | Canadian postcodes, North American phones, and labeled Social Insurance numbers |
 | `AU` | Australian phones and labeled tax file numbers |
+
+Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
 
 The shared rules cover email, payment cards, IPv4, IPv6, and MAC addresses. English and Korean form labels cover names, addresses, birth dates and places, account and personal IDs, locations, and online identifiers such as cookies and device IDs. Label values extend to the next field or record separator, so commas inside a postal address stay with that value. Add field separators between phone numbers and nearby quantities, and apply whole-value veiling to selected fields after parsing when the output needs to remain serialized JSON.
 

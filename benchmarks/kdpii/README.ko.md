@@ -42,3 +42,32 @@ python -m unittest discover -s benchmarks/kdpii
 ## 데이터 출처
 
 KDPII DATASET REVISED는 Yonsei University HamSaeM Kim's Lab과 TSCIENTIFIC Co.,Ltd 등이 공개했다. Zenodo 16759166, CC BY 4.0. 코퍼스에는 유해 대화가 포함될 수 있다. 재현에는 원본 데이터만 사용하고 원문과 구간 정보는 저장소에 기록하지 않는다. [Zenodo 데이터](https://doi.org/10.5281/zenodo.16759166) · [데이터셋 출처 안내](../datasets/README.ko.md)
+
+## 한국 금융 문맥 후보 검증
+
+`0852820`의 어휘 이관에서 E0 홀드아웃 2,160건과 CP-04 120건의 기본·단일 지역·한국어 자유문 탐지 구간과 종류가 기준 소스와 동일했다. 금융 규칙 후보는 dev에서 확인하고 코드가 고정된 뒤 test를 한 번 채점했다. 아래 값은 동일 유형의 정확 일치다.
+
+| 분할 | 계좌 기준선 → 후보 | 카드 기준선 → 후보 |
+| --- | ---: | ---: |
+| dev | 0/150 → 109/150 | 8/134 → 15/134 |
+| test | 2/654 → 472/654 | 37/671 → 91/671 |
+
+test에서 계좌의 핵심·겹침 일치는 각각 508/654, 513/654였으며 카드에서는 둘 다 112/671이었다. 기존 휴대폰 506/506과 유선 540/581은 동일했다. 미주석 문장에서는 dev 6,570개와 test 28,171개 모두 후보 탐지 0건이었다. 단독 은행명, 일반어 약어, 전화, 날짜, 주문, 분리된 금액을 섞은 합성 음성 세트에도 새 ACCOUNT가 없었다. 잘못된 Luhn 숫자의 무단서·약한 단서·떨어진 단서·긴 숫자 그룹 합성 음성 6건에서 CARD 오탐 0건을 확인했다. 두 토큰 모드와 DOCX·XLSX·HWPX에서 기관명을 포함한 원문을 복원했다.
+
+### 성능
+
+Apple Silicon macOS, CPython 3.12.7에서 기준 소스 `41b0adc`와 후보를 같은 프로세스에 불러와 순서를 교대했다. 각 부하는 2쌍 예열 뒤 30쌍을 재고 nearest-rank p95를 계산했다. 세 부하에서 기준과 후보의 예측 구간이 같았다.
+
+| 고정 합성 부하 | 기준 p95 | 후보 p95 | 변화 |
+| --- | ---: | ---: | ---: |
+| 120 KB, 구조형 식별자 6종 | 42.10 ms | 43.65 ms | +3.7% |
+| 1 MiB, 미탐지 입력 | 5.51 ms | 5.44 ms | −1.2% |
+| 1 MiB, 밀집 이메일 | 320.78 ms | 312.07 ms | −2.7% |
+
+120 KB 부하의 p50은 36.35 → 38.48 ms였다. 표는 고정 입력과 호스트에서의 비교이며 금융기관명이 많은 문서의 별도 비용을 측정하지 않았다.
+
+```sh
+finance_baseline="$(mktemp -d)"
+git archive 41b0adc packages/veilkit/src | tar -x -C "$finance_baseline"
+python -m benchmarks.kdpii.finance_perf "$finance_baseline/packages/veilkit/src/veilkit"
+```
