@@ -251,7 +251,7 @@ Markdown policies require the current native formats wheel to detect through inl
 
 `docx.preview(data)`, `hwpx.preview(data)`, and `xlsx.preview(data)` use the format's text reader and support the same detection options as `veil(..., mode="pii")`. They return `TextMatch(part, unit, start, end, kind)` records with half-open Python string offsets within the reported unit. Preview leaves file output and keyset creation to `veil`. Use fixed categories in custom detectors because previews report the detector's `kind` value.
 
-DOCX uses `body`, `header:N` or `footer:N` parts. HWPX reports the section member path. In both formats, a unit like `p2.1` means the first editable text group in the second paragraph of that part. XLSX uses the default openpyxl reader, reports the one-based sheet position (`sheet:1`) and cell address (`A2`), and accepts the same sheet, row, column and header selection as the default writer.
+DOCX uses `body`, `header:N` or `footer:N` parts, where `N` counts header or footer parts from 1 in package order. It is not the `headerN.xml` file number or a section's header type. HWPX reports the section member path. In both formats, a unit like `p2.1` means the first editable text group in the second paragraph of that part. XLSX uses the default openpyxl reader, reports the one-based sheet position (`sheet:1`) and cell address (`A2`), and accepts the same sheet, row, column and header selection as the default writer.
 
 ### Redact a PDF
 
