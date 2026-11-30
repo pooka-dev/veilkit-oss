@@ -205,7 +205,7 @@ Keep the plan and approval in the local process. Pass the current application po
 
 #### Project with your own replacements
 
-`project_text_review` is planned for `0.1.1rc3` and is available in the local development build `0.1.1rc3.dev1`. Use it when the application supplies replacements or manages its own tokens.
+`project_text_review` is unreleased. It is available from a `develop` checkout and the next canary prerelease. Use it when the application supplies replacements or manages its own tokens.
 
 ```python
 from veilkit import project_text_review

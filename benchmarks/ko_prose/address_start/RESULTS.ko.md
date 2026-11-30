@@ -52,7 +52,7 @@
 - 개발 52문서와 리뷰어 18문서 각각에서 4경로·2모드로 011을 실행했다. 원문·출력 코드 포인트를 UTF-16으로 왕복하고 각 문자열의 슬라이스를 대조했으며 `key`·`length` 가림을 원문으로 복원했다. 기존 토큰 양쪽에 붙은 콜백·수동 추가는 허용됐고, 토큰 내부 콜백은 제외됐다. 토큰 경계를 건너는 콜백과 토큰 내부·교차 수동 추가는 거절됐다. 두 변형의 보호 토큰 침범은 0건이었다.
 - 두 세트에서 각 기준과 변형의 주소 끝 위치 목록은 같았다. 개발 세트의 비주소 후보도 같았으며 리뷰어 사례 한 건에서 A′의 `NAME` 후보가 되살아났다. 기본 호출과 명시적 기본 정책에서 EMAIL·PHONE·ACCOUNT·RRN·IP·CARD 6종의 실제 탐지·적용·복원을 확인했다. 선택형 4경로도 구조형 좌표를 보존했다. 실험을 추가한 Git 범위의 `packages/` 차이는 0개다. 최초 실행과 독립 리뷰에서 저장소 테스트 10,195건 실행(36건 스킵), 고정 011 테스트 8건과 기존 검토 스모크가 통과했다.
 - 021은 한 텍스트 단위에서 주소 앞의 스페이스·탭을 다룬다. LF·CRLF 두 경계에서 앞 행정구역을 건너지 않는지 확인했다. 022는 의도한 줄바꿈 연결과 원문 좌표 역매핑, 문단·표 구획 및 가림·복원을 맡는다. 결합 실험에서는 022가 만든 원문 좌표에서 후보·구조형 탐지·토큰의 겹침을 다시 확인한다. HWPX 단위 연결은 012 범위다.
-- 독립 리뷰는 `3a36167` 기준 blocking 0·major 3·minor 4를 보고했다. 관제 결정에 따라 주소 시작 경계 누락 감소는 미입증으로 기록했고 리뷰 반영 뒤 두 세트를 다시 측정했다.
+- 독립 리뷰는 `3a36167` 기준 blocking 0·major 3·minor 4를 보고했다. 유지관리자 결정에 따라 주소 시작 경계 누락 감소는 미입증으로 기록했고 리뷰 반영 뒤 두 세트를 다시 측정했다.
 
 ## 새 블라인드 범위
 
@@ -60,13 +60,13 @@
 
 ## 재현
 
-macOS arm64 26.5.2, Python 3.12.7, NumPy 2.5.5, ONNX Runtime 1.32.0, Tokenizers 0.23.3에서 실행했다. Pooka의 `packaged-protection/desktop/stage`와 `weever/desktop/dist/tauri-benchmark.TqMBJa8v/runtime`에 같은 파일의 로컬 복사본이 있다. 모델 로더는 리비전 `1e75c01e707232401883cf364151bbe2e560c708`과 번들 파일 5개의 크기·SHA-256을 대조한다. 런타임 검사기는 가져오는 패키지 3개의 설치 트리 SHA-256(파일 경로·바이트 기준, 바이트코드 캐시 제외)을 고정한다. [모델 해시](../generalization/candidates.py) · [런타임 해시](verify_runtime.py)
+macOS arm64 26.5.2, Python 3.12.7, NumPy 2.5.5, ONNX Runtime 1.32.0, Tokenizers 0.23.3에서 실행했다. 고정 Pooka CPU 번들의 런타임을 읽기 전용으로 사용했다. 모델 로더는 리비전 `1e75c01e707232401883cf364151bbe2e560c708`과 번들 파일 5개의 크기·SHA-256을 대조한다. 런타임 검사기는 가져오는 패키지 3개의 설치 트리 SHA-256(파일 경로·바이트 기준, 바이트코드 캐시 제외)을 고정한다. [모델 해시](../generalization/candidates.py) · [런타임 해시](verify_runtime.py)
 
 `df42657` 패키지를 단독으로 가져오면 `analyze_text`에서 `ImportError`가 난다. 재현은 011 브랜치의 `8f2c1e9`에서 공개 API 구현 3파일과 테스트를 아카이브 소스 위에 올린다. 오버레이를 `PYTHONPATH`의 첫 경로로 두어 런타임에 설치된 Veilkit 0.1.0보다 먼저 불러오고, 검사기가 실제 모듈 경로를 확인한다. `-S`는 호스트 Python의 자동 사이트 경로 추가와 `.pth` 처리를 건너뛴다.
 
 ```sh
 out="$PWD/experiments/address-start"
-pooka_runtime="$HOME/orca/workspaces/pooka/packaged-protection/desktop/stage"
+pooka_runtime="${pooka_runtime:?Set the pinned Pooka CPU runtime path}"
 site_packages="$pooka_runtime/python/lib/python3.12/site-packages"
 veilkit_source="$out/source/packages/veilkit/src"
 mkdir -p "$out/source"
