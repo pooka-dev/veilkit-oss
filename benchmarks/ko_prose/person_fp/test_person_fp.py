@@ -1,4 +1,5 @@
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -82,6 +83,7 @@ class PersonFalsePositiveTests(unittest.TestCase):
             [organization, name, short_name, surname],
         )
 
+    @unittest.skipUnless(find_spec("cryptography"), "requires veilkit[encryption]")
     def test_round_trip_and_builtin_source_in_both_token_modes(self):
         token = "[[veilkit:feed0220feed0220feed0220feed0220:1]]"
         text = f"🧭 기록에 서명한 피다온이다. {token} e\u0301 user@example.test"

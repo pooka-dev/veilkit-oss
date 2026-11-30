@@ -19,8 +19,24 @@ from cpu_candidate_perf import (
 )
 
 from ..generalization.candidates import Candidate, FP_REDUCTION_OPTIONS, RANKED_OPTIONS
+from ..generalization.round3_policy import OPTIONS as R3_OPTIONS
 from .compare import PROFILES
 from .review import review_plan
+from .round3_fixtures import pb_pairs
+
+PB_WORDLOADS = ("pb_korean_10000_chars", "pb_korean_mixed_1mib")
+
+
+def performance_text(name):
+    if name not in PB_WORDLOADS:
+        return get_fixture(name)
+    contrast = "\n".join(row["text"] for row in pb_pairs()) + "\n"
+    if name == "pb_korean_10000_chars":
+        blocks, padding = divmod(10_000, len(contrast))
+    else:
+        contrast += "Public information remains clear.\n" * 30
+        blocks, padding = divmod(1 << 20, len(contrast.encode()))
+    return contrast * blocks + " " * padding
 
 
 def require_quiet_host():
@@ -34,16 +50,23 @@ def require_quiet_host():
 
 def measure(profile, option, bundle, name, replay, pairs):
     require_quiet_host()
-    text = get_fixture(name)
+    text = performance_text(name)
     baseline = Candidate(profile, bundle)
     candidate = Candidate(profile, bundle, fp_reduction=option)
     if replay:
         require_quiet_host()
         first = time.perf_counter()
         if option in RANKED_OPTIONS:
-            scored = tuple(baseline.model.scored(text))
+            rescue = [] if option in R3_OPTIONS else None
+            scored = tuple(baseline.model.scored(text, seeds=rescue))
             frozen = tuple(match for match, _ in scored)
-            candidate.model = SimpleNamespace(scored=lambda _: scored)
+
+            def replay_scored(_, *, seeds=None):
+                if seeds is not None:
+                    seeds.extend(rescue)
+                return scored
+
+            candidate.model = SimpleNamespace(scored=replay_scored)
         else:
             frozen = tuple(baseline.model(text))
             candidate.model = lambda _: frozen
@@ -79,6 +102,10 @@ def measure(profile, option, bundle, name, replay, pairs):
                 samples[arm]["cpu_ms"].append(cpu_ms)
         if trial >= 2:
             loads.append([load_before, load_after])
+        if trial == 0 and name in PB_WORDLOADS and digests["off"] == digests["on"]:
+            raise ValueError(
+                "PB workload must exercise an observable option difference"
+            )
 
     summary = {
         arm: {metric: stats(values) for metric, values in timings.items()}
@@ -117,7 +144,7 @@ def main():
     parser.add_argument("--profile", required=True, choices=PROFILES)
     parser.add_argument("--fp-reduction", required=True, choices=FP_REDUCTION_OPTIONS)
     parser.add_argument("--bundle", required=True, type=Path)
-    parser.add_argument("--workload", required=True, choices=FIXTURES)
+    parser.add_argument("--workload", required=True, choices=(*FIXTURES, *PB_WORDLOADS))
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--pairs", type=int, default=30)
     parser.add_argument("--output", required=True, type=Path)

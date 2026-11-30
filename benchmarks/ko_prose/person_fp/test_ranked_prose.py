@@ -1,22 +1,30 @@
 import unittest
 import unicodedata
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from veilkit import PiiMatch
 
 from ..generalization.candidates import Candidate
+from ..generalization.holdout.build import agree_particle
+from .compare import assess
 from .review import review_plan
+from .round3_fixtures import e0_template, in_015_tune, pb_pairs
+from .round3_stats import intervals
 
 
 class DraftModel:
-    def __init__(self, spans):
+    def __init__(self, spans, seeds):
         self.spans = spans
+        self.seeds = seeds
 
     def __call__(self, text):
         return iter(self.spans)
 
-    def scored(self, text):
+    def scored(self, text, *, seeds=None):
+        if seeds is not None:
+            seeds.extend(self.seeds)
         return iter(self.spans.items())
 
 
@@ -25,14 +33,88 @@ def span(text, value, kind="NAME"):
     return PiiMatch(start, start + len(value), kind)
 
 
-def run(text, scores, option=None, profile="B-public"):
-    with patch(f"{Candidate.__module__}.Model", return_value=DraftModel(scores)):
+def run(text, scores, option=None, profile="B-public", *, seeds=()):
+    with patch(f"{Candidate.__module__}.Model", return_value=DraftModel(scores, seeds)):
         candidate = Candidate(profile, Path("unused"), fp_reduction=option)
     plan = review_plan(candidate, text, policy_version="test/ranked")
     return [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates]
 
 
 class RankedProseTests(unittest.TestCase):
+    def test_round3_recovers_compound_without_swallowing_case_marker(self):
+        source = "작성자 독고여혜. 이름은 남궁은 참석했다."
+        short = span(source, "독고")
+        other = span(source, "남궁")
+        self.assertEqual(
+            run(source, {short: 2, other: 5}, "r3-full"),
+            [span(source, "독고여혜"), other],
+        )
+
+    def test_round3_secondary_label_needs_margin_context_and_particle(self):
+        source = "교육관에서 피다온이 확인했다. 회의실에서 강나루가 발표했다."
+        name = span(source, "피다온")
+        other = span(source, "강나루")
+        self.assertEqual(
+            run(source, {}, "r3-full", seeds=[(name.start, 0.3), (other.start, 1.3)]),
+            [name],
+        )
+        invalid = "교육관에서 피다온가 확인했다."
+        self.assertEqual(
+            run(invalid, {}, "r3-full", seeds=[(invalid.index("피다온"), 0.3)]), []
+        )
+
+    def test_round3_public_cue_does_not_hide_same_surface_as_person(self):
+        rows = list(pb_pairs())
+        for public, person in zip(rows[::2], rows[1::2], strict=True):
+            _, start, end = public["public"][0]
+            _, private_start, private_end = person["spans"][0]
+            self.assertEqual(
+                public["text"][start:end], person["text"][private_start:private_end]
+            )
+            expected = PiiMatch(private_start, private_end, "NAME")
+            self.assertEqual(
+                run(public["text"], {PiiMatch(start, end, "NAME"): 20}, "r3-full"), []
+            )
+            self.assertEqual(run(person["text"], {expected: 20}, "r3-full"), [expected])
+
+    def test_particle_correction_respects_nfd_and_rieul(self):
+        self.assertEqual(agree_particle("선우 미혜", "으로 적혔다."), "로 적혔다.")
+        self.assertEqual(agree_particle("독고여혜", "을 남겼다."), "를 남겼다.")
+        self.assertEqual(agree_particle("옹달", "으로 이동했다."), "로 이동했다.")
+        self.assertEqual(
+            agree_particle(unicodedata.normalize("NFD", "갈늘산"), "가 확인했다."),
+            "이 확인했다.",
+        )
+
+    def test_cluster_pairs_resample_recall_difference_and_document_tails(self):
+        rows = [
+            dict(id=i, family=str(i), text="한설", spans=[("PERSON", 0, 2)], public=[])
+            for i in range(2)
+        ]
+        baseline = [
+            assess(row, SimpleNamespace(candidates=[PiiMatch(0, 2, "NAME")]))
+            for row in rows
+        ]
+        candidate = [baseline[0], assess(rows[1], SimpleNamespace(candidates=[]))]
+        result = intervals(rows, baseline, candidate)
+        self.assertEqual(result["clusters"], 2)
+        self.assertEqual(result["metrics"]["PERSON/recall_delta"]["estimate"], -0.5)
+        self.assertEqual(result["metrics"]["PERSON/recall_delta"]["ci95"], [-1, 0])
+        self.assertEqual(result["metrics"]["document_fp/p90"]["ci95"], [0, 0])
+
+    def test_family_normalization_and_reviewed_015_partition(self):
+        self.assertEqual(
+            e0_template({"family": "holdout-ko-KR-prose-2-lines-corrupted"}),
+            "prose-2-lines",
+        )
+        self.assertEqual(e0_template({"family": "tuning-ko-KR-form-table"}), "form")
+        self.assertTrue(
+            in_015_tune({"family": "incident-ledger", "cluster": "incident-ledger-1"})
+        )
+        self.assertFalse(
+            in_015_tune({"family": "incident-ledger", "cluster": "incident-ledger-2"})
+        )
+
     def test_context_reduces_low_margin_title_and_retains_strong_candidate(self):
         text = "조리사님이 방문했다. 공개 기관명: 통계청."
         title = span(text, "조리사")

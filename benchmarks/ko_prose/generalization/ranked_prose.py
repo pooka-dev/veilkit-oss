@@ -17,8 +17,14 @@ from .improved_rules import (
     _WORD_END,
     public_value,
 )
+from .round3_policy import (
+    OPTIONS as R3_OPTIONS,
+    compound_extension,
+    public_body_ranges,
+    secondary_people,
+)
 
-OPTIONS = ("weighted", "bounded")
+OPTIONS = ("weighted", "bounded", *R3_OPTIONS)
 MAX_PROSE = 5
 MIN_SCORE = 4.0
 
@@ -78,7 +84,7 @@ def _disjoint(start, end, protected, ends):
     return index == len(protected) or end <= protected[index].start
 
 
-def _reconcile(matches, proposals, protected):
+def _reconcile(text, matches, proposals, protected, *, allow_compounds=False):
     starts = [m.start for m in matches]
     ends = [m.end for m in matches]
     protected_ends = [m.end for m in protected]
@@ -98,7 +104,9 @@ def _reconcile(matches, proposals, protected):
         if proposal.kind == "ORG" and not any(m.kind == "ORG" for m in overlaps):
             continue
         if proposal.kind == "NAME" and any(
-            m.kind == "NAME" and m.start == start and m.end < end for m in overlaps
+            m.kind == "NAME" and m.start == start and m.end < end
+            for m in overlaps
+            if not allow_compounds or not compound_extension(text, m, proposal)
         ):
             continue
         result.extend(matches[cursor:first])
@@ -110,15 +118,15 @@ def _reconcile(matches, proposals, protected):
     return result, chosen
 
 
-def _in_public_list(match, public_ranges, public_starts):
+def _in_ranges(match, public_ranges, public_starts):
     index = bisect.bisect_right(public_starts, match.start) - 1
-    return index >= 0 and match.end <= public_ranges[index].end()
+    return index >= 0 and match.end <= public_ranges[index][1]
 
 
-def _score(text, match, margins, public_ranges, public_starts):
+def _score(text, match, margins, designated_public):
     margin = margins.get(match)
     score = 4.8 if margin is None else MIN_SCORE + 3 * margin / (2 + margin)
-    if _in_public_list(match, public_ranges, public_starts):
+    if designated_public(match):
         score -= 4
     elif _public_body(text, match):
         score -= 2.5
@@ -135,27 +143,52 @@ def _score(text, match, margins, public_ranges, public_starts):
     return score
 
 
-def ranked_matches(text, matches, builtins, margins, *, bounded):
-    ranges = list(_PUBLIC_LIST.finditer(text))
-    starts = [m.start() for m in ranges]
+def ranked_matches(text, matches, builtins, margins, *, option, seeds=()):
+    is_r3 = option in R3_OPTIONS
+    ranges = [match.span() for match in _PUBLIC_LIST.finditer(text)]
+    starts = [start for start, _ in ranges]
+    bodies = public_body_ranges(text) if is_r3 else []
+    body_starts = [start for start, _ in bodies]
+
+    def designated_public(match):
+        return _in_ranges(match, ranges, starts) or (
+            match.kind in {"NAME", "ORG"} and _in_ranges(match, bodies, body_starts)
+        )
+
     roles = (
         match
         for match in _named_roles(text)
-        if not _in_public_list(match, ranges, starts) and not public_value(text, match)
+        if not designated_public(match) and not public_value(text, match)
     )
-    matches, explicit = _reconcile(matches, roles, builtins)
-    orgs = (PiiMatch(m.start(), m.end(), "ORG") for m in _ORG_WORD.finditer(text))
-    protected = sorted([*builtins, *explicit], key=lambda match: match.start)
-    matches, _ = _reconcile(matches, orgs, protected)
+    matches, explicit = _reconcile(
+        text, matches, roles, builtins, allow_compounds=is_r3
+    )
+    if option != "r3-person":
+        orgs = (PiiMatch(m.start(), m.end(), "ORG") for m in _ORG_WORD.finditer(text))
+        protected = sorted([*builtins, *explicit], key=lambda match: match.start)
+        matches, _ = _reconcile(text, matches, orgs, protected)
+    if seeds:
+        protected = sorted([*builtins, *matches], key=lambda match: match.start)
+        proposals = (
+            m
+            for m in secondary_people(text, seeds)
+            if not designated_public(m) and not public_value(text, m)
+        )
+        rescued, _ = _reconcile(text, [], proposals, protected)
+        matches.extend(rescued)
     ranked = [
         (
-            8.0 if match in explicit else _score(text, match, margins, ranges, starts),
+            (
+                8.0
+                if match in explicit
+                else _score(text, match, margins, designated_public)
+            ),
             match,
         )
         for match in matches
     ]
     selected = [(score, match) for score, match in ranked if score >= MIN_SCORE]
-    if bounded and len(selected) > MAX_PROSE:
+    if option == "bounded" and len(selected) > MAX_PROSE:
         selected.sort(key=lambda item: (-item[0], item[1].start))
         selected = selected[:MAX_PROSE]
     return sorted((match for _, match in selected), key=lambda match: match.start)

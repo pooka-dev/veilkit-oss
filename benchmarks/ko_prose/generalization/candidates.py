@@ -11,6 +11,7 @@ from veilkit._detection import _merge_matches, _untokenized_ranges
 from .fp_reduction import OPTIONS as CONTEXT_OPTIONS, reduce_false_positives
 from .improved_rules import improved_matches, public_value
 from .ranked_prose import OPTIONS as RANKED_OPTIONS, ranked_matches
+from .round3_policy import OPTIONS as R3_OPTIONS
 
 REGIONS = ("KR", "US", "UK")
 PROSE = frozenset(("NAME", "ORG", "ADDRESS"))
@@ -104,7 +105,7 @@ class Model:
         self.tokenizer.enable_truncation(max_length=WINDOW, stride=STRIDE)
         self.tokenizer.no_padding()
 
-    def tokens(self, text, *, scored=False):
+    def tokens(self, text, *, scored=False, include_runner_up=False):
         initial = self.tokenizer.encode(text)
         windows = [initial, *initial.overflowing]
         last = len(windows) - 1
@@ -128,13 +129,21 @@ class Model:
             if scored:
                 leaders = self.numpy.partition(logits[0], -2, axis=-1)[:, -2:]
                 margins = leaders[:, 1] - leaders[:, 0]
+            if include_runner_up:
+                alternatives = logits[0].copy()
+                alternatives[self.numpy.arange(len(winners)), winners] = -self.numpy.inf
+                runners = alternatives.argmax(axis=-1)
             content = []
             for idx, (label, (start, end), special) in enumerate(
                 zip(winners, part.offsets, part.special_tokens_mask, strict=True)
             ):
                 if not special:
                     token = (self.labels[label], start, end)
-                    content.append((*token, float(margins[idx])) if scored else token)
+                    if scored:
+                        token = (*token, float(margins[idx]))
+                    if include_runner_up:
+                        token = (*token, self.labels[runners[idx]])
+                    content.append(token)
             # Each stride token belongs to the window where it has more context.
             start_index = STRIDE // 2 if index else 0
             stop_index = -STRIDE // 2 if index != last else None
@@ -149,9 +158,19 @@ class Model:
             for match in decode_bio(self.tokens(text[start:end])):
                 yield PiiMatch(start + match.start, start + match.end, match.kind)
 
-    def scored(self, text):
+    def scored(self, text, *, seeds=None):
         for left, right in _untokenized_ranges(text):
-            tokens = list(self.tokens(text[left:right], scored=True))
+            tokens = list(
+                self.tokens(
+                    text[left:right], scored=True, include_runner_up=seeds is not None
+                )
+            )
+            if seeds is not None:
+                seeds.extend(
+                    (left + start, margin)
+                    for label, start, _, margin, runner in tokens
+                    if runner == "B-PER" and label not in {"B-PER", "I-PER"}
+                )
             index = 0
             for match in decode_bio(token[:3] for token in tokens):
                 while tokens[index][2] <= match.start:
@@ -261,11 +280,12 @@ class Candidate:
 
         ends = [match.end for match in base]
         ner = []
-        margins = (
-            dict(self.model.scored(text))
-            if self.fp_reduction in RANKED_OPTIONS
-            else None
-        )
+        seeds = []
+        margins = None
+        if self.fp_reduction in R3_OPTIONS:
+            margins = dict(self.model.scored(text, seeds=seeds))
+        elif self.fp_reduction in RANKED_OPTIONS:
+            margins = dict(self.model.scored(text))
         predictions = self.model(text) if margins is None else margins
         for match in predictions:
             index = bisect.bisect_right(ends, match.start)
@@ -295,7 +315,8 @@ class Candidate:
                 _merge_matches(ner),
                 base,
                 margins,
-                bounded=self.fp_reduction == "bounded",
+                option=self.fp_reduction,
+                seeds=seeds,
             )
         elif self.fp_reduction in CONTEXT_OPTIONS:
             ner = reduce_false_positives(text, ner, self.fp_reduction)
