@@ -155,7 +155,17 @@
 
 ### 7.6 혼동 세부
 
-`surname_initial_noun`(성씨 음절로 시작하는 일반명사) · `role_noun`(역할어) · `generic_org_noun`(일반 기관 명사) · `region_only`(번지 없는 지역명) · `facility_location`(시설 내부 위치) · `item_code` · `doc_code` · `case_code`.
+`surname_initial_noun`(성씨 음절로 시작하는 일반명사) · `role_noun`(역할어) · `generic_org_noun`(일반 기관 명사) · `region_only`(번지 없는 지역명) · `landmark`(공개 시설·명소명) · `facility_location`(시설 내부·주변 위치) · `item_code` · `doc_code` · `case_code`.
+
+`CONTEXT` 세부: `time_expr`(숫자 시각) · `verb_ending`(서술 어미) · `label_word`(항목명·일반어).
+
+### 7.7 보조 인접 태그
+
+§7.2 목록 밖의 상대와 구분 기호 없이 붙은 경우: `adj_address`(보호 주소와 붙은 인명·기관) · `adj_public_body`(공공기관명과 붙음). 통계에서 따로 보고만 한다.
+
+### 7.8 사유 태그 부여 방식
+
+`adj_*`, `preceding_preserve`, `following_preserve`, `adjacent_entity`, `adj_non_bmp`, `line_end_before_break` 는 조립된 원문에서 이웃 구간과의 실제 간격(빈 문자열, 공백 1개, `, `)과 앞뒤 문자를 보고 기계적으로 부여한다. 나머지 태그는 구간을 만들 때 부여한다.
 
 ## 8. 자유문 양성 없는 문서
 
