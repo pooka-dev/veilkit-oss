@@ -6,9 +6,10 @@ from datetime import date
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from veilkit import SQLiteKeysetStore
+from veilkit import DetectionPolicy, SQLiteKeysetStore
 
 try:
     import veilkit_native_xlsx
@@ -22,6 +23,7 @@ except ImportError as error:
     ) from error
 
 from veilkit import xlsx
+from veilkit.documents import _xlsx_shared_strings
 
 if not hasattr(veilkit_native_xlsx, "rewrite_workbook"):
     raise unittest.SkipTest("Install the latest native XLSX wheel")
@@ -124,6 +126,33 @@ class UmyaTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keys.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_corrupt_native_output_is_rejected_before_saving(self):
+        with (
+            patch.object(veilkit_native_xlsx, "rewrite_workbook", return_value=b"invalid zip"),
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "Invalid Office ZIP package"),
+        ):
+            xlsx.veil(_workbook(), self.store, engine="umya")
+        save.assert_not_called()
+
+    def test_corrupt_compacted_output_is_rejected_without_detected_values(self):
+        compact = _xlsx_shared_strings.compact
+
+        def corrupt_when_pruned(*args, **kwargs):
+            if kwargs["prune"]:
+                return b"invalid zip"
+            return compact(*args, **kwargs)
+
+        with (
+            patch.object(_xlsx_shared_strings, "compact", side_effect=corrupt_when_pruned),
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "Invalid Office ZIP package"),
+        ):
+            xlsx.veil(
+                _workbook(), self.store, engine="umya", policy=DetectionPolicy(kinds=frozenset())
+            )
+        save.assert_not_called()
 
     def test_length_masks_with_umya_and_restores_the_source(self):
         source = _workbook()

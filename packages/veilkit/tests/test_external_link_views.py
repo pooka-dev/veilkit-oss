@@ -50,6 +50,7 @@ class ExternalLinkTests(unittest.TestCase):
             ("jane@example.test", "https://sample.test/?u=", "jane%2540example.test"),
             ("jane@例え.test", "mailto:", "jane@xn--r8jz45g.test"),
             ("jane@例え.test", "mailto:", "jane%2540XN--R8JZ45G.test"),
+            ("jane@aé.test", "mailto:", "jane@XN--A-BGA.test"),
             ("jane%41@example.test", "mailto:", "jane%41@example.test"),
             ("정하늘", "https://sample.test/?q=", quote("정하늘")),
         ):
@@ -139,7 +140,7 @@ class ExternalLinkTests(unittest.TestCase):
 
     def test_restoration_rejects_out_of_order_edits(self):
         keyset = "a" * 32
-        first, second = (quote(f"[[veilkit:{keyset}:{i}]]", safe="") for i in (0, 1))
+        first, second = (quote(f"[[veilkit:{keyset}:{i}]]", safe="") for i in (1, 2))
         prefix = "https://sample.test/"
         target = prefix + first + "/" + second
         first_end = len(prefix) + len(first)
