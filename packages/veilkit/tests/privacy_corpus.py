@@ -3,7 +3,6 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-
 Fragment = str | tuple[str, str]
 
 _CONTEXTS = (
@@ -119,8 +118,10 @@ class Case:
         return "".join(output)
 
 
-def corpus() -> Iterator[Case]:
+def corpus(*, full: bool = False) -> Iterator[Case]:
     for n in range(20):
-        for family, body in _specimens(n):
-            for context, prefix, suffix in _CONTEXTS:
+        for index, (family, body) in enumerate(_specimens(n)):
+            # Rotate contexts so each family covers every value and every context.
+            contexts = _CONTEXTS if full else (_CONTEXTS[(n + index) % len(_CONTEXTS)],)
+            for context, prefix, suffix in contexts:
                 yield Case(f"{family}_{n:02d}_{context}", (prefix, *body, suffix))

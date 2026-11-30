@@ -14,7 +14,7 @@ from .._keyset_store import KeysetReader, KeysetWriter
 from .._policy import DetectionPolicy
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
-from ._shared import check_zip, rewrite_text_nodes
+from ._shared import check_zip, open_checked_zip, rewrite_text_nodes
 
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
@@ -76,10 +76,9 @@ def _story(raw: bytes, expected_root: str, edit: EditText, relationships: dict[s
                 node = child.find(_A + "t")
                 if node is not None:
                     nodes.append(node)
-            elif child.tag not in (_A + "pPr", _A + "endParaRPr"):
-                if nodes:
-                    changed |= rewrite_text_nodes(nodes, edit)
-                    nodes.clear()
+            elif child.tag not in (_A + "pPr", _A + "endParaRPr") and nodes:
+                changed |= rewrite_text_nodes(nodes, edit)
+                nodes.clear()
         if nodes:
             changed |= rewrite_text_nodes(nodes, edit)
     return _serialize(root) if changed else raw
@@ -186,11 +185,11 @@ def _relationships(source: ZipFile, types: dict[str, str], index: dict[str, str]
 
 
 def _rewrite(data: bytes, edit: EditText) -> bytes:
-    check_zip(data)
     output = BytesIO()
     try:
-        with ZipFile(BytesIO(data)) as source, ZipFile(output, "w", ZIP_DEFLATED) as target:
-            index = _part_index(source.namelist())
+        with open_checked_zip(data) as (source, _), ZipFile(output, "w", ZIP_DEFLATED) as target:
+            names = source.namelist()
+            index = _part_index(names)
             manifest = _parse(source.read("[Content_Types].xml"), _CT + "Types")
             types = _part_types(manifest, index)
             removed, rewritten, relations = _relationships(source, types, index)
@@ -198,7 +197,7 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
                 if item.tag == _CT + "Override" and _part_name(item.attrib["PartName"], index) in removed:
                     manifest.remove(item)
                     rewritten["[Content_Types].xml"] = manifest
-            for name in source.namelist():
+            for name in names:
                 if name in removed:
                     continue
                 raw = source.read(name)
