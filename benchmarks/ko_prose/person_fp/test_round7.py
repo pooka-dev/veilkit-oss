@@ -92,6 +92,55 @@ class Round7Tests(unittest.TestCase):
         )
         self.assert_decisions(cases)
 
+    def test_named_public_bodies_keep_boundaries_and_private_context(self):
+        public = (
+            ("외교부", "central-body"),
+            ("수원지방법원", "constitutional-judicial"),
+            ("국민건강보험공단", "social-insurance"),
+            ("울주군의회", "municipal-office"),
+            ("옥천군 농업기술센터", "municipal-farm-service"),
+        )
+        for value, rule in public:
+            with self.subTest(rule=rule):
+                self.assert_decisions(
+                    (
+                        (f"{value} 안내", "ORG", value, rule),
+                        (f"{value} 안내", "NAME", value, None),
+                        (f"{value} 안내", "ADDRESS", value, None),
+                        (f"새{value} 안내", "ORG", value, None),
+                        (f"{value}분과 안내", "ORG", value, None),
+                        (f"@{value} 안내", "ORG", value, None),
+                        (f"{value}@example.test", "ORG", value, None),
+                        (f"{value} 협력사", "ORG", f"{value} 협력사", None),
+                        (f"협력사 {value}", "ORG", f"협력사 {value}", None),
+                        (f"주식회사 {value}", "ORG", value, None),
+                        (f"{value} 유한회사", "ORG", value, None),
+                        (f"회사명: {value}", "ORG", value, None),
+                    )
+                )
+
+    def test_municipal_service_requires_listed_place_on_same_line(self):
+        self.assert_decisions(
+            (
+                ("옥천군 농업기술센터 자료", "ORG", "옥천군", "municipal-farm-service"),
+                (
+                    "옥천군\t농업기술센터 자료",
+                    "ORG",
+                    "농업기술센터",
+                    "municipal-farm-service",
+                ),
+                ("옥천군 자료", "ORG", "옥천군", None),
+                ("옥천군 370번지", "ADDRESS", "옥천군", None),
+                ("새봄군 농업기술센터", "ORG", "새봄군", None),
+                ("예담구청 방문", "ORG", "예담구청", None),
+                ("옥천군농업기술센터 자료", "ORG", "옥천군", None),
+                ("옥천군\n농업기술센터 안내", "ORG", "옥천군", None),
+                ("옥천군\r\n농업기술센터 안내", "ORG", "농업기술센터", None),
+                ("서귀포시의회 안내", "ORG", "서귀포시의회", None),
+                ("울주군청에서 연락함", "ORG", "울주군청", None),
+            )
+        )
+
     def assert_decisions(self, cases):
         for text, kind, value, reason in cases:
             with self.subTest(kind=kind, reason=reason, text=text):
