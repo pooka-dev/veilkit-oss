@@ -1,5 +1,6 @@
 """Document-local literal matching with offsets in the original Python string."""
 
+import re
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -7,6 +8,14 @@ from functools import lru_cache
 from unicodedata import category, combining, name, normalize
 
 from ._detection import _NUMBER
+
+
+# A two-syllable key can be a common stem. Permit standalone uses and
+# attached titles/particles without matching an unrelated compound.
+_SUFFIX = re.compile(normalize("NFKD",
+    r"(?:님|씨)?(?:에게서|에게|한테|께서|께|으로|에서|까지|부터|처럼|보다|하고|이며|이랑|"
+    r"이|가|은|는|을|를|의|에|와|과|도|만|로|랑)?(?:도|는|만)?"
+))
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,14 +95,17 @@ class KnownValueMatcher:
         self._edges: list[dict[str, int]] = [{}]
         self._end: dict[int, tuple[int, str]] = {}
         for value in values:
-            if not isinstance(value, str) or not value:
+            if not isinstance(value, str):
+                raise TypeError("Original values must be strings")
+            if not value:
                 raise ValueError("Original values must be nonempty strings")
             key, _ = _view(value, self._ignored)
             if not key.strip():
                 continue
             composed = normalize("NFC", key)
-            if sum("가" <= char <= "힣" for char in composed) >= 2:
-                kind = "hangul"
+            syllables = sum("가" <= char <= "힣" for char in composed)
+            if syllables >= 2:
+                kind = "korean_word" if syllables == 2 else "hangul"
             elif sum("LATIN" in name(char, "") for char in composed) >= 3:
                 kind = "word"
             elif any(c.isdecimal() for c in key):
@@ -129,7 +141,8 @@ class KnownValueMatcher:
             state = self._fail[state]
         return self._edges[state].get(char, 0)
 
-    def _ranges(self, text: str, *, verify: bool) -> tuple[tuple[int, int], ...]:
+    def spans(self, text: str) -> tuple[tuple[int, int], ...]:
+        """Return half-open source ranges eligible for replacement."""
         if not self._end:
             return ()
         view, offsets = _view(text, self._ignored)
@@ -147,8 +160,12 @@ class KnownValueMatcher:
                     end < len(view) and offsets[end - 1] == offsets[end]
                 ):
                     continue
-                if kind == "short" and not verify:
-                    continue
+                if kind == "korean_word":
+                    if start and _word(view[start - 1]):
+                        continue
+                    suffix_end = _SUFFIX.match(view, end).end()
+                    if suffix_end < len(view) and _word(view[suffix_end]):
+                        continue
                 if kind == "number":
                     if numeric_interiors is None:
                         numeric_interiors = {
@@ -177,13 +194,9 @@ class KnownValueMatcher:
                 merged.append((left, right))
         return tuple(merged)
 
-    def spans(self, text: str) -> tuple[tuple[int, int], ...]:
-        """Return ranges eligible for replacement."""
-        return self._ranges(text, verify=False)
-
     def residues(self, text: str) -> tuple[tuple[int, int], ...]:
-        """Also report short standalone originals for fail-closed verification."""
-        return self._ranges(text, verify=True)
+        """Report the same matches on plain text extracted from a candidate copy."""
+        return self.spans(text)
 
     def reject_residue(self, text: str) -> None:
         if self.residues(text):

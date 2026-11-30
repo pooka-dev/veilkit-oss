@@ -70,7 +70,7 @@ class MatcherTests(unittest.TestCase):
         from veilkit import KnownValueMatcher
 
         matcher = KnownValueMatcher(["하늘", "Ann", "Q", "서", "AB"])
-        for text in ("Annual", "Joanna", "Ann_1", "Q", "서", "AB"):
+        for text in ("Annual", "Joanna", "Ann_1", "QA", "서류", "ABCD"):
             self.assertEqual(matcher.spans(text), (), text)
         for text, original in (
             ("작성 하\u200b늘님에게", "하\u200b늘"),
@@ -79,6 +79,11 @@ class MatcherTests(unittest.TestCase):
             ((start, end),) = matcher.spans(text)
             self.assertEqual(text[start:end], original)
             self.assertEqual(matcher.residues(text), ((start, end),))
+        short = KnownValueMatcher(["김수", "이사", "Li"])
+        for text in ("김수현", "이사회", "김숙", "Linden"):
+            self.assertEqual(short.spans(text), (), text)
+        for text in ("김수님께서", "이사가", "Li 2024"):
+            self.assertEqual(short.residues(text), ((0, 2),), text)
         # The complete Korean value may coincide with a common noun.
         self.assertEqual(matcher.spans("하늘이 맑다"), ((0, 2),))
 
@@ -96,7 +101,7 @@ class MatcherTests(unittest.TestCase):
                 self.assertEqual(matcher.spans(value), ((0, len(value)),))
         for value in ("Zanna", "1234", "1.123", "123e2", "Annabelle"):
             self.assertEqual(matcher.residues(value), ())
-        self.assertEqual(matcher.spans("작성 AB"), ())
+        self.assertEqual(matcher.spans("작성 AB"), ((3, 5),))
         self.assertEqual(matcher.residues("작성 AB"), ((3, 5),))
 
 
@@ -270,7 +275,10 @@ class OfficeRepeatTests(unittest.TestCase):
         for mode in ("key", "length"):
             self.exercise(context_detector, mode)
 
-    @unittest.skipUnless(os.getenv("VEILKIT_NER_MANIFEST"), "local pinned CPU NER fixture required")
+    @unittest.skipUnless(
+        os.getenv("VEILKIT_NER_MANIFEST") and all(find_spec(p) for p in ("numpy", "onnxruntime", "tokenizers")),
+        "local pinned CPU NER fixture, numpy, onnxruntime and tokenizers required",
+    )
     def test_pinned_cpu_ner(self):
         detector = pinned_detector(Path(os.environ["VEILKIT_NER_MANIFEST"]))
         self.assertEqual(detector(SEED), [PiiMatch(4, 7, "PER")])
