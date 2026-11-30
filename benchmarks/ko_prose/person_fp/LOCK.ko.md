@@ -1,5 +1,7 @@
 # 024 한국어 검토 후보 실행 바이트
 
+[2차 후보](#2차-후보)도 같은 정책·모델·격리 명령을 사용한다. 후보 선정 근거는 [2차 점검](ROUND2.ko.md)에 있다.
+
 ## 후보 목록과 실행 경로
 
 공통 정책은 `DetectionPolicy(regions=("KR", "US", "UK"), languages=("en", "ko"), kinds=None, word_level="none", numbers=False, sensitive_fields=None, korean_prose=False)`다. `analyze_text`의 `mode="pii"`, `dictionary=None`, `nouns=False`, `numbers=False`로 실행한다. `PERSON`의 VeilKit 유형은 `NAME`이다. 지역과 대상 유형은 문서별로 바꾸지 않는다.
@@ -79,3 +81,29 @@ run_locked() (
 | 공통 | 초기화 30초, 문서당 분석 5초. 후보별 v3 실행 총 상한은 관제가 v3 분모에 맞춰 명시한다. 구조형 E0는 35분. 실행·좌표·기존 토큰 침범 오류 허용 0건. |
 | 규칙 경로 | 동일 정책 off 대비 1 MiB warm P95 증가 ≤20%. 예열 2쌍, 평가 30쌍. |
 | NER | 한국어 10,000자 warm P95 ≤3초, 피크 RSS ≤1.5 GiB. 예열 2회, 평가 20회. |
+
+## 2차 후보
+
+공통 정책, 011 실행자, `RC2-OFF`, NER 아티팩트와 상한은 위와 같다. `RC2-OFF`는 위 wheel에서 읽는다. 2차 신설 및 대조 경로는 소스 `beefd11dea47be9e4e9ec8e69282ef2ebae9a62c`의 2차 tar를 사용한다.
+
+| 후보 ID | 실행 바이트 | `Candidate` 설정 | 모델·상한 |
+| --- | --- | --- | --- |
+| `B-public-r2-off` / `C-plus-r2-off` | 2차 소스 tar | 각각 `B-public` / `C-plus`, `fp_reduction` 생략 | 위 NER·공통 상한 |
+| `B-public-weighted` / `C-plus-weighted` | 2차 소스 tar | 같은 기준 경로에 `fp_reduction="weighted"` | 위 NER·공통 상한 |
+| `B-public-bounded` / `C-plus-bounded` | 2차 소스 tar | 같은 기준 경로에 `fp_reduction="bounded"` | 위 NER·공통 상한 |
+| `B-public-agreement` / `C-plus-agreement` | 2차 소스 tar | 같은 기준 경로에 `fp_reduction="agreement"` | 위 NER·공통 상한 |
+
+**2차 소스 tar SHA-256** `001008dec2bdb4ea294c56730f053387eeddf46a00982bdf33e90058cd435530`. Git 2.50.0에서 다음 순서로 생성했다.
+
+```sh
+source_sha=beefd11dea47be9e4e9ec8e69282ef2ebae9a62c
+p=benchmarks/ko_prose
+git archive --format=tar "$source_sha" \
+  packages/veilkit/src "$p/generalization/candidates.py" \
+  "$p/generalization/improved_rules.py" "$p/generalization/fp_reduction.py" \
+  "$p/generalization/ranked_prose.py" "$p/person_fp/review.py" \
+  "$p/address_start/verify_runtime.py" > candidate-r2.tar
+shasum -a 256 candidate-r2.tar
+```
+
+archive SHA와 `verify_runtime.py`의 import 원점을 먼저 확인한다. `revision`은 `024-r2`와 표의 후보 ID, 관제 LOCK 정책 버전을 포함한다. `run_locked` 명령의 검색 경로를 2차 타르의 `packages/veilkit/src`, 타르 루트와 NER 런타임에 연결한다. [공개 입력 재현](ROUND2.ko.md#재현)은 이 소스의 구현·점검 증거이며 관제의 공식 실행을 대체하지 않는다.
