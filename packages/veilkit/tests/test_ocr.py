@@ -125,3 +125,27 @@ class ImageOCRTests(unittest.TestCase):
             ]
 
         self.assertEqual(self.image.preview_ocr(self.source, recognizer=separate), ())
+
+    def test_nonfinite_confidence_is_rejected(self):
+        for confidence in (float("nan"), float("inf"), float("-inf")):
+            with (
+                self.subTest(confidence=confidence),
+                self.assertRaisesRegex(ocr.OCRError, "confidence must be between 0 and 1"),
+            ):
+                self.image.preview_ocr(
+                    self.source,
+                    recognizer=lambda _: [ocr.Word("synthetic", (1, 1, 10, 10), 0, confidence)],
+                )
+
+    def test_negative_or_decreasing_line_numbers_are_rejected(self):
+        for lines in ((-1,), (2, 1)):
+            with (
+                self.subTest(lines=lines),
+                self.assertRaisesRegex(ocr.OCRError, "invalid text or reading order"),
+            ):
+                self.image.preview_ocr(
+                    self.source,
+                    recognizer=lambda _: [
+                        ocr.Word("synthetic", (1, 1, 10, 10), line) for line in lines
+                    ],
+                )
