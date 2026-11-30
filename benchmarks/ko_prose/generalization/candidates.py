@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from veilkit import DetectionPolicy, PiiMatch, detect
-from veilkit._detection import _merge_matches, _untokenized_ranges
+from veilkit._detection import _detect_custom, _merge_matches, _untokenized_ranges
 
 from .fp_reduction import OPTIONS as CONTEXT_OPTIONS, reduce_false_positives
 from .improved_rules import improved_matches, public_value
@@ -326,7 +326,9 @@ class Candidate:
                 seeds=seeds,
                 checked_names=checked_names,
             )
-        elif self.fp_reduction in CONTEXT_OPTIONS:
+            extras = _detect_custom(text, lambda _: ner, self.off.kinds)
+            return _merge_matches([*base, *extras])
+        if self.fp_reduction in CONTEXT_OPTIONS:
             ner = reduce_false_positives(text, ner, self.fp_reduction)
         # Exercise the public callback contract for NER profiles.
         return detect(text, policy=self.off, detector=lambda _: ner)

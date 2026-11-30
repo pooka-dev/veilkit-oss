@@ -115,6 +115,12 @@ class RankedProseTests(unittest.TestCase):
             in_015_tune({"family": "incident-ledger", "cluster": "incident-ledger-2"})
         )
 
+    def test_ranked_path_still_rejects_a_model_span_crossing_a_token(self):
+        text = "김온[[veilkit:feed0220feed0220feed0220feed0220:1]] 뒤"
+        crossing = PiiMatch(0, text.index("뒤"), "NAME")
+        with self.assertRaisesRegex(ValueError, "crosses an existing Veilkit token"):
+            run(text, {crossing: 4}, "r3-full")
+
     def test_context_reduces_low_margin_title_and_retains_strong_candidate(self):
         text = "조리사님이 방문했다. 공개 기관명: 통계청."
         title = span(text, "조리사")
