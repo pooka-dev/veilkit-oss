@@ -119,12 +119,20 @@ class PdfTests(unittest.TestCase):
         def recognize(_):
             return [ocr.Word(_EMAIL, (17, 12, 18, 13), 0)]
 
-        (match,) = pdf.preview_ocr(source, recognizer=recognize, padding=0)
-        output = pdf.redact(source, regions=[match.region])
-        with PdfReader(BytesIO(output)).pages[0].images[0].image as pixels:
-            self.assertEqual(pixels.getpixel((17, 12)), (0, 0, 0))
-            self.assertEqual(pixels.getpixel((16, 12)), (255, 255, 255))
-            self.assertEqual(pixels.getpixel((18, 12)), (255, 255, 255))
+        for options, expected in (
+            ({"padding": 0}, (17, 12, 18, 13)),
+            ({"padding": 2}, (15, 10, 20, 15)),
+            ({}, (13, 8, 22, 17)),
+        ):
+            with self.subTest(options=options):
+                (match,) = pdf.preview_ocr(source, recognizer=recognize, **options)
+                output = pdf.redact(source, regions=[match.region])
+                with (
+                    PdfReader(BytesIO(output)).pages[0].images[0].image as pixels,
+                    Image.new("RGB", pixels.size, "white") as white,
+                ):
+                    masked_bounds = ImageChops.difference(pixels, white).getbbox()
+                self.assertEqual(masked_bounds, expected)
 
     def test_ocr_coordinates_follow_the_displayed_page_and_can_be_redacted(self):
         def layout(document):

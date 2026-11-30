@@ -151,7 +151,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--languages", default="eng")
     parser.add_argument("--psm", type=int, default=3)
-    parser.add_argument("--padding", type=int, default=2)
+    parser.add_argument("--padding", type=int, default=4)
     args = parser.parse_args()
     engine = ocr.Tesseract(languages=args.languages, page_segmentation=args.psm)
     results = _review(args.corpus, engine, args.padding)

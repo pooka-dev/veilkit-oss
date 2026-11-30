@@ -287,9 +287,9 @@ Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.docu
 
 ### Review OCR regions
 
-Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. To recognize Korean alongside English, install both language models and select `ocr.Tesseract(languages="eng+kor")`. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
+Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. For Korean forms, install both language models and select `ocr.Tesseract(languages="eng+kor")`. Pass `policy=DetectionPolicy(languages=("ko",))` to look for labeled Korean fields. For fields spread across a form, try `page_segmentation=11` on the recognizer and review the resulting regions. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
 
-Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. The preview adds two rendered pixels of padding by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
+Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. PDF preview adds four rendered pixels of padding by default. Increase `padding` for fuzzy edges or reduce it when labels sit close to values. Image preview adds two pixels by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
 
 ### Veil XLSX data rows
 
@@ -300,7 +300,7 @@ masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 ```
 
-With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Set `sheet`, `rows`, or `columns` to narrow the scope. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
+With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. Set `header_rows=0` and omit `sheet`, `rows`, and `columns` to include the first row and every worksheet. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
 
 `mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl when the policy includes the `NUMBER` category. The optional umya and bulk engines apply detection options to text cells.
 

@@ -348,14 +348,14 @@ def preview_ocr(
     *,
     recognizer: Recognizer,
     pages: Iterable[int] | None = None,
-    padding: int = 2,
+    padding: int = 4,
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
     policy: DetectionPolicy | None = None,
     detector: Detector | None = None,
 ) -> tuple[Match[Region], ...]:
-    """Find PDF candidate regions with OCR, in displayed page coordinates."""
+    """Find OCR regions in displayed page units, with padding in rendered pixels."""
     from ..image._pixels import _png
 
     result = []

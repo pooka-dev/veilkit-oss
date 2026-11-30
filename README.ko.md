@@ -237,9 +237,9 @@ DOCX의 `part`는 `body`, `header:N`, `footer:N`입니다. `N`은 패키지 안�
 
 ### OCR로 가릴 영역 찾기
 
-이미지에는 `[image]`, PDF에는 `[pdf,image]`를 설치합니다. Tesseract 명령과 언어 데이터가 설치돼 있으면 `pdf.preview_ocr(data, recognizer=ocr.Tesseract())`나 `image.preview_ocr(data, recognizer=ocr.Tesseract())`로 후보를 찾습니다. `ocr`은 `veilkit`에서 불러옵니다. 한영 혼용 문서는 두 언어 데이터를 설치하고 `ocr.Tesseract(languages="eng+kor")`를 사용합니다. 사용자 정의 인식기는 방향을 보정한 PNG를 받아 읽기 순서대로 `ocr.Word`를 반환합니다.
+이미지에는 `[image]`, PDF에는 `[pdf,image]`를 설치합니다. Tesseract 명령과 언어 데이터가 설치돼 있으면 `pdf.preview_ocr(data, recognizer=ocr.Tesseract())`나 `image.preview_ocr(data, recognizer=ocr.Tesseract())`로 후보를 찾습니다. `ocr`은 `veilkit`에서 불러옵니다. 한국어 양식은 한영 언어 데이터를 설치하고 `ocr.Tesseract(languages="eng+kor")`를 사용합니다. 한국어 항목명에 붙은 값도 찾으려면 `policy=DetectionPolicy(languages=("ko",))`를 전달합니다. 양식에 항목이 흩어져 있으면 인식기에 `page_segmentation=11`을 지정해 후보를 확인할 수 있습니다. 사용자 정의 인식기는 방향을 보정한 PNG를 받아 읽기 순서대로 `ocr.Word`를 반환합니다.
 
-결과에 탐지 종류, 영역, 선택적인 0–1 신뢰도가 담깁니다. 사용자 정의 탐지기의 `kind`는 고정된 유형 이름을 사용합니다. PDF는 화면 기준 페이지 좌표와 0부터 시작하는 페이지 번호를, 이미지는 방향 보정 후 픽셀 좌표를 사용합니다. 후보를 검토하고 같은 원본의 `redact`나 `veil`에 선택한 영역을 전달합니다. PDF의 `pages`는 OCR 대상만 선택하며, 출력은 문서 제한을 적용해 전체 PDF를 처리합니다. 후보가 비어 있어도 OCR이 글자를 놓쳤을 수 있습니다. 미리보기는 기본 2픽셀 여백을 더합니다. 이미지에서 확인한 경계를 그대로 적용하려면 가림 함수에 `padding=0`을 전달합니다.
+결과에 탐지 종류, 영역, 선택적인 0–1 신뢰도가 담깁니다. 사용자 정의 탐지기의 `kind`는 고정된 유형 이름을 사용합니다. PDF는 화면 기준 페이지 좌표와 0부터 시작하는 페이지 번호를, 이미지는 방향 보정 후 픽셀 좌표를 사용합니다. 후보를 검토하고 같은 원본의 `redact`나 `veil`에 선택한 영역을 전달합니다. PDF의 `pages`는 OCR 대상만 선택하며, 출력은 문서 제한을 적용해 전체 PDF를 처리합니다. 후보가 비어 있어도 OCR이 글자를 놓쳤을 수 있습니다. PDF 미리보기의 기본 여백은 렌더링 기준 4픽셀입니다. 글자 경계가 번진 경우 `padding`을 늘리고, 값과 항목명이 붙어 있으면 줄일 수 있습니다. 이미지 미리보기의 기본 여백은 2픽셀입니다. 이미지에서 확인한 경계를 그대로 적용하려면 가림 함수에 `padding=0`을 전달합니다.
 
 ### XLSX 데이터 행 가리기
 
@@ -250,7 +250,7 @@ masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 ```
 
-기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
+기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `header_rows=0`으로 설정하고 `sheet`, `rows`, `columns`를 생략하면 첫 행부터 모든 시트의 셀이 대상입니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
 
 `mode="all"`은 텍스트 셀 전체를 가립니다. 탐지 모드에서 `numbers=True`를 쓰고 정책에서 `NUMBER`를 선택하면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
 
