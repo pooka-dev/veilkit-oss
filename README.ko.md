@@ -213,7 +213,7 @@ Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현�
 
 `docx.preview(data)`, `hwpx.preview(data)`, `xlsx.preview(data)`는 각 포맷의 텍스트를 읽고 `veil(..., mode="pii")`와 같은 탐지 옵션을 적용합니다. `TextMatch(part, unit, start, end, kind)`는 각 편집 단위의 시작을 포함하고 끝을 제외하는 Python 문자열 범위를 반환합니다. 파일 쓰기와 키셋 생성은 `veil`에서 수행합니다. 사용자 정의 탐지기의 `kind`도 미리보기에 표시되므로 원문 대신 고정된 유형 이름을 사용합니다.
 
-DOCX의 `part`는 `body`, `header:N`, `footer:N`이며 HWPX는 섹션 파일 경로입니다. `p2.1`은 해당 파트 둘째 문단의 첫 편집 그룹입니다. XLSX는 기본 openpyxl로 읽어 `sheet:1`처럼 시트 순서와 `A2` 같은 셀 주소를 반환합니다. 기본 쓰기 경로와 같은 시트·행·열·헤더 범위를 지정할 수 있습니다.
+DOCX의 `part`는 `body`, `header:N`, `footer:N`입니다. `N`은 패키지 안의 머리글·바닥글 파트를 1부터 센 순서이며 `headerN.xml` 파일 번호나 구역별 머리글 종류가 아닙니다. HWPX의 `part`는 섹션 파일 경로입니다. `p2.1`은 해당 파트 둘째 문단의 첫 편집 그룹입니다. XLSX는 기본 openpyxl로 읽어 `sheet:1`처럼 시트 순서와 `A2` 같은 셀 주소를 반환합니다. 기본 쓰기 경로와 같은 시트·행·열·헤더 범위를 지정할 수 있습니다.
 
 ### PDF 가리기
 
