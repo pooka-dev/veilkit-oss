@@ -1,0 +1,2217 @@
+{
+  "source": "c731fc61ca95f13ce8e1c265ff64bf48f4353c4a",
+  "split": "tune",
+  "e0_included": false,
+  "started_utc": "2026-11-30T12:30:59.948150+00:00",
+  "network": "IPv4 loopback connect denied with errno 1",
+  "results": {
+    "expanded-calibration": {
+      "B-public-r3-off": {
+        "plan_sha256": "cac8d9f2322807ba6f44badd2b66bcb51b58ec18d9ee96d902cdd101497538bb",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 297,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 126,
+            "PERSON": 60,
+            "ADDRESS": 7,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 28
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 94,
+            "CODE": 3
+          },
+          "person_fp_by_type": {
+            "protected_org": 11,
+            "other_public": 3,
+            "person_boundary": 20,
+            "unannotated": 23,
+            "protected_address": 3
+          },
+          "document_exact_fp": {
+            "total": 194,
+            "median": 2,
+            "p90": 5,
+            "maximum": 10,
+            "histogram": {
+              "0": 13,
+              "1": 20,
+              "2": 17,
+              "3": 12,
+              "4": 7,
+              "5": 5,
+              "6": 3,
+              "7": 2,
+              "9": 1,
+              "10": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 60,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 51,
+              "1": 18,
+              "2": 5,
+              "3": 3,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 3,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 94,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 7,
+          "exact_fp": 22
+        },
+        "long_documents": {
+          "1000": {
+            "total": 13,
+            "median": 6.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 7,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 76,
+              "1": 4,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 126,
+            "median": 1,
+            "p90": 4,
+            "maximum": 9,
+            "histogram": {
+              "0": 29,
+              "1": 22,
+              "2": 9,
+              "3": 11,
+              "4": 4,
+              "5": 2,
+              "6": 3,
+              "9": 1
+            }
+          },
+          "PERSON": {
+            "total": 60,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 51,
+              "1": 18,
+              "2": 5,
+              "3": 3,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "PERSON": 1,
+            "ORG": 2
+          },
+          "lost_tp": {
+            "PERSON": 4
+          },
+          "new_fp": {
+            "ORG": 77,
+            "PERSON": 9,
+            "ADDRESS": 1
+          },
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 3
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {
+            "PB": 52
+          },
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {
+            "PERSON": 4
+          },
+          "new_public_hits": {
+            "PB": 68,
+            "CODE": 1
+          },
+          "new_forbidden_joins": 0
+        }
+      },
+      "r4-public-body": {
+        "plan_sha256": "f40665130c62531ed350369f8dac0ec536f32c29fc42189616182fed0f91f192",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 297,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 70,
+            "ADDRESS": 7,
+            "PERSON": 56,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 28
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 42,
+            "CODE": 3
+          },
+          "person_fp_by_type": {
+            "person_boundary": 20,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 134,
+            "median": 1,
+            "p90": 5,
+            "maximum": 7,
+            "histogram": {
+              "0": 29,
+              "1": 18,
+              "2": 11,
+              "3": 11,
+              "4": 3,
+              "5": 6,
+              "6": 2,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 56,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 14,
+              "2": 8,
+              "3": 1,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 3,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 42,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 4,
+          "exact_fp": 10
+        },
+        "long_documents": {
+          "1000": {
+            "total": 12,
+            "median": 6.0,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "5": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 7,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 76,
+              "1": 4,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 70,
+            "median": 0,
+            "p90": 3,
+            "maximum": 6,
+            "histogram": {
+              "0": 51,
+              "1": 12,
+              "2": 4,
+              "3": 8,
+              "4": 5,
+              "6": 1
+            }
+          },
+          "PERSON": {
+            "total": 56,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 14,
+              "2": 8,
+              "3": 1,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {},
+          "lost_tp": {
+            "PERSON": 4
+          },
+          "new_fp": {
+            "ORG": 19,
+            "PERSON": 4,
+            "ADDRESS": 1
+          },
+          "new_tp": {},
+          "removed_fp_sources": {}
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {
+            "PERSON": 4
+          },
+          "new_public_hits": {
+            "PB": 16,
+            "CODE": 1
+          },
+          "new_forbidden_joins": 0
+        }
+      },
+      "r6-public-institution": {
+        "plan_sha256": "995822c5a1d0a0993e6f66cf9279da3620677579ea2d8ea1ea66db41b55e2348",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 51,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 26,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 110,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 32,
+              "1": 21,
+              "2": 11,
+              "3": 9,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 26,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 51,
+            "median": 0,
+            "p90": 3,
+            "maximum": 4,
+            "histogram": {
+              "0": 55,
+              "1": 12,
+              "2": 5,
+              "3": 7,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {},
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {}
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        }
+      },
+      "r7-public-administration": {
+        "plan_sha256": "da2ca43134ec185aed2f8f34f70479a23fcdadf0bfe70a9451ac4b8474759f00",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 30,
+            "ADDRESS": 4,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 7
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 87,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 39,
+              "1": 22,
+              "2": 9,
+              "3": 4,
+              "4": 3,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 0,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 7,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 2,
+          "exact_fp": 3
+        },
+        "long_documents": {
+          "1000": {
+            "total": 9,
+            "median": 4.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "2": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 4,
+            "median": 0,
+            "p90": 0,
+            "maximum": 2,
+            "histogram": {
+              "0": 78,
+              "1": 2,
+              "2": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 30,
+            "median": 0,
+            "p90": 2,
+            "maximum": 3,
+            "histogram": {
+              "0": 64,
+              "1": 8,
+              "2": 5,
+              "3": 4
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 21,
+            "ADDRESS": 2
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 23
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        }
+      },
+      "administrative-unit": {
+        "plan_sha256": "5d3f562247269ed0e4dce6cedf01316f4e0b40c5ccbc95b52c63573c13cc20f7",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 44,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 20,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 103,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 33,
+              "1": 23,
+              "2": 11,
+              "3": 6,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 20,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 44,
+            "median": 0,
+            "p90": 2,
+            "maximum": 4,
+            "histogram": {
+              "0": 56,
+              "1": 14,
+              "2": 5,
+              "3": 4,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 7
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 7
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "administrative-unit": 7
+        }
+      },
+      "local-government": {
+        "plan_sha256": "7497eab4d83cf33cc3b15018ca771087d5943a38d384d00af3f538546fc04ceb",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 47,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 22,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 106,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 34,
+              "1": 20,
+              "2": 10,
+              "3": 10,
+              "4": 2,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 22,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 2,
+          "exact_fp": 4
+        },
+        "long_documents": {
+          "1000": {
+            "total": 10,
+            "median": 5.0,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "3": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 47,
+            "median": 0,
+            "p90": 3,
+            "maximum": 4,
+            "histogram": {
+              "0": 57,
+              "1": 11,
+              "2": 4,
+              "3": 8,
+              "4": 1
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 4
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 4
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "local-government": 4
+        }
+      },
+      "local-office-address": {
+        "plan_sha256": "fc662187e1ed5b3bffc34caba4e8807b6044f6946202f78df6025feae0e98c5d",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 51,
+            "ADDRESS": 5,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 25,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 109,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 32,
+              "1": 21,
+              "2": 12,
+              "3": 8,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 25,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 5,
+            "median": 0,
+            "p90": 0,
+            "maximum": 2,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "2": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 51,
+            "median": 0,
+            "p90": 3,
+            "maximum": 4,
+            "histogram": {
+              "0": 55,
+              "1": 12,
+              "2": 5,
+              "3": 7,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ADDRESS": 1
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 1
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "local-office-address": 1
+        }
+      },
+      "local-office-org": {
+        "plan_sha256": "6618726bc9d359780e2628024bba52f1537e2f0e31756ed5773a20ae0272478e",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 50,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 25,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 109,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 32,
+              "1": 22,
+              "2": 10,
+              "3": 9,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 25,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 50,
+            "median": 0,
+            "p90": 3,
+            "maximum": 4,
+            "histogram": {
+              "0": 56,
+              "1": 11,
+              "2": 5,
+              "3": 7,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 1
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 1
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "local-office-org": 1
+        }
+      },
+      "corporation-branch": {
+        "plan_sha256": "0f95fddff12ed7f0c6a578f3126452fe10ba8ea86a4aef05191ce0f789acb2a6",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 50,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 25,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 109,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 32,
+              "1": 21,
+              "2": 12,
+              "3": 8,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 25,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 4
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 50,
+            "median": 0,
+            "p90": 2,
+            "maximum": 4,
+            "histogram": {
+              "0": 55,
+              "1": 12,
+              "2": 6,
+              "3": 6,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 1
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 1
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "corporation-branch": 1
+        }
+      },
+      "agency-name": {
+        "plan_sha256": "862ed95ab2f7028697f7fd729bf4006923b5eb02d72866f23e25824a34520bf6",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 44,
+            "ADDRESS": 6,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 20,
+            "CODE": 2
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 103,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 34,
+              "1": 22,
+              "2": 8,
+              "3": 10,
+              "4": 3,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 2,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 20,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 10,
+            "median": 5.0,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "3": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 6,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 77,
+              "1": 3,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 44,
+            "median": 0,
+            "p90": 3,
+            "maximum": 3,
+            "histogram": {
+              "0": 59,
+              "1": 9,
+              "2": 4,
+              "3": 9
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 7
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 7
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "agency-name": 7
+        }
+      },
+      "department-reference": {
+        "plan_sha256": "9619d1eb39a3d3c151de0bdc2b144ef3a84363f2d70cbb874dbfd241a9953e68",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 50,
+            "ADDRESS": 5,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 26
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 108,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 33,
+              "1": 20,
+              "2": 12,
+              "3": 8,
+              "4": 3,
+              "5": 3,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 0,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 26,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 3,
+          "exact_fp": 5
+        },
+        "long_documents": {
+          "1000": {
+            "total": 11,
+            "median": 5.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "4": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 5,
+            "median": 0,
+            "p90": 0,
+            "maximum": 3,
+            "histogram": {
+              "0": 78,
+              "1": 2,
+              "3": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 50,
+            "median": 0,
+            "p90": 2,
+            "maximum": 4,
+            "histogram": {
+              "0": 55,
+              "1": 12,
+              "2": 6,
+              "3": 6,
+              "4": 2
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 1,
+            "ADDRESS": 1
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 2
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "department-reference": 2
+        }
+      },
+      "combined-attribution": {
+        "plan_sha256": "da2ca43134ec185aed2f8f34f70479a23fcdadf0bfe70a9451ac4b8474759f00",
+        "counts": {
+          "documents": 81,
+          "forbidden_joins": 0,
+          "crossed_forbidden_joins": 0,
+          "tp": {
+            "PERSON": 301,
+            "ADDRESS": 24,
+            "ORG": 16
+          },
+          "fp": {
+            "ORG": 30,
+            "ADDRESS": 4,
+            "PERSON": 52,
+            "LOCATION": 1
+          },
+          "fn": {
+            "ORG": 48,
+            "ADDRESS": 4,
+            "PERSON": 24
+          },
+          "public": {
+            "CODE": 39,
+            "PB": 122,
+            "EXISTING_TOKEN": 13
+          },
+          "public_hits": {
+            "PB": 7
+          },
+          "person_fp_by_type": {
+            "person_boundary": 16,
+            "unannotated": 23,
+            "protected_org": 9,
+            "protected_address": 3,
+            "other_public": 1
+          },
+          "document_exact_fp": {
+            "total": 87,
+            "median": 1,
+            "p90": 3,
+            "maximum": 7,
+            "histogram": {
+              "0": 39,
+              "1": 22,
+              "2": 9,
+              "3": 4,
+              "4": 3,
+              "5": 2,
+              "6": 1,
+              "7": 1
+            }
+          },
+          "document_person_fp": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "public_rates": {
+          "CODE": {
+            "hits": 0,
+            "total": 39
+          },
+          "COMMON_NOUN": {
+            "hits": 0,
+            "total": 0
+          },
+          "PUBLIC_BODY": {
+            "hits": 7,
+            "total": 122
+          },
+          "TITLE": {
+            "hits": 0,
+            "total": 0
+          }
+        },
+        "negative_only": {
+          "documents": 11,
+          "any_fp": 2,
+          "exact_fp": 3
+        },
+        "long_documents": {
+          "1000": {
+            "total": 9,
+            "median": 4.5,
+            "p90": 7,
+            "maximum": 7,
+            "histogram": {
+              "2": 1,
+              "7": 1
+            }
+          }
+        },
+        "fp_by_document_and_type": {
+          "ADDRESS": {
+            "total": 4,
+            "median": 0,
+            "p90": 0,
+            "maximum": 2,
+            "histogram": {
+              "0": 78,
+              "1": 2,
+              "2": 1
+            }
+          },
+          "LOCATION": {
+            "total": 1,
+            "median": 0,
+            "p90": 0,
+            "maximum": 1,
+            "histogram": {
+              "0": 80,
+              "1": 1
+            }
+          },
+          "ORG": {
+            "total": 30,
+            "median": 0,
+            "p90": 2,
+            "maximum": 3,
+            "histogram": {
+              "0": 64,
+              "1": 8,
+              "2": 5,
+              "3": 4
+            }
+          },
+          "PERSON": {
+            "total": 52,
+            "median": 0,
+            "p90": 2,
+            "maximum": 7,
+            "histogram": {
+              "0": 54,
+              "1": 17,
+              "2": 5,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            }
+          }
+        },
+        "vs_r6": {
+          "removed_fp": {
+            "ORG": 21,
+            "ADDRESS": 2
+          },
+          "lost_tp": {},
+          "new_fp": {},
+          "new_tp": {},
+          "removed_fp_sources": {
+            "custom": 23
+          }
+        },
+        "vs_r4": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "r6_regressions": {
+          "lost_exact_tp": {},
+          "new_public_hits": {},
+          "new_forbidden_joins": 0
+        },
+        "proposal_changes": {
+          "local-government": 4,
+          "administrative-unit": 7,
+          "local-office-address": 1,
+          "department-reference": 2,
+          "agency-name": 7,
+          "local-office-org": 1,
+          "corporation-branch": 1
+        }
+      }
+    }
+  }
+}

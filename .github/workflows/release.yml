@@ -1,9 +1,9 @@
 name: Release
 
+# Builds the wheels and sdist and attaches them to an existing GitHub Release. Production Release publishes
+# the release itself; run this manually on the tag when assets are needed:
+#   gh workflow run release.yml --ref vX.Y.Z
 on:
-  push:
-    # Canary pre-release tags (prod-release.yml / sandbox-release.yml) are not package releases
-    tags: ['v*', '!v*-canary.*']
   workflow_dispatch:
 
 permissions:
