@@ -12,7 +12,7 @@ from .._tokens import _stored_value_prefix
 
 _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
-_IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]+", re.ASCII | re.IGNORECASE)
+_IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]*", re.ASCII | re.IGNORECASE)
 _MAX_ESCAPE_LAYERS = 4
 
 
@@ -129,6 +129,7 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
     """Leave delimiters and unrelated percent escapes in their original spelling."""
     prefix = _EXTERNAL.match(target)
     hits = {}
+    partial_escape_edges = set()
     for view, boundaries in _views(target):
         for start, end in repeats(view):
             left, right = boundaries[start], boundaries[end]
@@ -140,6 +141,12 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
                 raise ValueError(
                     "Cannot mask a known original in the external link scheme or authority"
                 )
+            for edge, raw_edge in ((start, left), (end, right)):
+                for width in (1, 2):
+                    if edge >= width and re.fullmatch(
+                        r"%[0-9a-fA-F]{2}", view[edge - width : edge - width + 3]
+                    ):
+                        partial_escape_edges.add(raw_edge)
             hits[(left, right)] = view[start:end]
     if not hits:
         return target
@@ -163,12 +170,7 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
         else:
             merged.append((left, right, original))
     for left, right, original in merged:
-        if any(
-            edge >= width
-            and re.fullmatch(r"%[0-9a-fA-F]{2}", target[edge - width : edge - width + 3])
-            for edge in (left, right)
-            for width in (1, 2)
-        ):
+        if left in partial_escape_edges or right in partial_escape_edges:
             raise ValueError("Cannot mask part of a percent escape in an external link target")
         replacement = quote(issue(original), safe="")
         edits.append((left, right, replacement))

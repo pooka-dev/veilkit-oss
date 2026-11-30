@@ -77,6 +77,8 @@ class ExternalLinkTests(unittest.TestCase):
     def test_unrepresentable_cuts_and_uninspectable_encodings_are_rejected(self):
         for target, value, reason in (
             ("https://sample.test/%41", "41", "part of a percent escape"),
+            ("https://sample.test/%2541", "41", "part of a percent escape"),
+            ("mailto:jane@xn--.test", "Jane", "invalid punycode label"),
             (
                 "mailto:jane@" + "김구님".encode("idna").decode() + ".test",
                 "김구",
