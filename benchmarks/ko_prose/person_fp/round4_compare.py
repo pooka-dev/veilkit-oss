@@ -17,6 +17,7 @@ from .review import review_plan
 from .round3_compare import SingleDocumentModelCache
 from .round3_fixtures import datasets as legacy_datasets
 from .round3_stats import REPLICATES, SEED, intervals
+from .round4_smoke import public_regressions
 
 OFF = "B-public-r3-off"
 FULL = "B-public-r3-full"
@@ -65,7 +66,10 @@ def run(bundle, suite, split, e0):
     datasets = (
         [("calibration", list(read_split(split)))]
         if suite == "calibration"
-        else legacy_datasets(e0, split)
+        else [
+            *legacy_datasets(e0, split),
+            ("review/public-body", list(public_regressions())),
+        ]
     )
 
     results = {}

@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
-from cpu_candidate_perf import (
+from ..cpu_candidate_perf import (
     FIXTURES,
     MAX_ONE_MINUTE_LOAD,
     get_fixture,
@@ -50,24 +50,7 @@ def require_quiet_host(load):
     return load
 
 
-def measure(profile, option, bundle, name, replay, pairs, wait_seconds=0):
-    deadline = (
-        datetime.now(UTC) + timedelta(seconds=wait_seconds) if wait_seconds else None
-    )
-    pauses = []
-
-    def quiet_window():
-        if deadline is None:
-            return require_quiet_host(os.getloadavg()[0])
-        observation = wait_for_quiet_host(pauses, deadline)
-        if window_closed(observation, deadline):
-            raise SystemExit(
-                "018 measurement window closed before completing all pairs"
-            )
-        return observation["load_average"][0]
-
-    quiet_window()
-    text = performance_text(name)
+def _prepare_legacy(profile, option, bundle, text, replay, quiet_window, deadline):
     baseline = Candidate(profile, bundle)
     candidate = Candidate(profile, bundle, fp_reduction=option)
     if replay:
@@ -98,7 +81,45 @@ def measure(profile, option, bundle, name, replay, pairs, wait_seconds=0):
         inference_ms = None
         candidate.model = baseline.model
 
-    arms = {"off": baseline, "on": candidate}
+    return {"off": baseline, "on": candidate}, inference_ms
+
+
+def measure(
+    profile,
+    option,
+    bundle,
+    name,
+    replay,
+    pairs,
+    wait_seconds=0,
+    *,
+    text=None,
+    prepare_arms=None,
+):
+    deadline = (
+        datetime.now(UTC) + timedelta(seconds=wait_seconds) if wait_seconds else None
+    )
+    pauses = []
+
+    def quiet_window():
+        if deadline is None:
+            return require_quiet_host(os.getloadavg()[0])
+        observation = wait_for_quiet_host(pauses, deadline)
+        if window_closed(observation, deadline):
+            raise SystemExit(
+                "018 measurement window closed before completing all pairs"
+            )
+        return observation["load_average"][0]
+
+    quiet_window()
+    if text is None:
+        text = performance_text(name)
+    if prepare_arms is None:
+        arms, inference_ms = _prepare_legacy(
+            profile, option, bundle, text, replay, quiet_window, deadline
+        )
+    else:
+        arms, inference_ms = prepare_arms(text, quiet_window)
     samples = {arm: {"wall_ms": [], "cpu_ms": []} for arm in arms}
     digests = {}
     loads = []
