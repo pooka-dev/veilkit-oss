@@ -92,7 +92,7 @@ def in_015_tune(row):
     return row["family"] in TUNE_FAMILIES or row["cluster"] in TUNE_CLUSTERS
 
 
-def datasets(e0: Path, split):
+def e0_datasets(e0: Path, split):
     tune = split == "tune"
     source = verified_bytes(e0, CORPUS_SHA)
     e0_ko = []
@@ -109,6 +109,11 @@ def datasets(e0: Path, split):
     yield "E0/ko", e0_ko
     if forms:
         yield "E0/ko-form-regression", forms
+
+def datasets(e0: Path | None, split):
+    tune = split == "tune"
+    if e0 is not None:
+        yield from e0_datasets(e0, split)
 
     cp04 = verified_bytes(ROOT / "cp04" / "corpus.txt", CP04_SHA).decode()
     yield "CP04", [
