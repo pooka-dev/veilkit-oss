@@ -209,6 +209,12 @@ PowerPoint는 `veilkit.documents`에서 `pptx`를 불러와 키 기반 모드로
 
 Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
 
+### Office 문서의 반복 원문
+
+DOCX·HWPX·XLSX는 처음 탐지한 원문을 문서 전체의 지원 텍스트에서 찾아 가립니다. 예를 들어 본문의 `담당자 정하늘에게`에서 탐지한 이름은 앞쪽 각주나 XLSX의 탐지 범위 밖 셀에서도 치환됩니다. HWPX의 미리보기는 제거합니다. 사본을 다시 읽어 사용자 텍스트와 검사 대상 수식·참조에 금고 원문이 남아 있으면 키셋을 저장하기 전에 `ValueError`를 발생시킵니다.
+
+자체 금고를 쓰는 앱은 `KnownValueMatcher(values, normalization=ValueNormalization())`를 문서당 한 번 만들 수 있습니다. `spans(text)`는 치환 범위, `residues(text)`는 검증할 때 발견한 잔류 범위를 원본 문자열의 시작 포함·끝 제외 오프셋으로 돌려줍니다. `reject_residue(text)`는 잔류 시 예외를 발생시킵니다. 기존 키셋은 그대로 읽을 수 있으며 새 위치의 토큰 복원에는 업데이트된 어댑터가 필요합니다. [매칭 규칙·호출 경로·검증 결과](benchmarks/office_repeats/README.ko.md)
+
 ### 편집 가능한 문서의 탐지 미리보기
 
 `docx.preview(data)`, `hwpx.preview(data)`, `xlsx.preview(data)`는 각 포맷의 텍스트를 읽고 `veil(..., mode="pii")`와 같은 탐지 옵션을 적용합니다. `TextMatch(part, unit, start, end, kind)`는 각 편집 단위의 시작을 포함하고 끝을 제외하는 Python 문자열 범위를 반환합니다. 파일 쓰기와 키셋 생성은 `veil`에서 수행합니다. 사용자 정의 탐지기의 `kind`도 미리보기에 표시되므로 원문 대신 고정된 유형 이름을 사용합니다.

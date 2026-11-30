@@ -247,6 +247,26 @@ For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, 
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 
+### Repeated originals in Office documents
+
+DOCX, HWPX and XLSX masking now uses a document-wide set of originals by default. If a detector finds `정하늘` in one paragraph, a later or earlier `결재 정하늘` receives the same token. The writer checks repetitions in text runs, Word comments and notes, HWPX section text, worksheet cells and shared strings, supported text properties and user attributes. HWPX previews are removed. In XLSX, sheet, row, column and header settings control initial detection. A known original may also be masked in a header or on an unselected sheet. The serialized candidate is checked before any keyset is saved. Residue in inspected text, including a recognized formula or reference that cannot be edited safely, raises `ValueError`.
+
+Applications with their own token format can build one matcher after collecting the document's detected values. Pass each logical text unit in its original form. On verification, inspect the plain gaps between validated tokens. Locations are half-open Python string offsets in the supplied unit.
+
+```python
+from veilkit import KnownValueMatcher, ValueNormalization
+
+matcher = KnownValueMatcher(["정하늘"], normalization=ValueNormalization())
+text = "결재 정\u200b하늘"
+assert matcher.spans(text) == ((3, 7),)
+assert matcher.residues(text) == ((3, 7),)
+matcher.reject_residue("결재 [PERSON_1]")
+```
+
+Matching folds case and Unicode compatibility forms, skips default-ignorable code points and accepts extra code points through `ValueNormalization(ignored_characters=...)`. A full Korean value containing two or more syllables matches inside a longer string, including before particles and titles. Latin text needs three letters and word boundaries. A short standalone value triggers verification failure if it survives. Numeric matches respect existing number boundaries. Distinct spellings that normalize to the same key receive individually restorable tokens. Ambiguous words can be masked throughout a document once detected.
+
+Existing keysets keep their storage format. Use the updated adapters to restore new tokens in comments, notes and properties. Preview continues to report initial detections. Image pixels, embedded files and arbitrary extension schemas require separate inspection. [Adapter coverage and regression measurements](benchmarks/office_repeats/README.ko.md)
+
 ### Preview editable document matches
 
 `docx.preview(data)`, `hwpx.preview(data)`, and `xlsx.preview(data)` use the format's text reader and support the same detection options as `veil(..., mode="pii")`. They return `TextMatch(part, unit, start, end, kind)` records with half-open Python string offsets within the reported unit. Preview leaves file output and keyset creation to `veil`. Use fixed categories in custom detectors because previews report the detector's `kind` value.
