@@ -1,6 +1,7 @@
 """Check labeled detection and encrypted round trips on synthetic records."""
 
 import csv
+import re
 import unittest
 from collections import Counter
 from importlib.util import find_spec
@@ -12,22 +13,27 @@ from tempfile import TemporaryDirectory
 from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore_with_spans
 
 if __package__:
-    from .privacy_corpus import corpus
+    from .privacy_corpus import _CONTEXTS, corpus
 else:
-    from privacy_corpus import corpus
+    from privacy_corpus import _CONTEXTS, corpus
 
 
 _FULL_CORPUS = environ.get("VEILKIT_FULL_CORPUS") == "1"
+_MIN_CORPUS_CASES = int(environ.get("VEILKIT_MIN_CORPUS_CASES", "0"))
 
 
 class DetectionCorpusTests(unittest.TestCase):
     def test_labeled_spans(self):
-        for case in corpus(full=_FULL_CORPUS):
+        checked = 0
+        for checked, case in enumerate(corpus(full=_FULL_CORPUS), start=1):
             with self.subTest(case=case.name):
                 matches = detect_pii(case.text)
                 self.assertEqual(
                     [(m.start, m.end, m.kind) for m in matches], list(case.spans())
                 )
+        self.assertGreaterEqual(checked, _MIN_CORPUS_CASES, "Privacy corpus case count")
+        if _MIN_CORPUS_CASES:
+            print(f"Privacy corpus cases checked: {checked}")
 
     def test_unique_inputs_and_labels(self):
         cases = list(corpus(full=_FULL_CORPUS))
@@ -40,6 +46,21 @@ class DetectionCorpusTests(unittest.TestCase):
             {0: 140 * factor, 1: 320 * factor, 3: 40 * factor},
         )
 
+    def test_sample_covers_every_value_and_context_per_family(self):
+        values = {}
+        contexts = {}
+        for case in corpus():
+            family, value, context = re.fullmatch(r"(.+)_([0-9]{2})_(.+)", case.name).groups()
+            values.setdefault(family, set()).add(value)
+            contexts.setdefault(family, set()).add(context)
+        self.assertEqual(len(values), 25)
+        expected_values = {f"{index:02d}" for index in range(20)}
+        expected_contexts = {name for name, _, _ in _CONTEXTS}
+        for family in values:
+            with self.subTest(family=family):
+                self.assertEqual(values[family], expected_values)
+                self.assertEqual(contexts[family], expected_contexts)
+
 
 @unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
 class EncryptedCorpusTests(unittest.TestCase):
@@ -47,6 +68,7 @@ class EncryptedCorpusTests(unittest.TestCase):
         self.db = Path(self.enterContext(TemporaryDirectory())) / "corpus.sqlite3"
         self.key = bytes(range(32))
         self.cases = list(corpus(full=_FULL_CORPUS))
+        self.assertGreaterEqual(len(self.cases), _MIN_CORPUS_CASES, "Encrypted corpus case count")
 
     def store(self):
         return SQLiteKeysetStore(self.db, key=self.key)

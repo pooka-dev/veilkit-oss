@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from bisect import bisect_left
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, unquote_to_bytes
 
 from .._detection import _TOKEN
 from .._edits import apply_edits
@@ -12,26 +12,81 @@ from .._tokens import _stored_value_prefix
 
 _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
+_UNICODE_ESCAPE = re.compile(r"%u[0-9a-f]{4}", re.IGNORECASE | re.ASCII)
 _IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]*", re.ASCII | re.IGNORECASE)
 _MAX_ESCAPE_LAYERS = 4
+_PERCENT_ENCODINGS = ("cp949", "utf-8")
+_WESTERN_ENCODINGS = ("latin-1", "cp1252")
 
 
-def _decode_percent(text, positions):
+def _decode_western(raw, encoding):
+    try:
+        return raw.decode(encoding), encoding
+    except UnicodeDecodeError:
+        return raw.decode("latin-1"), "latin-1"
+
+
+def _decode_run(raw, following, preferred):
+    if raw.isascii():
+        return raw.decode("ascii"), "ascii"
+    if preferred in _WESTERN_ENCODINGS:
+        return _decode_western(raw, preferred)
+    other = "utf-8" if preferred == "cp949" else "cp949"
+    for encoding in (preferred, other):
+        # CP949 can use an unescaped ASCII letter as a trailing byte.
+        encoded = raw
+        if encoding == "cp949" and following.isascii() and following.isalpha():
+            encoded += following.encode("ascii")
+        try:
+            return encoded.decode(encoding), encoding
+        except UnicodeDecodeError:
+            continue
+    text, encoding = _decode_western(raw, "cp1252")
+    if any(
+        (ord(char) < 0x20 and char not in "\t\r\n") or 0x7F <= ord(char) <= 0x9F
+        for char in text
+    ):
+        raise ValueError("Cannot inspect non-text percent escapes in an external link")
+    return text, encoding
+
+
+def _decode_percent(text, positions, runs, preferred):
     parts = []
     mapped = [positions[0]]
     cursor = 0
-    for match in _ESCAPES.finditer(text):
-        parts.append(text[cursor : match.start()])
-        mapped.extend(positions[cursor + 1 : match.start() + 1])
-        run = unquote(match[0], errors="surrogateescape")
+    for start, raw in runs:
+        parts.append(text[cursor:start])
+        mapped.extend(positions[cursor + 1 : start + 1])
+        escaped_end = start + 3 * len(raw)
+        following = text[escaped_end : escaped_end + 1]
+        run, encoding = _decode_run(raw, following, preferred)
         parts.append(run)
-        cursor = match.start()
+        if encoding == "ascii" or encoding in _WESTERN_ENCODINGS:
+            cursor = escaped_end
+            mapped.extend(positions[start + 3 : cursor + 1 : 3])
+            continue
+        cursor = start
         for char in run:
-            cursor += 3 * len(char.encode("utf-8", errors="surrogateescape"))
+            cursor = min(cursor + 3 * len(char.encode(encoding)), escaped_end + 1)
             mapped.append(positions[cursor])
     parts.append(text[cursor:])
     mapped.extend(positions[cursor + 1 :])
     return "".join(parts), mapped
+
+
+def _percent_views(text, positions, runs):
+    if any(b"\x00" in raw for _, raw in runs):
+        raise ValueError("Cannot inspect a percent-encoded NUL in an external link")
+    utf8 = _decode_percent(text, positions, runs, "utf-8")
+    if all(raw.isascii() for _, raw in runs):
+        return (utf8,)
+    # Prefer UTF-8 when several views match the same source range.
+    views = []
+    for encoding in (*_WESTERN_ENCODINGS, "cp949"):
+        view = _decode_percent(text, positions, runs, encoding)
+        if view != utf8 and view not in views:
+            views.append(view)
+    return (*views, utf8)
 
 
 def _idn_view(text, positions):
@@ -67,13 +122,6 @@ def _display_views(text, positions):
         yield _idn_view(text, positions)
 
 
-def _query_bounds(text):
-    start = text.find("?")
-    fragment = text.find("#")
-    end = len(text) if fragment < 0 else fragment
-    return (start, end) if 0 <= start < end else None
-
-
 def _plain_slices(text, decoded, positions, mapped):
     # Scan raw URI spellings outside tokens which are visible after decoding.
     cursor = 0
@@ -86,35 +134,43 @@ def _plain_slices(text, decoded, positions, mapped):
         yield cursor, len(text)
 
 
-def _views(target):
+def _views(text, positions=None, layer=0):
     """Yield candidate URI interpretations with boundaries in the exact target."""
-    text = target
-    positions = range(len(text) + 1)
-    raw_query = _query_bounds(target)
-    for layer in range(_MAX_ESCAPE_LAYERS + 1):
-        spellings = [text]
-        if "+" in text:
-            query = _query_bounds(text)
-            if raw_query:
-                # An escaped '#' or '?' in the original query is query data.
-                query = tuple(bisect_left(positions, edge) for edge in raw_query)
-            if query:
-                start, stop = query
-                if "+" in text[start:stop]:
-                    spellings.append(
-                        text[:start] + text[start:stop].replace("+", " ") + text[stop:]
-                    )
-        if not _ESCAPES.search(text):
-            for spelling in spellings:
-                yield from _display_views(spelling, positions)
+    if positions is None:
+        positions = range(len(text) + 1)
+    if _UNICODE_ESCAPE.search(text):
+        raise ValueError("Cannot inspect %u escapes in an external link")
+    spellings = (text, text.replace("+", " ")) if "+" in text else (text,)
+    runs = [(match.start(), unquote_to_bytes(match[0])) for match in _ESCAPES.finditer(text)]
+    if not runs:
+        for spelling in spellings:
+            yield from _display_views(spelling, positions)
+        return
+    if layer == _MAX_ESCAPE_LAYERS:
+        raise ValueError("External link exceeds the supported percent-encoding depth")
+    decoded_views = _percent_views(text, positions, runs)
+    decoded, mapped = decoded_views[0]
+    # The ASCII token delimiters have the same offsets across decodings.
+    for start, end in _plain_slices(text, decoded, positions, mapped):
+        for spelling in spellings:
+            yield from _display_views(spelling[start:end], positions[start : end + 1])
+    for decoded, mapped in decoded_views:
+        yield from _views(decoded, mapped, layer + 1)
+
+
+def _overlap_value(spelling):
+    values = set()
+    for encodings in (_PERCENT_ENCODINGS, _WESTERN_ENCODINGS):
+        for encoding in encodings:
+            try:
+                values.add(unquote(spelling, encoding=encoding, errors="strict"))
+            except UnicodeDecodeError:
+                continue
+        if values:
             break
-        if layer == _MAX_ESCAPE_LAYERS:
-            raise ValueError("External link exceeds the supported percent-encoding depth")
-        decoded, mapped = _decode_percent(text, positions)
-        for start, end in _plain_slices(text, decoded, positions, mapped):
-            for spelling in spellings:
-                yield from _display_views(spelling[start:end], positions[start : end + 1])
-        text, positions = decoded, mapped
+    if len(values) != 1:
+        raise ValueError("Cannot decode overlapping values unambiguously in an external link target")
+    return values.pop()
 
 
 def _prefix(keyset_id):
@@ -160,13 +216,7 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
         if merged and left < merged[-1][1]:
             if right > merged[-1][1]:
                 start = merged[-1][0]
-                try:
-                    value = unquote(target[start:right], errors="strict")
-                except UnicodeDecodeError:
-                    raise ValueError(
-                        "Cannot decode overlapping values in an external link target"
-                    ) from None
-                merged[-1] = (start, right, value)
+                merged[-1] = (start, right, _overlap_value(target[start:right]))
         else:
             merged.append((left, right, original))
     for left, right, original in merged:

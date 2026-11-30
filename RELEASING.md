@@ -4,7 +4,7 @@
 
 Use the same release version in the core and both native `pyproject.toml` files and update both native Cargo manifests. Stable versions such as `0.1.0` match across all five manifests. For a release candidate, Python uses `0.2.0rc1` and Rust uses `0.2.0-rc.1`. The Git tag is the Python version prefixed with `v`.
 
-Preview the eight manifest and lockfile changes with `python scripts/release/bump_version.py --dry-run <version>`. Save its output to a patch and use `git apply --check` to validate it.
+Preview the eight manifest and lockfile changes with `python scripts/release/bump_version.py --dry-run <version>`. Save its output to a patch and use `git apply --check` to validate it. A version below the current package version requires `--allow-downgrade`, including an RC of the same stable version.
 
 After changing versions, run:
 
