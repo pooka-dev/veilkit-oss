@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from email.parser import BytesParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -157,8 +158,42 @@ def check_cpu_dependencies(python: Path, wheel: Path, wheelhouse: Path) -> None:
                 )
 
 
-def check_core_distribution(directory: Path, version: str) -> None:
+def check_core_metadata(wheel: Path) -> None:
+    # The default wheel contains only Python modules and packaging metadata.
+    metadata_dir = wheel.name.removesuffix("-py3-none-any.whl") + ".dist-info"
+    metadata_files = {
+        f"{metadata_dir}/{name}"
+        for name in ("licenses/LICENSE", "METADATA", "WHEEL", "RECORD", "top_level.txt")
+    }
+    with ZipFile(wheel) as archive:
+        metadata = BytesParser().parsebytes(archive.read(f"{metadata_dir}/METADATA"))
+        for name in archive.namelist():
+            if name.endswith("/"):
+                continue
+            if name.startswith("veilkit/") and name.endswith(".py"):
+                continue
+            if name in metadata_files:
+                continue
+            raise ValueError(f"Unexpected core wheel payload: {name}")
+    if "ner" in (metadata.get_all("Provides-Extra") or []):
+        raise ValueError("Core wheel declares a NER extra")
+    for requirement in metadata.get_all("Requires-Dist") or []:
+        package, _, marker = requirement.partition(";")
+        if not re.fullmatch(r'\s*extra == "[a-z0-9-]+"', marker):
+            raise ValueError(f"Expected an extra-only requirement: {requirement}")
+        if re.match(
+            r"(?:onnxruntime|onnx|torch|transformers|tensorflow|spacy|flair)\b",
+            package,
+            re.IGNORECASE,
+        ):
+            raise ValueError(f"Unexpected ML runtime requirement: {requirement}")
+
+
+def check_core_distribution(
+    directory: Path, version: str, *, core_only: bool = False
+) -> None:
     wheel, sdist = verified_core_files(directory.resolve(), version)
+    check_core_metadata(wheel)
     with TemporaryDirectory(prefix="veilkit-release-") as temporary:
         work = Path(temporary)
         python = fresh_python(work / "core")
@@ -185,6 +220,19 @@ def check_core_distribution(directory: Path, version: str) -> None:
             cwd=work,
             check=True,
         )
+        tests = Path(__file__).resolve().parents[1] / "packages/veilkit/tests"
+        for name in (
+            "test_detection_policy_pickle.py",
+            "test_text_review_projection.py",
+        ):
+            subprocess.run(
+                [python, "-Im", "unittest", "discover", "-s", tests, "-p", name],
+                cwd=work,
+                check=True,
+            )
+        if core_only:
+            print(f"Installed core wheel passed on Python {sys.version.split()[0]}.")
+            return
         check_cpu_dependencies(python, wheel, work / "office-wheels")
 
         for artifact in (wheel, sdist):
@@ -228,5 +276,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "version", help="expected package version, without the leading v"
     )
+    parser.add_argument(
+        "--core-only",
+        action="store_true",
+        help="Run the offline base wheel, pickle and projection checks",
+    )
     arguments = parser.parse_args()
-    check_core_distribution(arguments.directory, arguments.version)
+    check_core_distribution(
+        arguments.directory, arguments.version, core_only=arguments.core_only
+    )

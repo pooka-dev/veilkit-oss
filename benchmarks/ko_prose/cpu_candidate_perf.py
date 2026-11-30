@@ -1,4 +1,4 @@
-"""Compare the installed a96cf10 and rc2 CPU detectors on fixed inputs."""
+"""Compare the installed a96cf10 and candidate CPU detectors on fixed inputs."""
 
 import argparse
 import errno
@@ -7,11 +7,13 @@ import json
 import math
 import os
 import platform
+import re
 import socket
 import statistics
 import subprocess
 import sys
 import time
+import tomllib
 import zipfile
 from collections import Counter
 from contextlib import ExitStack, contextmanager
@@ -300,12 +302,16 @@ def measure(process, arm, manifest, *, cold):
     return result
 
 
-def pairs(arms, sample, runs, reverse, *, workload, phase, deadline):
+def pairs(arms, sample, runs, reverse, *, workload, phase, deadline, smoke):
     groups = {"warmups": [], "measured": [], "excluded": [], "load_pauses": []}
     for index in range(WARMUP_PAIRS + runs):
         order = arms[::-1] if (index + reverse) % 2 else arms
         while True:
-            start = wait_for_quiet_host(groups["load_pauses"], deadline)
+            start = (
+                load_observation()
+                if smoke
+                else wait_for_quiet_host(groups["load_pauses"], deadline)
+            )
             if window_closed(start, deadline):
                 return groups | {"complete": False, "window_closed": start}
             pair = {
@@ -317,7 +323,7 @@ def pairs(arms, sample, runs, reverse, *, workload, phase, deadline):
             if window_closed(pair["end"], deadline):
                 groups["excluded"].append(pair | {"reason": "window_closed"})
                 return groups | {"complete": False, "window_closed": pair["end"]}
-            if not above_load_limit(pair["end"]):
+            if smoke or not above_load_limit(pair["end"]):
                 break
             groups["excluded"].append(pair | {"reason": "host_load"})
             print(
@@ -332,18 +338,25 @@ def pairs(arms, sample, runs, reverse, *, workload, phase, deadline):
     return groups | {"complete": True}
 
 
-def cold_pairs(pythons, arms, name, manifest, runs, reverse, deadline):
+def cold_pairs(pythons, arms, name, manifest, runs, reverse, deadline, smoke):
     def sample(arm):
         with session(pythons[arm], arm) as (process, ready):
             load_fixture(process, name, manifest)
             return ready | measure(process, arm, manifest, cold=True)
 
     return pairs(
-        arms, sample, runs, reverse, workload=name, phase="cold", deadline=deadline
+        arms,
+        sample,
+        runs,
+        reverse,
+        workload=name,
+        phase="cold",
+        deadline=deadline,
+        smoke=smoke,
     )
 
 
-def warm_pairs(pythons, arms, name, manifest, runs, reverse, deadline):
+def warm_pairs(pythons, arms, name, manifest, runs, reverse, deadline, smoke):
     with ExitStack() as stack:
         if pythons[arms[0]] == pythons[arms[1]]:
             process, _ = stack.enter_context(session(pythons[arms[0]], *arms))
@@ -359,8 +372,43 @@ def warm_pairs(pythons, arms, name, manifest, runs, reverse, deadline):
             return measure(workers[arm], arm, manifest, cold=False)
 
         return pairs(
-            arms, sample, runs, reverse, workload=name, phase="warm", deadline=deadline
+            arms,
+            sample,
+            runs,
+            reverse,
+            workload=name,
+            phase="warm",
+            deadline=deadline,
+            smoke=smoke,
         )
+
+
+def check_wheel_source(wheel, source, version):
+    root = Path(__file__).resolve().parents[2]
+    tree = f"{source}:packages/veilkit/src"
+    listing = subprocess.check_output(
+        ["git", "ls-tree", "-r", "-z", tree, "veilkit"], cwd=root
+    )
+    expected = {}
+    for entry in listing.split(b"\0"):
+        if entry:
+            metadata, name = entry.split(b"\t", 1)
+            expected[name.decode()] = metadata.split()[2].decode()
+    manifest = subprocess.check_output(
+        ["git", "show", f"{source}:packages/veilkit/pyproject.toml"], cwd=root
+    )
+    if tomllib.loads(manifest.decode())["project"]["version"] != version:
+        raise ValueError("Expected version does not match the source manifest")
+    actual = {}
+    with zipfile.ZipFile(wheel) as archive:
+        for name in archive.namelist():
+            if name.startswith("veilkit/") and not name.endswith("/"):
+                data = archive.read(name)
+                actual[name] = hashlib.sha1(
+                    f"blob {len(data)}\0".encode() + data
+                ).hexdigest()
+    if not expected or actual != expected:
+        raise ValueError(f"Wheel package payload differs from source {source}")
 
 
 def audit_install(python, wheel, source, version):
@@ -445,21 +493,31 @@ def summarize(name, arms, cold, warm):
 
 def run(args):
     network = offline_evidence(args.offline_evidence)
-    if sha256(args.rc2_wheel.read_bytes()) != RC2_WHEEL_SHA:
-        raise ValueError("rc2 wheel SHA-256 mismatch")
+    explicit = args.candidate_source is not None
+    source = args.candidate_source if explicit else RC2_SOURCE
+    version = args.candidate_version if explicit else RC2_VERSION
+    digest = args.candidate_sha256 if explicit else RC2_WHEEL_SHA
+    label = "candidate" if explicit else "rc2"
+    if sha256(args.candidate_wheel.read_bytes()) != digest:
+        raise ValueError("Candidate wheel SHA-256 mismatch")
+    if explicit:
+        check_wheel_source(args.candidate_wheel, source, version)
+        check_wheel_source(args.base_wheel, BASE_SOURCE, BASE_VERSION)
     baseline = audit_install(
         args.base_python, args.base_wheel, BASE_SOURCE, BASE_VERSION
     )
-    rc2 = audit_install(args.rc2_python, args.rc2_wheel, RC2_SOURCE, RC2_VERSION)
+    candidate = audit_install(
+        args.candidate_python, args.candidate_wheel, source, version
+    )
     base_python = Path(baseline.pop("base")).resolve()
-    rc2_python = Path(rc2.pop("base")).resolve()
-    if base_python != rc2_python or baseline["version"] != rc2["version"]:
+    candidate_python = Path(candidate.pop("base")).resolve()
+    if base_python != candidate_python or baseline["version"] != candidate["version"]:
         raise ValueError("Both environments must use the same Python interpreter")
-    if rc2["implementation"] != "cpython" or rc2["debug"]:
+    if candidate["implementation"] != "cpython" or candidate["debug"]:
         raise ValueError("Use a release build of CPython")
     manifest = {name: expected_manifest(name) for name in FIXTURES}
     results = {
-        "schema_version": 3,
+        "schema_version": 4 if explicit or args.smoke else 3,
         "started_utc": datetime.now(UTC).isoformat(),
         "host": {
             "platform": platform.platform(),
@@ -470,7 +528,7 @@ def run(args):
             "start_load_average": load_average(),
         },
         "baseline": baseline,
-        "rc2": rc2,
+        label: candidate,
         "harness_sha256": sha256(Path(__file__).read_bytes()),
         "cp04_fixture_source_sha256": sha256(
             Path(__file__).with_name("benchmark.py").read_bytes()
@@ -481,10 +539,13 @@ def run(args):
             "multi_toggled_field": "korean_prose",
             "warmup_pairs": WARMUP_PAIRS,
             "measured_pairs": args.pairs,
+            "smoke": args.smoke,
             "first_pair_reversed": args.reverse,
             "p95_budget_pct": P95_BUDGET_PCT,
             "max_one_minute_load": (
-                MAX_ONE_MINUTE_LOAD if hasattr(os, "getloadavg") else None
+                MAX_ONE_MINUTE_LOAD
+                if hasattr(os, "getloadavg") and not args.smoke
+                else None
             ),
             "load_poll_seconds": LOAD_POLL_SECONDS,
             "window_start_utc": args.window_start.isoformat()
@@ -496,7 +557,8 @@ def run(args):
         "comparisons": {},
     }
     pythons = dict.fromkeys(
-        ("rc2_default", "rc2_multi_off", "rc2_multi_on"), args.rc2_python
+        (f"{label}_default", f"{label}_multi_off", f"{label}_multi_on"),
+        args.candidate_python,
     )
     pythons["baseline_default"] = args.base_python
     if args.window_start:
@@ -522,6 +584,8 @@ def measure_comparisons(results, pythons, manifest, args):
     for phase, measure_phase in (("warm", warm_pairs), ("cold", cold_pairs)):
         for comparison in ("b", "a"):
             arms = COMPARISONS[comparison]
+            if args.candidate_source:
+                arms = tuple(arm.replace("rc2_", "candidate_") for arm in arms)
             records = results["comparisons"].setdefault(comparison, {})
             for name in order:
                 record = records.setdefault(name, {})
@@ -533,12 +597,15 @@ def measure_comparisons(results, pythons, manifest, args):
                     args.pairs,
                     args.reverse,
                     args.window_end,
+                    args.smoke,
                 )
                 record[phase] = groups
                 if not groups["complete"]:
                     return False
                 if phase == "cold":
                     record["summary"] = summarize(name, arms, groups, record["warm"])
+                    if args.smoke:
+                        record["summary"]["within_1mib_budget"] = None
     return True
 
 
@@ -556,9 +623,21 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-python", type=Path, required=True)
-    parser.add_argument("--rc2-python", type=Path, required=True)
+    parser.add_argument("--candidate-python", "--rc2-python", type=Path, required=True)
     parser.add_argument("--base-wheel", type=Path, required=True)
-    parser.add_argument("--rc2-wheel", type=Path, required=True)
+    parser.add_argument("--candidate-wheel", "--rc2-wheel", type=Path, required=True)
+    parser.add_argument(
+        "--candidate-source", help="Full SHA used to build the candidate wheel"
+    )
+    parser.add_argument(
+        "--candidate-version", help="Expected installed Python package version"
+    )
+    parser.add_argument("--candidate-sha256", help="Expected candidate wheel digest")
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="One measured pair without load screening or a budget verdict",
+    )
     parser.add_argument("--cpu", required=True, help="Host CPU model")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
@@ -582,6 +661,17 @@ def main():
         help="Measured pairs per comparison/workload/phase (use fewer only for smoke)",
     )
     args = parser.parse_args()
+    identity = (args.candidate_source, args.candidate_version, args.candidate_sha256)
+    if any(value is not None for value in identity) and (
+        not all(identity)
+        or not re.fullmatch(r"[0-9a-f]{40}", args.candidate_source)
+        or not re.fullmatch(r"[0-9a-f]{64}", args.candidate_sha256)
+    ):
+        parser.error(
+            "Provide the full candidate source SHA, version, and wheel SHA-256 together"
+        )
+    if args.smoke:
+        args.pairs = 1
     if args.pairs < 1:
         parser.error("--pairs must be positive")
     if args.window_start and args.window_end and args.window_start >= args.window_end:
