@@ -34,7 +34,7 @@
 
 [공개 API와 예제](../../README.md#review-text-before-veiling) · [변경 내역](../../CHANGELOG.md) · [017 호환 검증](../../packages/veilkit/tests/test_detection_policy_pickle.py)
 
-**블라인드 판정(관제 집계)**. 공식 v2·v3 모두 자동 적용 게이트와 011 검토 후보 게이트를 통과한 후보가 0개다. r4-public-body의 공개 기관명 오탐 감소는 v3에서도 확인됐다. r4-public-body와 r5-public-context는 명시 실행하는 벤치마크 후보로 둔다. 021 주소 경계·줄바꿈 022 보정, 024의 나머지 후보와 보정 세트도 제품 기본 경로에서 제외한다. NER extra·런타임·가중치 번들, HWPX strict 인수는 이번 승격 범위 밖이다. v4는 작성 중이며 그 결과는 rc3 이후에 판단한다.
+**블라인드 판정(관제 집계)**. 공식 v2·v3·v4 모두 자동 적용 게이트와 011 검토 후보 게이트를 통과한 후보가 0개다. r4-public-body의 공개 기관명 오탐 감소는 v3에서도 확인됐다. r4-public-body와 r5-public-context는 명시 실행하는 벤치마크 후보로 둔다. 021 주소 경계·줄바꿈 022 보정, 024의 나머지 후보와 보정 세트도 제품 기본 경로에서 제외한다. NER extra·런타임·가중치 번들, HWPX strict 인수는 이번 승격 범위 밖이다. v4는 소진됐으며 rc3 발행의 필수 조건에 포함되지 않는다. 024 r7 공개 개발은 rc3 검증과 병행한다. [v4 공식 집계와 r7 계획](v4-next-phase.ko.md)
 
 ## 최종 후보 검증표
 

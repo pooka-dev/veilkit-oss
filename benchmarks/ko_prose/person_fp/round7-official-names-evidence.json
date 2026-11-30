@@ -1,0 +1,627 @@
+{
+  "archive_sha256": "777ddbda9c742e357fb64b5b284a12c8951dc99492b29d454eaf964e0778e56d",
+  "list_sha256": "3a3864fc2d5a4a8abe21eef0de25cd541ae2c613d74be88d10084b810662fc23",
+  "pinned_manifest_sha256": "61b55b92854ab1742bb3770ba47caf073ec20db1e2177020d09e9c809544a2c0",
+  "probes": {
+    "policy_sha256": "41b1c8802f1a0df0dfc3a9af90d3073d28a4a435828227dda280410e4c6eb628",
+    "network": "IPv4 loopback connect denied with errno 1",
+    "probes": [
+      {
+        "probe": 1,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 2,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 3,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 4,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 5,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 6,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 7,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 8,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 9,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 10,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 11,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 12,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 13,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 14,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 15,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 16,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 17,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 18,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 19,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 20,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 21,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 1
+      },
+      {
+        "probe": 22,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 23,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 24,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 25,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 26,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 27,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 28,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 29,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 30,
+        "keeps_mocked_org": true,
+        "r6_exact": true,
+        "r7_exact": true,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      },
+      {
+        "probe": 31,
+        "keeps_mocked_org": true,
+        "r6_exact": false,
+        "r7_exact": false,
+        "lost_protected_overlap": false,
+        "removed_org_proposals": 0
+      }
+    ]
+  },
+  "mutations": [
+    {
+      "rule": "education-authority",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "allow-newline",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "allow-newline",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "education-authority",
+      "mutation": "arbitrary-jurisdiction",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "remove-line-anchor",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "allow-org",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "select-entire-match",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "allow-address-shaped-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "document-serial",
+      "mutation": "remove-max-serial-limit",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "add-address",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "remove-private-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "central-body",
+      "mutation": "remove-private-suffix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "add-address",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "remove-private-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "constitutional-judicial",
+      "mutation": "remove-private-suffix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "add-address",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "remove-private-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "social-insurance",
+      "mutation": "remove-private-suffix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "add-address",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "remove-private-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "remove-private-suffix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "drop-rule",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "add-name",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "add-address",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "overlap",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "remove-start",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "remove-end",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "remove-private-prefix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "remove-private-suffix",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-office",
+      "mutation": "allow-unlisted-district",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "allow-unlisted-district",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "allow-newline",
+      "killed": true,
+      "errors": 0
+    },
+    {
+      "rule": "municipal-farm-service",
+      "mutation": "allow-attached-place",
+      "killed": true,
+      "errors": 0
+    }
+  ]
+}
