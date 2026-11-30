@@ -50,6 +50,27 @@ class RankedProseTests(unittest.TestCase):
             [span(source, "독고여혜"), other],
         )
 
+    def test_round3_compound_expansion_excludes_particle_after_one_syllable(self):
+        for surname, given, suffix in (
+            ("남궁", "별", "이"),
+            ("남궁", "별", "은"),
+            ("독고", " 현", "은"),
+            ("황보", "서", "가"),
+            tuple(unicodedata.normalize("NFD", part) for part in ("독고", " 현", "은")),
+        ):
+            with self.subTest(surname=surname, given=given, suffix=suffix):
+                source = f"작성자 {surname}{given}{suffix} 서명했다."
+                model = span(source, surname)
+                actual = run(source, {model: 3}, "r3-full")
+                self.assertEqual(actual, [span(source, surname + given)])
+
+    def test_round3_compound_expansion_preserves_unambiguous_two_syllable_name(self):
+        for tail in (".", "가 서명했다.", " 님이 서명했다."):
+            with self.subTest(tail=tail):
+                source = "작성자 남궁별이" + tail
+                actual = run(source, {span(source, "남궁"): 3}, "r3-full")
+                self.assertEqual(actual, [span(source, "남궁별이")])
+
     def test_round3_secondary_label_needs_margin_context_and_particle(self):
         source = "교육관에서 피다온이 확인했다. 회의실에서 강나루가 발표했다."
         name = span(source, "피다온")

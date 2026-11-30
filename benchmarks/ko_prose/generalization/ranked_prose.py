@@ -94,20 +94,27 @@ def _reconcile(text, matches, proposals, protected, *, allow_compounds=False):
     previous_end = 0
     for proposal in sorted(set(proposals), key=lambda m: (m.start, -m.end, m.kind)):
         start, end = proposal.start, proposal.end
-        if start < previous_end or not _disjoint(start, end, protected, protected_ends):
+        if start < previous_end:
             continue
         first = bisect.bisect_right(ends, start)
+        if proposal.kind == "NAME" and first < len(matches):
+            leading = matches[first]
+            if leading.kind == "NAME" and leading.start == start and leading.end < end:
+                extension = (
+                    compound_extension(text, leading, proposal)
+                    if allow_compounds
+                    else None
+                )
+                if extension is None:
+                    continue
+                proposal, end = extension, extension.end
+        if not _disjoint(start, end, protected, protected_ends):
+            continue
         stop = bisect.bisect_left(starts, end)
         overlaps = matches[first:stop]
         if any(m.start < start or m.end > end or m.kind == "ADDRESS" for m in overlaps):
             continue
         if proposal.kind == "ORG" and not any(m.kind == "ORG" for m in overlaps):
-            continue
-        if proposal.kind == "NAME" and any(
-            m.kind == "NAME" and m.start == start and m.end < end
-            for m in overlaps
-            if not allow_compounds or not compound_extension(text, m, proposal)
-        ):
             continue
         result.extend(matches[cursor:first])
         result.append(proposal)
