@@ -37,3 +37,7 @@ dist/
 *.sqlite3-journal
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Blind evaluation sets stay local so they remain unseen by detector authors
+benchmarks/ko_prose/blind_holdout/
+benchmarks/ko_prose/blind_holdout_v2/
