@@ -101,8 +101,6 @@ def _veil_cell(cell: Cell, veiler: _Pseudonymizer, *, whole: bool) -> bool:
         return True
     if cell.data_type == "s" and len(str(cell.value)) > _MAX_CELL_TEXT:
         raise ValueError("XLSX cell exceeds the text limit")
-    if veiler.document_values is not None and cell.data_type in {"s", "n"}:
-        veiler.document_values.add(_xlsx_cell_values.length_basis(cell))
     original = _xlsx_cell_values.pack(cell)
     if veiler.prefix in original:
         raise ValueError("An input cell contains the newly generated token prefix")

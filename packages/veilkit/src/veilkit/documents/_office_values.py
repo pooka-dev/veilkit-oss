@@ -217,7 +217,9 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
             )
         )
         if node.text:
-            if check_reference and (tag in _REFERENCE_TEXT or custom_data):
+            if check_reference and (tag in _REFERENCE_TEXT or custom_data or (
+                tag == _S + "v" and parent is not None and parent.get("t", "n") == "n"
+            )):
                 check_reference(node.text)
             if tag in _HEADER_FOOTER:
                 updated = _header_footer(node.text, edit)
