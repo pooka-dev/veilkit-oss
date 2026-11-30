@@ -153,6 +153,17 @@ class ExternalLinkTests(unittest.TestCase):
         restored = docx.unveil(result.data, result.keyset_id, self.store)
         self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
 
+    def test_western_match_preserves_adjacent_percent_escapes(self):
+        prefix = "https://sample.test/?q=%5B"
+        target = prefix + "Jos%E9%5D"
+        data, rel, detect = self.source(target, ("José",))
+        result = docx.veil(data, self.store, detector=detect)
+        masked = Document(BytesIO(result.data))
+        token = quote(masked.paragraphs[0].text, safe="")
+        self.assertEqual(masked.part.rels[rel].target_ref, prefix + token + "%5D")
+        restored = docx.unveil(result.data, result.keyset_id, self.store)
+        self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
+
     def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
         for raw, name in (
             ("Lee", "Lee"),
