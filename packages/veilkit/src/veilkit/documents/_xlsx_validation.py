@@ -3,7 +3,6 @@
 import re
 from collections import Counter
 from dataclasses import dataclass
-from io import BytesIO
 from posixpath import dirname, join, normpath
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile, ZipFile
@@ -19,7 +18,7 @@ from openpyxl.utils.cell import range_boundaries
 from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.xml.constants import ARC_CONTENT_TYPES
 
-from ._shared import check_zip
+from ._shared import open_checked_zip
 
 _MAX_ROW = 1_048_576
 _MAX_COLUMN = 16_384
@@ -335,56 +334,51 @@ class _BulkGridTarget(_MergeTarget):
 
 
 def _check_merge_budget(
-    data: bytes, *, validate_grid: bool = False, require_standard: bool = False
+    archive: ZipFile, *, validate_grid: bool, require_standard: bool
 ) -> Counter[str]:
     # openpyxl materializes each cell of a merged range, even in tiny XML inputs.
     total = 0
-    with ZipFile(BytesIO(data)) as archive:
-        rules = _BulkRules() if validate_grid else None
-        xml_parts, worksheets = _part_layout(
-            archive, bulk_rules=rules, require_standard=require_standard
+    rules = _BulkRules() if validate_grid else None
+    xml_parts, worksheets = _part_layout(
+        archive, bulk_rules=rules, require_standard=require_standard
+    )
+    for item in archive.infolist():
+        if item.filename not in xml_parts:
+            continue
+        usage = worksheets[item.filename]
+        if rules is not None:
+            merge_target = _BulkGridTarget(total, usage, rules.date_styles)
+        else:
+            merge_target = _MergeTarget(total, usage) if usage else None
+        parser = DefusedXMLParser(
+            target=merge_target if merge_target is not None else object(),
+            forbid_dtd=True,
         )
-        for item in archive.infolist():
-            if item.filename not in xml_parts:
-                continue
-            usage = worksheets[item.filename]
-            if rules is not None:
-                merge_target = _BulkGridTarget(total, usage, rules.date_styles)
-            else:
-                merge_target = _MergeTarget(total, usage) if usage else None
-            parser = DefusedXMLParser(
-                target=merge_target if merge_target is not None else object(),
-                forbid_dtd=True,
-            )
-            if isinstance(merge_target, _BulkGridTarget):
-                merge_target.bind(parser)
-            with archive.open(item) as source:
-                while chunk := source.read(16 * 1024):
-                    parser.feed(chunk)
-                parser.close()
-            if merge_target is not None:
-                total = merge_target.total
-        return worksheets
+        if isinstance(merge_target, _BulkGridTarget):
+            merge_target.bind(parser)
+        with archive.open(item) as source:
+            while chunk := source.read(16 * 1024):
+                parser.feed(chunk)
+            parser.close()
+        if merge_target is not None:
+            total = merge_target.total
+    return worksheets
 
 
 def _preflight(
     data: bytes, *, validate_grid: bool = False, require_standard: bool = False
 ) -> Counter[str]:
-    check_zip(data)
-    try:
-        if require_standard:
+    with open_checked_zip(data) as (archive, _):
+        try:
             return _check_merge_budget(
-                data, validate_grid=validate_grid, require_standard=True
+                archive, validate_grid=validate_grid, require_standard=require_standard
             )
-        if validate_grid:
-            return _check_merge_budget(data, validate_grid=True)
-        return _check_merge_budget(data)
-    except _PACKAGE_ERRORS:
-        raise ValueError("Invalid or unsupported XLSX workbook") from None
+        except _PACKAGE_ERRORS:
+            raise ValueError("Invalid or unsupported XLSX workbook") from None
 
 
 def _native_parts(data: bytes) -> set[str]:
-    with ZipFile(BytesIO(data)) as archive:
+    with open_checked_zip(data) as (archive, _):
         _, worksheets = _part_layout(archive, require_standard=True)
     return set(worksheets)
 

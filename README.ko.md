@@ -281,6 +281,8 @@ uv build --package veilkit
 
 테스트 명령은 Kiwi, NLTK, PowerPoint 검증용 리더를 포함한 개발 의존성을 잠금 파일 기준으로 설치합니다. 첫 실행에서 지정된 영어 품사 모델을 내려받아 SHA-256을 확인하고 현재 Python 환경에 저장합니다. 네이티브 어댑터까지 테스트하려면 [포맷 휠](native/formats/README.md)과 [XLSX 휠](native/xlsx/README.md)을 빌드하고 같은 환경에 `uv pip install`로 설치한 뒤 테스트를 다시 실행합니다.
 
+기본 합성 개인정보 검사는 시나리오별로 모든 값 변형과 텍스트 문맥을 포함하는 500건을 사용합니다. `VEILKIT_FULL_CORPUS=1`을 설정하면 10,000개 조합 전체의 탐지와 설치된 어댑터의 암호화 왕복을 검사합니다.
+
 [한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
 
 `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus`로 텍스트 PDF 50개와 이미지 전용 PDF 50개를 생성하고 검증할 수 있습니다.

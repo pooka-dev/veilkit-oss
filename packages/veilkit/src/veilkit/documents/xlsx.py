@@ -271,7 +271,6 @@ def _rewrite_umya(
     result = rewrite_workbook(
         data, sheet, (max(rows[0], header_rows + 1), rows[1]), columns, plain, rich
     )
-    check_zip(result)
     pruned = compact(
         result,
         _native_parts(result),

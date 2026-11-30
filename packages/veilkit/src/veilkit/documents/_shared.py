@@ -1,6 +1,7 @@
 """Container validation and text-run editing for document parsers."""
 
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from io import BytesIO
 from pathlib import PurePosixPath
 from stat import S_ISLNK
@@ -16,35 +17,43 @@ MAX_ZIP_ENTRIES = 2048
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
 
 
-def check_zip(data: bytes) -> tuple[int, int]:
-    """Reject ambiguous or oversized Office ZIP packages before parsing."""
+@contextmanager
+def open_checked_zip(data: bytes) -> Iterator[tuple[ZipFile, tuple[int, int]]]:
+    """Open a validated Office ZIP and report its member count and expanded size."""
     if len(data) > 16 * 1024 * 1024:
         raise ValueError("Office package exceeds the 16 MiB input limit")
 
     try:
-        with ZipFile(BytesIO(data)) as archive:
-            items = archive.infolist()
+        archive = ZipFile(BytesIO(data))
     except BadZipFile:
         raise ValueError("Invalid Office ZIP package") from None
 
-    expanded = sum(item.file_size for item in items)
-    if len(items) > MAX_ZIP_ENTRIES or expanded > MAX_EXPANDED_BYTES:
-        raise ValueError("Office package exceeds expansion limits")
-    if len({item.filename for item in items}) != len(items):
-        raise ValueError("Duplicate ZIP member")
-    for item in items:
-        name = item.filename
-        path = PurePosixPath(name)
-        if (
-            item.flag_bits & 1
-            or item.compress_type not in {ZIP_STORED, ZIP_DEFLATED}
-            or S_ISLNK(item.external_attr >> 16)
-            or path.is_absolute()
-            or ".." in path.parts
-            or "\\" in name
-        ):
-            raise ValueError("Unsupported Office ZIP member")
-    return len(items), expanded
+    with archive:
+        items = archive.infolist()
+        expanded = sum(item.file_size for item in items)
+        if len(items) > MAX_ZIP_ENTRIES or expanded > MAX_EXPANDED_BYTES:
+            raise ValueError("Office package exceeds expansion limits")
+        if len({item.filename for item in items}) != len(items):
+            raise ValueError("Duplicate ZIP member")
+        for item in items:
+            name = item.filename
+            path = PurePosixPath(name)
+            if (
+                item.flag_bits & 1
+                or item.compress_type not in {ZIP_STORED, ZIP_DEFLATED}
+                or S_ISLNK(item.external_attr >> 16)
+                or path.is_absolute()
+                or ".." in path.parts
+                or "\\" in name
+            ):
+                raise ValueError("Unsupported Office ZIP member")
+        yield archive, (len(items), expanded)
+
+
+def check_zip(data: bytes) -> tuple[int, int]:
+    """Validate the archive and report its member count and expanded size."""
+    with open_checked_zip(data) as (_, totals):
+        return totals
 
 
 class _TextNode(Protocol):

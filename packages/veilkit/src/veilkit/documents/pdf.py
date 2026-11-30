@@ -1,6 +1,7 @@
 """Redact PDF pages into a new, image-only PDF."""
 
 from collections.abc import Iterable
+from contextlib import closing
 from ctypes import byref, c_size_t, c_void_p, cast
 from dataclasses import dataclass
 from functools import partial
@@ -105,14 +106,11 @@ def page_kinds(data: bytes) -> tuple[_PageKind, ...]:
     remaining = _MAX_CHARACTERS
     with _LOCK, _open(_input(data)) as document:
         for index in range(len(document)):
-            page = document[index]
-            try:
-                text = _characters(page.get_textpage(), remaining, strict=False)
-                remaining -= len(text)
-                has_text = any(not char.isspace() and char != "\ufffd" for char in text)
-                kinds.append("text" if has_text else "no-text")
-            finally:
-                page.close()
+            with closing(document[index]) as page, closing(page.get_textpage()) as textpage:
+                text = _characters(textpage, remaining, strict=False)
+            remaining -= len(text)
+            has_text = any(not char.isspace() and char != "\ufffd" for char in text)
+            kinds.append("text" if has_text else "no-text")
     return tuple(kinds)
 
 
@@ -192,8 +190,7 @@ def _text_plan(
     *,
     require_text: bool,
 ) -> tuple[list[_Box], set[int], int]:
-    textpage = page.get_textpage()
-    try:
+    with closing(page.get_textpage()) as textpage:
         text = _characters(textpage, remaining, strict=True)
         if require_text and not text.strip():
             raise ValueError(
@@ -241,8 +238,6 @@ def _text_plan(
             if line is not None:
                 boxes.append(line)
         return boxes, matched, len(text)
-    finally:
-        textpage.close()
 
 
 def _protect_text(
@@ -283,15 +278,12 @@ def _paint(bitmap, left: int, top: int, right: int, bottom: int) -> None:
 
 
 def _append_page(output, bitmap, width: float, height: float) -> None:
-    page = output.new_page(width, height)
-    try:
+    with closing(output.new_page(width, height)) as page:
         image = pdfium.PdfImage.new(output)
         image.set_bitmap(bitmap)
         image.set_matrix(pdfium.PdfMatrix(width, 0, 0, height, 0, 0))
         page.insert_obj(image)
         page.gen_content()
-    finally:
-        page.close()
 
 
 def _raster_size(page, remaining: int) -> tuple[float, float, int]:
@@ -374,22 +366,14 @@ def preview_ocr(
         with _LOCK:
             count = len(source)
         for index in _page_selection(pages, count):
-            with _LOCK:
-                page = source[index]
-                try:
-                    width, height, pixels = _raster_size(page, remaining)
-                    remaining -= pixels
-                    _page_objects(page, automatic=False)
-                    bitmap = page.render(
-                        scale=_SCALE, draw_annots=False, may_draw_forms=False
-                    )
-                    try:
-                        with bitmap.to_pil() as image:
-                            png, size = _png(image), image.size
-                    finally:
-                        bitmap.close()
-                finally:
-                    page.close()
+            with _LOCK, closing(source[index]) as page:
+                width, height, pixels = _raster_size(page, remaining)
+                remaining -= pixels
+                _page_objects(page, automatic=False)
+                with closing(
+                    page.render(scale=_SCALE, draw_annots=False, may_draw_forms=False)
+                ) as bitmap, bitmap.to_pil() as image:
+                    png, size = _png(image), image.size
             result.extend(
                 _matches(
                     png,
@@ -429,8 +413,7 @@ def redact(
     with _LOCK, _open(_input(data)) as source, pdfium.PdfDocument.new() as output:
         selected = None if regions is None else _manual_regions(regions, len(source))
         for index in range(len(source)):
-            page = source[index]
-            try:
+            with closing(source[index]) as page:
                 width, height, pixels = _raster_size(page, remaining_pixels)
                 remaining_pixels -= pixels
                 objects = _page_objects(page, automatic=selected is None)
@@ -447,10 +430,9 @@ def redact(
                         for region in manual
                     ):
                         raise ValueError("PDF region extends outside the page")
-                bitmap = page.render(
-                    scale=_SCALE, draw_annots=False, may_draw_forms=False
-                )
-                try:
+                with closing(
+                    page.render(scale=_SCALE, draw_annots=False, may_draw_forms=False)
+                ) as bitmap:
                     convert = bitmap.get_posconv(page).to_bitmap
                     for left, bottom, right, top in boxes:
                         x0, y0 = convert(left, bottom)
@@ -471,10 +453,6 @@ def redact(
                             ceil(box.bottom * bitmap.height / height),
                         )
                     _append_page(output, bitmap, width, height)
-                finally:
-                    bitmap.close()
-            finally:
-                page.close()
         stream = BytesIO()
         output.save(stream)
         if stream.tell() > _DOCUMENT_LIMIT:

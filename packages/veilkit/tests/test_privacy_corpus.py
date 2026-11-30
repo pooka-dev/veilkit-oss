@@ -1,41 +1,44 @@
-"""Run 25 labeled scenarios across 20 value variants and 20 text contexts."""
+"""Check labeled detection and encrypted round trips on synthetic records."""
 
 import csv
 import unittest
 from collections import Counter
-from functools import partialmethod
 from importlib.util import find_spec
 from io import BytesIO, StringIO
+from os import environ
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore_with_spans
 
 if __package__:
-    from .privacy_corpus import Case, corpus
+    from .privacy_corpus import corpus
 else:
-    from privacy_corpus import Case, corpus
+    from privacy_corpus import corpus
+
+
+_FULL_CORPUS = environ.get("VEILKIT_FULL_CORPUS") == "1"
 
 
 class DetectionCorpusTests(unittest.TestCase):
-    def check_spans(self, case: Case):
-        matches = detect_pii(case.text)
-        self.assertEqual([(m.start, m.end, m.kind) for m in matches], list(case.spans()))
+    def test_labeled_spans(self):
+        for case in corpus(full=_FULL_CORPUS):
+            with self.subTest(case=case.name):
+                matches = detect_pii(case.text)
+                self.assertEqual(
+                    [(m.start, m.end, m.kind) for m in matches], list(case.spans())
+                )
 
-
-for case in corpus():
-    test = partialmethod(DetectionCorpusTests.check_spans, case)
-    setattr(DetectionCorpusTests, f"test_{case.name}", test)
-
-
-class CorpusCoverageTests(unittest.TestCase):
     def test_unique_inputs_and_labels(self):
-        cases = list(corpus())
-        self.assertEqual(len(cases), 10_000)
-        self.assertEqual(len({case.name for case in cases}), 10_000)
-        self.assertEqual(len({case.text for case in cases}), 10_000)
-        match_counts = Counter(len(list(case.spans())) for case in cases)
-        self.assertEqual(match_counts, {0: 2_800, 1: 6_400, 3: 800})
+        cases = list(corpus(full=_FULL_CORPUS))
+        factor = 20 if _FULL_CORPUS else 1
+        self.assertEqual(len(cases), 500 * factor)
+        self.assertEqual(len({case.name for case in cases}), len(cases))
+        self.assertEqual(len({case.text for case in cases}), len(cases))
+        self.assertEqual(
+            Counter(len(list(case.spans())) for case in cases),
+            {0: 140 * factor, 1: 320 * factor, 3: 40 * factor},
+        )
 
 
 @unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
@@ -43,7 +46,7 @@ class EncryptedCorpusTests(unittest.TestCase):
     def setUp(self):
         self.db = Path(self.enterContext(TemporaryDirectory())) / "corpus.sqlite3"
         self.key = bytes(range(32))
-        self.cases = list(corpus())
+        self.cases = list(corpus(full=_FULL_CORPUS))
 
     def store(self):
         return SQLiteKeysetStore(self.db, key=self.key)

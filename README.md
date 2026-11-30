@@ -331,6 +331,8 @@ uv build --package veilkit
 
 The test command installs the locked development dependencies, including Kiwi, NLTK, and the independent PowerPoint reader. The first run downloads a pinned English POS model, verifies its SHA-256, and caches it in the active Python environment. For native adapter tests, build the [format](native/formats/README.md) and [XLSX](native/xlsx/README.md) wheels and install them in the same environment with `uv pip install` before rerunning the tests.
 
+The synthetic privacy corpus uses 500 cases by default, covering every value variant and text context for each detection scenario. Set `VEILKIT_FULL_CORPUS=1` to run all 10,000 combinations through detection and the available encrypted round-trip tests.
+
 The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
 
 Run `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus` to generate and verify 50 text PDFs and 50 image-only PDFs.

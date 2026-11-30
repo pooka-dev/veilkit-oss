@@ -20,7 +20,7 @@ from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
 from ._preview import TextMatch, document_detector, preview_units
-from ._shared import check_zip, rewrite_text_nodes, text_groups
+from ._shared import check_zip, open_checked_zip, rewrite_text_nodes, text_groups
 
 _HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 _SEC = "{http://www.hancom.co.kr/hwpml/2011/section}sec"
@@ -154,9 +154,8 @@ def _load_package(
 ) -> Iterator[
     tuple[ZipFile, list[str], etree._Element, etree._Element, etree._Element | None]
 ]:
-    check_zip(data)
     try:
-        with ZipFile(BytesIO(data)) as source:
+        with open_checked_zip(data) as (source, _):
             names = source.namelist()
             if not {"mimetype", _PACKAGE, _CONTAINER}.issubset(names) or not any(
                 _SECTION_PART.fullmatch(name) for name in names

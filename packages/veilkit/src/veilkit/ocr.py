@@ -6,7 +6,6 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from itertools import groupby
-from math import isfinite
 from typing import Generic, Protocol, TypeVar
 
 from ._detection import Detector, DictionaryMatcher, _validate_options, detect
@@ -154,7 +153,7 @@ class Tesseract:
 
 def _checked_words(words: Iterable[Word], size: tuple[int, int]) -> Iterator[Word]:
     width, height = size
-    last_line = -1
+    last_line = 0
     characters = 0
     for number, word in enumerate(words):
         if number >= _MAX_WORDS or characters >= _MAX_CHARACTERS:
@@ -174,7 +173,7 @@ def _checked_words(words: Iterable[Word], size: tuple[int, int]) -> Iterator[Wor
             or "\n" in text
             or "\x00" in text
             or type(line) is not int
-            or line < max(last_line, 0)
+            or line < last_line
         ):
             raise OCRError("OCR returned invalid text or reading order")
         characters += len(text)
@@ -192,7 +191,6 @@ def _checked_words(words: Iterable[Word], size: tuple[int, int]) -> Iterator[Wor
         if confidence is not None and (
             type(confidence) not in (int, float)
             or not 0 <= confidence <= 1
-            or not isfinite(confidence)
         ):
             raise OCRError("OCR confidence must be between 0 and 1")
         last_line = line
