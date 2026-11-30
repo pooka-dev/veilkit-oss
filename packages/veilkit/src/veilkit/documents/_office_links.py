@@ -15,13 +15,22 @@ _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
 _UNICODE_ESCAPE = re.compile(r"%u[0-9a-f]{4}", re.IGNORECASE | re.ASCII)
 _IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]*", re.ASCII | re.IGNORECASE)
 _MAX_ESCAPE_LAYERS = 4
-# UTF-8 wins when two interpretations identify the same byte range.
 _PERCENT_ENCODINGS = ("cp949", "utf-8")
+_WESTERN_ENCODINGS = ("latin-1", "cp1252")
+
+
+def _decode_western(raw, encoding):
+    try:
+        return raw.decode(encoding), encoding
+    except UnicodeDecodeError:
+        return raw.decode("latin-1"), "latin-1"
 
 
 def _decode_run(raw, following, preferred):
     if raw.isascii():
         return raw.decode("ascii"), "ascii"
+    if preferred in _WESTERN_ENCODINGS:
+        return _decode_western(raw, preferred)
     other = "utf-8" if preferred == "cp949" else "cp949"
     for encoding in (preferred, other):
         # CP949 can use an unescaped ASCII letter as a trailing byte.
@@ -32,7 +41,13 @@ def _decode_run(raw, following, preferred):
             return encoded.decode(encoding), encoding
         except UnicodeDecodeError:
             continue
-    raise ValueError("Cannot inspect percent escapes outside UTF-8 and CP949 in an external link")
+    text, encoding = _decode_western(raw, "cp1252")
+    if any(
+        (ord(char) < 0x20 and char not in "\t\r\n") or 0x7F <= ord(char) <= 0x9F
+        for char in text
+    ):
+        raise ValueError("Cannot inspect non-text percent escapes in an external link")
+    return text, encoding
 
 
 def _decode_percent(text, positions, runs, preferred):
@@ -46,6 +61,10 @@ def _decode_percent(text, positions, runs, preferred):
         following = text[escaped_end : escaped_end + 1]
         run, encoding = _decode_run(raw, following, preferred)
         parts.append(run)
+        if encoding == "ascii" or encoding in _WESTERN_ENCODINGS:
+            cursor = escaped_end
+            mapped.extend(positions[start + 3 : cursor + 1 : 3])
+            continue
         cursor = start
         for char in run:
             cursor = min(cursor + 3 * len(char.encode(encoding)), escaped_end + 1)
@@ -61,8 +80,13 @@ def _percent_views(text, positions, runs):
     utf8 = _decode_percent(text, positions, runs, "utf-8")
     if all(raw.isascii() for _, raw in runs):
         return (utf8,)
-    cp949 = _decode_percent(text, positions, runs, "cp949")
-    return (utf8,) if cp949 == utf8 else (cp949, utf8)
+    # Prefer UTF-8 when several views match the same source range.
+    views = []
+    for encoding in (*_WESTERN_ENCODINGS, "cp949"):
+        view = _decode_percent(text, positions, runs, encoding)
+        if view != utf8 and view not in views:
+            views.append(view)
+    return (*views, utf8)
 
 
 def _idn_view(text, positions):
@@ -126,7 +150,7 @@ def _views(text, positions=None, layer=0):
         raise ValueError("External link exceeds the supported percent-encoding depth")
     decoded_views = _percent_views(text, positions, runs)
     decoded, mapped = decoded_views[0]
-    # The ASCII token delimiters have the same offsets in either decoding.
+    # The ASCII token delimiters have the same offsets across decodings.
     for start, end in _plain_slices(text, decoded, positions, mapped):
         for spelling in spellings:
             yield from _display_views(spelling[start:end], positions[start : end + 1])
@@ -136,11 +160,14 @@ def _views(text, positions=None, layer=0):
 
 def _overlap_value(spelling):
     values = set()
-    for encoding in _PERCENT_ENCODINGS:
-        try:
-            values.add(unquote(spelling, encoding=encoding, errors="strict"))
-        except UnicodeDecodeError:
-            continue
+    for encodings in (_PERCENT_ENCODINGS, _WESTERN_ENCODINGS):
+        for encoding in encodings:
+            try:
+                values.add(unquote(spelling, encoding=encoding, errors="strict"))
+            except UnicodeDecodeError:
+                continue
+        if values:
+            break
     if len(values) != 1:
         raise ValueError("Cannot decode overlapping values unambiguously in an external link target")
     return values.pop()

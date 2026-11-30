@@ -6,7 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from urllib.parse import quote, quote_from_bytes, unquote
+from urllib.parse import quote, quote_from_bytes, quote_plus, unquote
 
 try:
     from docx import Document
@@ -58,6 +58,8 @@ class ExternalLinkTests(unittest.TestCase):
             ("황호", "https://sample.test/?q=", "%C8%B2%C8%A3"),
             ("홍철", "https://sample.test/?q=", "%25C8%25AB%25C3%25B6"),
             ("갂갃", "https://sample.test/?q=", "%81A%81B"),
+            ("Ángel Ruiz", "https://sample.test/?q=", "%C3%81ngel+Ruiz"),
+            ("홍철 😀", "https://sample.test/?q=", "%C8%AB%C3%B6+%F0%9F%98%80"),
         ):
             target = prefix + spelling
             with self.subTest(target=target):
@@ -77,13 +79,12 @@ class ExternalLinkTests(unittest.TestCase):
 
     def test_unsupported_percent_encodings_fail_before_saving(self):
         for value, spelling, reason in (
-            ("José Kim", "Jos%E9+Kim", "outside UTF-8 and CP949"),
             (
                 "정하늘",
                 quote_from_bytes("정하늘".encode("utf-16-be"), safe=""),
-                "outside UTF-8 and CP949",
+                "non-text percent escapes",
             ),
-            ("John Smith", "John%C0%AE%FFSmith", "outside UTF-8 and CP949"),
+            ("John Smith", "John%FF%01Smith", "non-text percent escapes"),
             ("John Smith", quote_from_bytes("John Smith".encode("utf-16-le"), safe=""), "NUL"),
             ("정하늘", "%uC815%uD558%uB298", "%u escapes"),
             ("정하늘", "%25UC815%25UD558%25UB298", "%u escapes"),
@@ -100,6 +101,46 @@ class ExternalLinkTests(unittest.TestCase):
                         docx.veil(data, self.store, detector=detect)
                     save.assert_not_called()
 
+    def test_western_link_names_are_masked_and_restored(self):
+        cases = [
+            ("Ángel Ruiz", "%C1ngel+Ruiz"),
+            ("Åsa Berg", "%C5sa+Berg"),
+            ("Iñárritu Kim", "I%F1%E1rritu+Kim"),
+            ("Œdipe Blanc", "%258Cdipe+Blanc"),
+            ("Alice\u0085Smith", "Alice%85Smith"),
+        ]
+        for encoding, names in (
+            (
+                "latin-1",
+                ("Àlvaro Norte", "Àgata Costa", "Ágata Rios", "Ângela Silva",
+                 "Ângelo Sousa", "Ãlvaro Flores", "Änne Weber", "Ängela Roth",
+                 "Åke Lund", "Åse Dahl", "Ægir Hansen", "José Martin"),
+            ),
+            (
+                "cp1252",
+                ("Œdipe Blanc", "Šime Horvat", "Žan Novak", "Ÿves Martin", "D’Arcy Lane"),
+            ),
+        ):
+            cases.extend((name, quote_plus(name, encoding=encoding)) for name in names)
+        prefix = "https://sample.test/?q="
+        for name, spelling in cases:
+            with self.subTest(spelling=spelling):
+                target = prefix + spelling
+                data, rel, detect = self.source(target, (name,))
+                result = docx.veil(data, self.store, detector=detect)
+                masked = Document(BytesIO(result.data))
+                token = quote(masked.paragraphs[0].text, safe="")
+                self.assertEqual(masked.part.rels[rel].target_ref, prefix + token)
+                restored = docx.unveil(result.data, result.keyset_id, self.store)
+                self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
+                with (
+                    patch.object(_office_links, "mask_target", side_effect=lambda t, *args: t),
+                    patch.object(self.store, "_save") as save,
+                    self.assertRaisesRegex(ValueError, "residual original"),
+                ):
+                    docx.veil(data, self.store, detector=detect)
+                save.assert_not_called()
+
     def test_public_legacy_link_is_preserved_next_to_encoded_identity(self):
         prefix = "https://sample.test/?q=%B0%CB%BB%F6&name="
         suffix = "&emoji=%F0%9F%98%80&ref=%7E"
@@ -113,7 +154,11 @@ class ExternalLinkTests(unittest.TestCase):
         self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
 
     def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
-        for raw, name in (("Lee", "Lee"), ("%C1%A4%C7%CF%B4%C3", "정하늘")):
+        for raw, name in (
+            ("Lee", "Lee"),
+            ("%C1%A4%C7%CF%B4%C3", "정하늘"),
+            ("Jos%E9", "José"),
+        ):
             with self.subTest(name=name):
                 target = f"https://sample.test/Ann%20{raw}%20Kim"
                 data, rel, detect = self.source(target, (f"Ann%20{raw}", f"{name} Kim"))
@@ -123,6 +168,7 @@ class ExternalLinkTests(unittest.TestCase):
                     unquote(masked.part.rels[rel].target_ref),
                     r"^https://sample\.test/\[\[veilkit:[0-9a-f]+:\d+\]\]$",
                 )
+                self.assertIn(f"Ann {name} Kim", self.store._load(result.keyset_id).values())
                 restored = docx.unveil(result.data, result.keyset_id, self.store)
                 self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
 
