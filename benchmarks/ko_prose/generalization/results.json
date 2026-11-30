@@ -1,0 +1,5264 @@
+{
+  "base_commit": "2494053",
+  "holdout_commit": "0a7b2d372a0200f134fe6edcb416728d394bcac3",
+  "harness_commit": "66bf38e26a72b6b274b660ef1746d757b8b5fb3a",
+  "protocol_sha256": "ed9476095282736eade53e9ecd00ded0a9f749cc842c1680e3552251e7d3c5ea",
+  "host": "Apple M2 Pro, macOS 26.5.2 arm64, CPython 3.12.7",
+  "model_revision": "1e75c01e707232401883cf364151bbe2e560c708",
+  "model_artifacts": {
+    "manifest.json": {
+      "bytes": 1044,
+      "sha256": "61b55b92854ab1742bb3770ba47caf073ec20db1e2177020d09e9c809544a2c0"
+    },
+    "model.onnx": {
+      "bytes": 14684670,
+      "sha256": "53cd2da73867d0a66ea2bec70b582d164115803788438bd63fd8a9ed365868e7"
+    },
+    "tokenizer.json": {
+      "bytes": 814948,
+      "sha256": "9bc85a2412ae3694bffac69cb152a9aafd59fd0357e540a343fa9daa62099c38"
+    },
+    "config.json": {
+      "bytes": 3515,
+      "sha256": "65b1c2e17c4eb6d4f5be29e4374784a03c7b886229af948757e55f3b79444a23"
+    },
+    "model-card.md": {
+      "bytes": 7904,
+      "sha256": "fdf555f378262369d4f6477e3f2f7a07d4b4404bcbbc65e88c73031c92f21597"
+    }
+  },
+  "installed_runtime": {
+    "onnxruntime": {
+      "version": "1.32.0",
+      "bytes": 83324822,
+      "license": "MIT"
+    },
+    "tokenizers": {
+      "version": "0.23.3",
+      "bytes": 10051510,
+      "license": "Apache-2.0"
+    },
+    "numpy": {
+      "version": "2.5.5",
+      "bytes": 22860851,
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    }
+  },
+  "accuracy": {
+    "default": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 256,
+            "fp": 0,
+            "fn": 64,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8888888888888888,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.4,
+                1.0
+              ],
+              "f1": [
+                0.5714285714285714,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 256,
+            "fp": 0,
+            "fn": 64,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8888888888888888,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.4,
+                1.0
+              ],
+              "f1": [
+                0.5714285714285714,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 76,
+            "unscored": 0,
+            "rate": 0.10555555555555556,
+            "wilson_95": [
+              0.0851669165829631,
+              0.13013086295372722
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 320,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 320,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 320,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 960,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 960,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 960,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 28,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.32440756488388023
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.1936076805344365
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.22809537235419838
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "NONPERSON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      }
+    },
+    "region": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 80,
+            "unscored": 0,
+            "rate": 0.1111111111111111,
+            "wilson_95": [
+              0.09018774744992074,
+              0.13616217603695707
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 64,
+              "fp": 0,
+              "fn": 256,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 320,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 64,
+              "fp": 0,
+              "fn": 256,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 159,
+              "fp": 0,
+              "fn": 801,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.165625,
+              "f1": 0.28418230563002683,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 960,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 159,
+              "fp": 0,
+              "fn": 801,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.165625,
+              "f1": 0.28418230563002683,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 28,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.32440756488388023
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.1936076805344365
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.22809537235419838
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "NONPERSON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      }
+    },
+    "off": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 192,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 80,
+            "unscored": 0,
+            "rate": 0.1111111111111111,
+            "wilson_95": [
+              0.09018774744992074,
+              0.13616217603695707
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 64,
+              "fp": 0,
+              "fn": 256,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 320,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 64,
+              "fp": 0,
+              "fn": 256,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 159,
+              "fp": 0,
+              "fn": 801,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.165625,
+              "f1": 0.28418230563002683,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 960,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 159,
+              "fp": 0,
+              "fn": 801,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.165625,
+              "f1": 0.28418230563002683,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 28,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.32440756488388023
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.1936076805344365
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.22809537235419838
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "NONPERSON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      }
+    },
+    "A": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 160,
+            "fp": 0,
+            "fn": 32,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 0.8333333333333334,
+            "f1": 0.9090909090909091,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.5,
+                1.0
+              ],
+              "f1": [
+                0.6666666666666666,
+                1.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 192,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 192,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 80,
+            "unscored": 0,
+            "rate": 0.1111111111111111,
+            "wilson_95": [
+              0.09018774744992074,
+              0.13616217603695707
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 224,
+              "fp": 0,
+              "fn": 96,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.7,
+              "f1": 0.8235294117647058,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 320,
+              "fp": 0,
+              "fn": 0,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 320,
+              "fp": 0,
+              "fn": 0,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 285,
+              "fp": 0,
+              "fn": 675,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.296875,
+              "f1": 0.4578313253012048,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 480,
+              "fp": 0,
+              "fn": 480,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 543,
+              "fp": 0,
+              "fn": 417,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.565625,
+              "f1": 0.7225548902195609,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 26,
+            "partial": 0,
+            "precision": 0.8,
+            "recall": 0.13333333333333333,
+            "f1": 0.22857142857142856,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.75,
+                1.0
+              ],
+              "recall": [
+                0.0,
+                0.32142857142857145
+              ],
+              "f1": [
+                0.0,
+                0.45
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 7,
+            "fp": 2,
+            "fn": 23,
+            "partial": 0,
+            "precision": 0.7777777777777778,
+            "recall": 0.23333333333333334,
+            "f1": 0.358974358974359,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.6666666666666666,
+                1.0
+              ],
+              "recall": [
+                0.1724137931034483,
+                0.27586206896551724
+              ],
+              "f1": [
+                0.29411764705882354,
+                0.4
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 8,
+            "fp": 5,
+            "fn": 20,
+            "partial": 5,
+            "precision": 0.6153846153846154,
+            "recall": 0.2857142857142857,
+            "f1": 0.3902439024390244,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "precision": [
+                0.5,
+                0.7142857142857143
+              ],
+              "recall": [
+                0.21428571428571427,
+                0.39285714285714285
+              ],
+              "f1": [
+                0.3,
+                0.5
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 2,
+            "unscored": 0,
+            "rate": 0.25,
+            "wilson_95": [
+              0.07147921275210901,
+              0.5907245696898311
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.4898908364545973
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.1936076805344365
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 1,
+            "unscored": 0,
+            "rate": 0.07692307692307693,
+            "wilson_95": [
+              0.013710421242556585,
+              0.3331395092109959
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [
+            "N33",
+            "N36"
+          ],
+          "NONPERSON": [],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": [
+            "N19"
+          ]
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 108,
+            "partial": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "recall": [
+                0.0,
+                0.0
+              ],
+              "f1": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 6,
+            "fp": 34,
+            "fn": 102,
+            "partial": 30,
+            "precision": 0.15,
+            "recall": 0.05555555555555555,
+            "f1": 0.08108108108108109,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.0,
+                0.32653061224489793
+              ],
+              "recall": [
+                0.0,
+                0.1111111111111111
+              ],
+              "f1": [
+                0.0,
+                0.16806722689075632
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 4,
+            "unscored": 0,
+            "rate": 0.037037037037037035,
+            "wilson_95": [
+              0.014495541339902768,
+              0.09138164361061299
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [
+            "channel-banner-01",
+            "channel-banner-12",
+            "threshold-note-01",
+            "threshold-note-12"
+          ],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": []
+        }
+      }
+    },
+    "B": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 160,
+            "fp": 421,
+            "fn": 32,
+            "partial": 31,
+            "precision": 0.27538726333907054,
+            "recall": 0.8333333333333334,
+            "f1": 0.4139715394566624,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.20245398773006135,
+                0.3181818181818182
+              ],
+              "recall": [
+                0.515625,
+                1.0
+              ],
+              "f1": [
+                0.2907488986784141,
+                0.48091603053435117
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 27,
+            "fp": 170,
+            "fn": 165,
+            "partial": 165,
+            "precision": 0.13705583756345177,
+            "recall": 0.140625,
+            "f1": 0.13881748071979436,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.1076923076923077,
+                0.16666666666666666
+              ],
+              "recall": [
+                0.109375,
+                0.171875
+              ],
+              "f1": [
+                0.10852713178294573,
+                0.16923076923076924
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 191,
+            "fp": 38,
+            "fn": 1,
+            "partial": 1,
+            "precision": 0.834061135371179,
+            "recall": 0.9947916666666666,
+            "f1": 0.9073634204275535,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.6237623762376238,
+                1.0
+              ],
+              "recall": [
+                0.984375,
+                1.0
+              ],
+              "f1": [
+                0.7636363636363637,
+                1.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 153,
+            "unscored": 0,
+            "rate": 0.07083333333333333,
+            "wilson_95": [
+              0.06075902736473516,
+              0.08243143492983585
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 80,
+            "unscored": 0,
+            "rate": 0.1111111111111111,
+            "wilson_95": [
+              0.09018774744992074,
+              0.13616217603695707
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 273,
+              "fp": 664,
+              "fn": 47,
+              "partial": 46,
+              "precision": 0.2913553895410886,
+              "recall": 0.853125,
+              "f1": 0.4343675417661098,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 57,
+              "fp": 268,
+              "fn": 263,
+              "partial": 263,
+              "precision": 0.1753846153846154,
+              "recall": 0.178125,
+              "f1": 0.17674418604651163,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 319,
+              "fp": 42,
+              "fn": 1,
+              "partial": 1,
+              "precision": 0.8836565096952909,
+              "recall": 0.996875,
+              "f1": 0.9368575624082232,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 185,
+              "fp": 672,
+              "fn": 455,
+              "partial": 205,
+              "precision": 0.21586931155192532,
+              "recall": 0.2890625,
+              "f1": 0.24716098864395458,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 599,
+              "fp": 1456,
+              "fn": 361,
+              "partial": 192,
+              "precision": 0.29148418491484185,
+              "recall": 0.6239583333333333,
+              "f1": 0.39734660033167496,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 45,
+              "fp": 439,
+              "fn": 915,
+              "partial": 434,
+              "precision": 0.09297520661157024,
+              "recall": 0.046875,
+              "f1": 0.062326869806094184,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 543,
+              "fp": 0,
+              "fn": 417,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.565625,
+              "f1": 0.7225548902195609,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 27,
+            "fp": 9,
+            "fn": 3,
+            "partial": 1,
+            "precision": 0.75,
+            "recall": 0.9,
+            "f1": 0.8181818181818182,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.631578947368421,
+                0.896551724137931
+              ],
+              "recall": [
+                0.7857142857142857,
+                1.0
+              ],
+              "f1": [
+                0.71875,
+                0.9333333333333333
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 18,
+            "fp": 7,
+            "fn": 12,
+            "partial": 2,
+            "precision": 0.72,
+            "recall": 0.6,
+            "f1": 0.6545454545454545,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.6206896551724138,
+                0.8076923076923077
+              ],
+              "recall": [
+                0.4666666666666667,
+                0.7333333333333333
+              ],
+              "f1": [
+                0.5384615384615384,
+                0.7586206896551724
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 16,
+            "fp": 16,
+            "fn": 12,
+            "partial": 10,
+            "precision": 0.5,
+            "recall": 0.5714285714285714,
+            "f1": 0.5333333333333333,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "precision": [
+                0.42105263157894735,
+                0.6666666666666666
+              ],
+              "recall": [
+                0.5714285714285714,
+                0.5714285714285714
+              ],
+              "f1": [
+                0.48484848484848486,
+                0.6153846153846154
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 4,
+            "unscored": 0,
+            "rate": 0.5,
+            "wilson_95": [
+              0.2152160622138776,
+              0.7847839377861224
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 3,
+            "unscored": 0,
+            "rate": 0.75,
+            "wilson_95": [
+              0.3006418425824019,
+              0.9544127391902995
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 2,
+            "unscored": 0,
+            "rate": 0.125,
+            "wilson_95": [
+              0.03497748774324047,
+              0.3602282726575869
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 3,
+            "unscored": 0,
+            "rate": 0.23076923076923078,
+            "wilson_95": [
+              0.08179528718498566,
+              0.502563759467275
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [
+            "N32",
+            "N35",
+            "N36",
+            "M08"
+          ],
+          "NONPERSON": [
+            "N37",
+            "N39",
+            "N40"
+          ],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [
+            "N26",
+            "N27"
+          ],
+          "PUBLIC_TITLE": [
+            "N14",
+            "N19",
+            "N20"
+          ]
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 65,
+            "fp": 46,
+            "fn": 43,
+            "partial": 9,
+            "precision": 0.5855855855855856,
+            "recall": 0.6018518518518519,
+            "f1": 0.593607305936073,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.38461538461538464,
+                0.7578947368421053
+              ],
+              "recall": [
+                0.4444444444444444,
+                0.7619047619047619
+              ],
+              "f1": [
+                0.4268774703557312,
+                0.7192982456140351
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 33,
+            "fp": 35,
+            "fn": 75,
+            "partial": 24,
+            "precision": 0.4852941176470588,
+            "recall": 0.3055555555555556,
+            "f1": 0.375,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.3855421686746988,
+                0.6111111111111112
+              ],
+              "recall": [
+                0.24242424242424243,
+                0.37037037037037035
+              ],
+              "f1": [
+                0.30456852791878175,
+                0.45
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 73,
+            "fp": 85,
+            "fn": 35,
+            "partial": 34,
+            "precision": 0.4620253164556962,
+            "recall": 0.6759259259259259,
+            "f1": 0.5488721804511278,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.30327868852459017,
+                0.621301775147929
+              ],
+              "recall": [
+                0.5726495726495726,
+                0.7692307692307693
+              ],
+              "f1": [
+                0.4052863436123348,
+                0.6726726726726727
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 36,
+            "unscored": 0,
+            "rate": 0.3333333333333333,
+            "wilson_95": [
+              0.25150495389408567,
+              0.42661083268809985
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 22,
+            "unscored": 0,
+            "rate": 0.2037037037037037,
+            "wilson_95": [
+              0.13854806943208653,
+              0.2892133289362435
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [
+            "channel-banner-01",
+            "channel-banner-02",
+            "channel-banner-03",
+            "channel-banner-04",
+            "channel-banner-05",
+            "channel-banner-06",
+            "channel-banner-07",
+            "channel-banner-08",
+            "channel-banner-09",
+            "channel-banner-10",
+            "channel-banner-11",
+            "channel-banner-12",
+            "inventory-help-01",
+            "inventory-help-02",
+            "inventory-help-03",
+            "inventory-help-04",
+            "inventory-help-05",
+            "inventory-help-06",
+            "inventory-help-07",
+            "inventory-help-08",
+            "inventory-help-09",
+            "inventory-help-10",
+            "inventory-help-11",
+            "inventory-help-12",
+            "threshold-note-01",
+            "threshold-note-02",
+            "threshold-note-03",
+            "threshold-note-04",
+            "threshold-note-05",
+            "threshold-note-06",
+            "threshold-note-07",
+            "threshold-note-08",
+            "threshold-note-09",
+            "threshold-note-10",
+            "threshold-note-11",
+            "threshold-note-12"
+          ],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": [
+            "roles-index-04",
+            "roles-index-07",
+            "roles-index-10",
+            "label-proof-10",
+            "glossary-card-10",
+            "channel-banner-04",
+            "channel-banner-10",
+            "distribution-label-10",
+            "public-tour-01",
+            "public-tour-02",
+            "public-tour-03",
+            "public-tour-04",
+            "public-tour-05",
+            "public-tour-06",
+            "public-tour-07",
+            "public-tour-08",
+            "public-tour-09",
+            "public-tour-10",
+            "public-tour-11",
+            "public-tour-12",
+            "threshold-note-10",
+            "registry-layout-10"
+          ]
+        }
+      }
+    },
+    "C": {
+      "E0": {
+        "sha256": "3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f",
+        "cases": 2160,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 160,
+            "fp": 421,
+            "fn": 32,
+            "partial": 31,
+            "precision": 0.27538726333907054,
+            "recall": 0.8333333333333334,
+            "f1": 0.4139715394566624,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.20245398773006135,
+                0.3181818181818182
+              ],
+              "recall": [
+                0.515625,
+                1.0
+              ],
+              "f1": [
+                0.2907488986784141,
+                0.48091603053435117
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 27,
+            "fp": 170,
+            "fn": 165,
+            "partial": 165,
+            "precision": 0.13705583756345177,
+            "recall": 0.140625,
+            "f1": 0.13881748071979436,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.1076923076923077,
+                0.16666666666666666
+              ],
+              "recall": [
+                0.109375,
+                0.171875
+              ],
+              "f1": [
+                0.10852713178294573,
+                0.16923076923076924
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 191,
+            "fp": 38,
+            "fn": 1,
+            "partial": 1,
+            "precision": 0.834061135371179,
+            "recall": 0.9947916666666666,
+            "f1": 0.9073634204275535,
+            "unscored_gold": 0,
+            "gold": 192,
+            "bootstrap_95": {
+              "precision": [
+                0.6237623762376238,
+                1.0
+              ],
+              "recall": [
+                0.984375,
+                1.0
+              ],
+              "f1": [
+                0.7636363636363637,
+                1.0
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "PHONE": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "ACCOUNT": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "RRN": {
+            "tp": 320,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "unscored_gold": 0,
+            "gold": 320,
+            "bootstrap_95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        },
+        "public_overlap": {
+          "ACCOUNT": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "ADDRESS": {
+            "total": 2160,
+            "hits": 153,
+            "unscored": 0,
+            "rate": 0.07083333333333333,
+            "wilson_95": [
+              0.06075902736473516,
+              0.08243143492983585
+            ]
+          },
+          "EMAIL": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "IBAN": {
+            "total": 720,
+            "hits": 80,
+            "unscored": 0,
+            "rate": 0.1111111111111111,
+            "wilson_95": [
+              0.09018774744992074,
+              0.13616217603695707
+            ]
+          },
+          "ORG": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PERSON": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "PHONE": {
+            "total": 2160,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.001775295877170106
+            ]
+          },
+          "RRN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "UK_NINO": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          },
+          "US_SSN": {
+            "total": 720,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.005307044483128604
+            ]
+          }
+        },
+        "exact_by_language": {
+          "ko": {
+            "PERSON": {
+              "tp": 273,
+              "fp": 664,
+              "fn": 47,
+              "partial": 46,
+              "precision": 0.2913553895410886,
+              "recall": 0.853125,
+              "f1": 0.4343675417661098,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ORG": {
+              "tp": 57,
+              "fp": 268,
+              "fn": 263,
+              "partial": 263,
+              "precision": 0.1753846153846154,
+              "recall": 0.178125,
+              "f1": 0.17674418604651163,
+              "unscored_gold": 0,
+              "gold": 320
+            },
+            "ADDRESS": {
+              "tp": 319,
+              "fp": 42,
+              "fn": 1,
+              "partial": 1,
+              "precision": 0.8836565096952909,
+              "recall": 0.996875,
+              "f1": 0.9368575624082232,
+              "unscored_gold": 0,
+              "gold": 320
+            }
+          },
+          "en": {
+            "PERSON": {
+              "tp": 185,
+              "fp": 672,
+              "fn": 455,
+              "partial": 205,
+              "precision": 0.21586931155192532,
+              "recall": 0.2890625,
+              "f1": 0.24716098864395458,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ORG": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 640,
+              "partial": 0,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "unscored_gold": 0,
+              "gold": 640
+            },
+            "ADDRESS": {
+              "tp": 128,
+              "fp": 0,
+              "fn": 512,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333,
+              "unscored_gold": 0,
+              "gold": 640
+            }
+          },
+          "mixed": {
+            "PERSON": {
+              "tp": 599,
+              "fp": 1456,
+              "fn": 361,
+              "partial": 192,
+              "precision": 0.29148418491484185,
+              "recall": 0.6239583333333333,
+              "f1": 0.39734660033167496,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ORG": {
+              "tp": 45,
+              "fp": 439,
+              "fn": 915,
+              "partial": 434,
+              "precision": 0.09297520661157024,
+              "recall": 0.046875,
+              "f1": 0.062326869806094184,
+              "unscored_gold": 0,
+              "gold": 960
+            },
+            "ADDRESS": {
+              "tp": 543,
+              "fp": 0,
+              "fn": 417,
+              "partial": 0,
+              "precision": 1.0,
+              "recall": 0.565625,
+              "f1": 0.7225548902195609,
+              "unscored_gold": 0,
+              "gold": 960
+            }
+          }
+        }
+      },
+      "CP04": {
+        "sha256": "cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8",
+        "cases": 120,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 27,
+            "fp": 9,
+            "fn": 3,
+            "partial": 1,
+            "precision": 0.75,
+            "recall": 0.9,
+            "f1": 0.8181818181818182,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.631578947368421,
+                0.896551724137931
+              ],
+              "recall": [
+                0.7857142857142857,
+                1.0
+              ],
+              "f1": [
+                0.71875,
+                0.9333333333333333
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 12,
+            "partial": 2,
+            "precision": 0.6923076923076923,
+            "recall": 0.6,
+            "f1": 0.6428571428571429,
+            "unscored_gold": 0,
+            "gold": 30,
+            "bootstrap_95": {
+              "precision": [
+                0.5833333333333334,
+                0.7857142857142857
+              ],
+              "recall": [
+                0.4666666666666667,
+                0.7333333333333333
+              ],
+              "f1": [
+                0.5185185185185185,
+                0.7586206896551724
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 16,
+            "fp": 16,
+            "fn": 12,
+            "partial": 10,
+            "precision": 0.5,
+            "recall": 0.5714285714285714,
+            "f1": 0.5333333333333333,
+            "unscored_gold": 0,
+            "gold": 28,
+            "bootstrap_95": {
+              "precision": [
+                0.42105263157894735,
+                0.6666666666666666
+              ],
+              "recall": [
+                0.5714285714285714,
+                0.5714285714285714
+              ],
+              "f1": [
+                0.48484848484848486,
+                0.6153846153846154
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 8,
+            "hits": 5,
+            "unscored": 0,
+            "rate": 0.625,
+            "wilson_95": [
+              0.3057423946026273,
+              0.8631557141764027
+            ]
+          },
+          "NONPERSON": {
+            "total": 4,
+            "hits": 3,
+            "unscored": 0,
+            "rate": 0.75,
+            "wilson_95": [
+              0.3006418425824019,
+              0.9544127391902995
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 15,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.20388330103584862
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 16,
+            "hits": 2,
+            "unscored": 0,
+            "rate": 0.125,
+            "wilson_95": [
+              0.03497748774324047,
+              0.3602282726575869
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 13,
+            "hits": 3,
+            "unscored": 0,
+            "rate": 0.23076923076923078,
+            "wilson_95": [
+              0.08179528718498566,
+              0.502563759467275
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [
+            "N32",
+            "N33",
+            "N35",
+            "N36",
+            "M08"
+          ],
+          "NONPERSON": [
+            "N37",
+            "N39",
+            "N40"
+          ],
+          "PUBLIC_CODE": [],
+          "PUBLIC_PLACE": [
+            "N26",
+            "N27"
+          ],
+          "PUBLIC_TITLE": [
+            "N14",
+            "N19",
+            "N20"
+          ]
+        }
+      },
+      "015": {
+        "sha256": "eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a",
+        "cases": 270,
+        "error_ids": {},
+        "prose": {
+          "PERSON": {
+            "tp": 65,
+            "fp": 46,
+            "fn": 43,
+            "partial": 9,
+            "precision": 0.5855855855855856,
+            "recall": 0.6018518518518519,
+            "f1": 0.593607305936073,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.38461538461538464,
+                0.7578947368421053
+              ],
+              "recall": [
+                0.4444444444444444,
+                0.7619047619047619
+              ],
+              "f1": [
+                0.4268774703557312,
+                0.7192982456140351
+              ]
+            }
+          },
+          "ORG": {
+            "tp": 33,
+            "fp": 35,
+            "fn": 75,
+            "partial": 24,
+            "precision": 0.4852941176470588,
+            "recall": 0.3055555555555556,
+            "f1": 0.375,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.3855421686746988,
+                0.6111111111111112
+              ],
+              "recall": [
+                0.24242424242424243,
+                0.37037037037037035
+              ],
+              "f1": [
+                0.30456852791878175,
+                0.45
+              ]
+            }
+          },
+          "ADDRESS": {
+            "tp": 73,
+            "fp": 85,
+            "fn": 35,
+            "partial": 34,
+            "precision": 0.4620253164556962,
+            "recall": 0.6759259259259259,
+            "f1": 0.5488721804511278,
+            "unscored_gold": 0,
+            "gold": 108,
+            "bootstrap_95": {
+              "precision": [
+                0.30327868852459017,
+                0.621301775147929
+              ],
+              "recall": [
+                0.5726495726495726,
+                0.7692307692307693
+              ],
+              "f1": [
+                0.4052863436123348,
+                0.6726726726726727
+              ]
+            }
+          }
+        },
+        "structured_ko_kr": {
+          "EMAIL": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "PHONE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "ACCOUNT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          },
+          "RRN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "partial": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "unscored_gold": 0,
+            "gold": 0
+          }
+        },
+        "public_overlap": {
+          "COMMON": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_CODE": {
+            "total": 108,
+            "hits": 36,
+            "unscored": 0,
+            "rate": 0.3333333333333333,
+            "wilson_95": [
+              0.25150495389408567,
+              0.42661083268809985
+            ]
+          },
+          "PUBLIC_PLACE": {
+            "total": 108,
+            "hits": 0,
+            "unscored": 0,
+            "rate": 0.0,
+            "wilson_95": [
+              0.0,
+              0.034347359746557025
+            ]
+          },
+          "PUBLIC_TITLE": {
+            "total": 108,
+            "hits": 22,
+            "unscored": 0,
+            "rate": 0.2037037037037037,
+            "wilson_95": [
+              0.13854806943208653,
+              0.2892133289362435
+            ]
+          }
+        },
+        "public_hit_ids": {
+          "COMMON": [],
+          "PUBLIC_CODE": [
+            "channel-banner-01",
+            "channel-banner-02",
+            "channel-banner-03",
+            "channel-banner-04",
+            "channel-banner-05",
+            "channel-banner-06",
+            "channel-banner-07",
+            "channel-banner-08",
+            "channel-banner-09",
+            "channel-banner-10",
+            "channel-banner-11",
+            "channel-banner-12",
+            "inventory-help-01",
+            "inventory-help-02",
+            "inventory-help-03",
+            "inventory-help-04",
+            "inventory-help-05",
+            "inventory-help-06",
+            "inventory-help-07",
+            "inventory-help-08",
+            "inventory-help-09",
+            "inventory-help-10",
+            "inventory-help-11",
+            "inventory-help-12",
+            "threshold-note-01",
+            "threshold-note-02",
+            "threshold-note-03",
+            "threshold-note-04",
+            "threshold-note-05",
+            "threshold-note-06",
+            "threshold-note-07",
+            "threshold-note-08",
+            "threshold-note-09",
+            "threshold-note-10",
+            "threshold-note-11",
+            "threshold-note-12"
+          ],
+          "PUBLIC_PLACE": [],
+          "PUBLIC_TITLE": [
+            "roles-index-04",
+            "roles-index-07",
+            "roles-index-10",
+            "label-proof-10",
+            "glossary-card-10",
+            "channel-banner-04",
+            "channel-banner-10",
+            "distribution-label-10",
+            "public-tour-01",
+            "public-tour-02",
+            "public-tour-03",
+            "public-tour-04",
+            "public-tour-05",
+            "public-tour-06",
+            "public-tour-07",
+            "public-tour-08",
+            "public-tour-09",
+            "public-tour-10",
+            "public-tour-11",
+            "public-tour-12",
+            "threshold-note-10",
+            "registry-layout-10"
+          ]
+        }
+      }
+    }
+  },
+  "latency": {
+    "off-korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "matches": 0,
+      "first_ms": 5.9815,
+      "warmups": 2,
+      "sample_ms": [
+        5.956375,
+        5.875583,
+        5.93775,
+        5.973291,
+        6.055333,
+        6.010542,
+        5.866833,
+        5.965791,
+        5.827084,
+        5.987709,
+        6.004208,
+        5.965917,
+        5.978625,
+        5.952792,
+        5.967916,
+        5.941833,
+        5.926583,
+        5.945708,
+        5.938708,
+        5.922459
+      ],
+      "warm_p50_ms": 5.9545835,
+      "warm_p95_ms": 6.010542,
+      "initialization_ms": 0.029875,
+      "peak_rss_bytes": 30179328,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "off",
+      "workload": "korean_10000_chars"
+    },
+    "off-korean_1mib": {
+      "bytes": 1048576,
+      "chars": 439160,
+      "sha256": "1f0e8273aae4b21cb7d024ad891ad4e13f483574a5762da7fd4d2075b4fa922e",
+      "matches": 0,
+      "first_ms": 253.082459,
+      "warmups": 1,
+      "sample_ms": [
+        262.213125,
+        259.827417,
+        255.166167,
+        260.532875,
+        269.134416
+      ],
+      "warm_p50_ms": 260.532875,
+      "warm_p95_ms": 269.134416,
+      "initialization_ms": 0.023083,
+      "peak_rss_bytes": 30474240,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "off",
+      "workload": "korean_1mib"
+    },
+    "A-korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "matches": 612,
+      "first_ms": 11.292709,
+      "warmups": 2,
+      "sample_ms": [
+        7.753833,
+        7.728042,
+        7.7295,
+        7.759291,
+        7.743958,
+        7.7715,
+        7.726333,
+        7.762,
+        7.74125,
+        7.730084,
+        7.777292,
+        7.745584,
+        8.0025,
+        7.920292,
+        7.793542,
+        7.765083,
+        7.768,
+        7.731916,
+        7.751167,
+        7.760125
+      ],
+      "warm_p50_ms": 7.756562000000001,
+      "warm_p95_ms": 7.920292,
+      "initialization_ms": 0.022291,
+      "peak_rss_bytes": 29736960,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "A",
+      "workload": "korean_10000_chars"
+    },
+    "A-korean_1mib": {
+      "bytes": 1048576,
+      "chars": 439160,
+      "sha256": "1f0e8273aae4b21cb7d024ad891ad4e13f483574a5762da7fd4d2075b4fa922e",
+      "matches": 26886,
+      "first_ms": 345.315833,
+      "warmups": 1,
+      "sample_ms": [
+        342.045291,
+        346.180125,
+        347.563292,
+        344.950583,
+        346.280542
+      ],
+      "warm_p50_ms": 346.180125,
+      "warm_p95_ms": 347.563292,
+      "initialization_ms": 0.022291,
+      "peak_rss_bytes": 45301760,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "A",
+      "workload": "korean_1mib"
+    },
+    "B-korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "matches": 408,
+      "first_ms": 881.359542,
+      "warmups": 2,
+      "sample_ms": [
+        881.613833,
+        879.84625,
+        882.297709,
+        892.492833,
+        881.24325,
+        886.29525,
+        882.926958,
+        881.998125,
+        881.69725,
+        882.855042,
+        878.700917,
+        882.168292,
+        879.896708,
+        878.981625,
+        891.082417,
+        860.169417,
+        862.059291,
+        857.272042,
+        857.199375,
+        855.549208
+      ],
+      "warm_p50_ms": 881.4285414999999,
+      "warm_p95_ms": 891.082417,
+      "initialization_ms": 163.8535,
+      "peak_rss_bytes": 176013312,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "B",
+      "workload": "korean_10000_chars"
+    },
+    "B-korean_1mib": {
+      "bytes": 1048576,
+      "chars": 439160,
+      "sha256": "1f0e8273aae4b21cb7d024ad891ad4e13f483574a5762da7fd4d2075b4fa922e",
+      "matches": 17925,
+      "first_ms": 36419.146167,
+      "warmups": 1,
+      "sample_ms": [
+        36544.001333,
+        37122.183833,
+        38565.472166,
+        38198.24125,
+        38715.740667
+      ],
+      "warm_p50_ms": 38198.24125,
+      "warm_p95_ms": 38715.740667,
+      "initialization_ms": 256.683792,
+      "peak_rss_bytes": 398655488,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "B",
+      "workload": "korean_1mib"
+    },
+    "C-korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "matches": 612,
+      "first_ms": 922.081667,
+      "warmups": 2,
+      "sample_ms": [
+        892.995625,
+        897.720834,
+        915.019625,
+        872.34475,
+        864.166416,
+        874.233459,
+        869.583708,
+        870.055333,
+        870.442709,
+        872.004166,
+        874.344375,
+        850.612042,
+        848.4485,
+        858.614708,
+        861.455958,
+        850.1125,
+        873.523084,
+        896.505209,
+        903.10625,
+        915.81675
+      ],
+      "warm_p50_ms": 872.174458,
+      "warm_p95_ms": 915.019625,
+      "initialization_ms": 195.709625,
+      "peak_rss_bytes": 177897472,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "C",
+      "workload": "korean_10000_chars"
+    },
+    "C-korean_1mib": {
+      "bytes": 1048576,
+      "chars": 439160,
+      "sha256": "1f0e8273aae4b21cb7d024ad891ad4e13f483574a5762da7fd4d2075b4fa922e",
+      "matches": 26886,
+      "first_ms": 38820.883708,
+      "warmups": 1,
+      "sample_ms": [
+        38081.397292,
+        38502.184209,
+        41271.214667,
+        38022.242709,
+        38508.656125
+      ],
+      "warm_p50_ms": 38502.184209,
+      "warm_p95_ms": 41271.214667,
+      "initialization_ms": 159.701375,
+      "peak_rss_bytes": 480624640,
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "python": "3.12.7",
+      "profile": "C",
+      "workload": "korean_1mib"
+    }
+  },
+  "paired_1mib_rule_latency": {
+    "ascii_1mib_clear": {
+      "samples_ms": {
+        "off": [
+          212.860542,
+          213.772834,
+          213.035042,
+          212.634667,
+          213.029667,
+          212.492292,
+          212.457833,
+          212.293959,
+          215.033125,
+          212.669125,
+          212.317208,
+          212.459125,
+          213.30925,
+          213.938,
+          212.602167,
+          212.894625,
+          212.733,
+          212.408667,
+          212.675625,
+          212.769917,
+          212.385209,
+          212.790958,
+          212.945416,
+          212.459875,
+          213.352667,
+          213.776833,
+          213.162708,
+          221.28875,
+          212.908625,
+          212.624375,
+          212.712208,
+          212.6055,
+          212.517583,
+          212.566167,
+          212.514291,
+          212.569583,
+          217.60375,
+          212.583833,
+          214.620792,
+          217.846625,
+          217.860167,
+          219.111875,
+          225.200917,
+          219.187542,
+          219.314166,
+          219.876833,
+          219.847458,
+          217.55425,
+          286.951417,
+          218.381084,
+          219.082,
+          220.593666,
+          218.444375,
+          217.845709,
+          219.98075,
+          218.84325,
+          218.346084,
+          221.365958,
+          220.080833,
+          215.571208
+        ],
+        "A": [
+          213.266125,
+          215.271542,
+          212.59825,
+          212.764917,
+          213.171166,
+          212.395959,
+          212.619125,
+          212.902167,
+          212.484333,
+          212.310084,
+          212.427917,
+          212.520291,
+          214.56225,
+          217.102333,
+          213.194208,
+          214.655417,
+          213.061167,
+          213.27475,
+          212.482167,
+          226.085042,
+          212.729667,
+          212.7245,
+          212.536917,
+          212.674167,
+          213.087083,
+          213.504542,
+          212.476125,
+          212.762667,
+          212.610583,
+          212.459166,
+          212.531416,
+          212.556542,
+          212.839958,
+          212.772792,
+          212.647625,
+          212.720125,
+          215.722792,
+          213.888583,
+          217.93375,
+          217.780042,
+          218.765667,
+          220.720958,
+          221.508584,
+          217.630291,
+          221.385125,
+          220.385333,
+          309.000917,
+          226.325792,
+          277.63875,
+          217.409792,
+          219.534125,
+          221.863584,
+          218.826209,
+          217.233959,
+          219.462833,
+          217.906292,
+          221.269083,
+          221.233042,
+          217.434709,
+          212.68075
+        ]
+      },
+      "warmups": 10,
+      "p95_ms": {
+        "off": 221.28875,
+        "A": 226.085042
+      }
+    },
+    "ascii_1mib_late_email": {
+      "samples_ms": {
+        "off": [
+          217.870959,
+          212.520875,
+          212.699167,
+          212.420875,
+          212.4045,
+          212.409667,
+          212.536,
+          212.568208,
+          212.569583,
+          444.078375,
+          449.734084,
+          443.62,
+          442.535625,
+          283.312125,
+          214.112334,
+          212.718791,
+          214.438291,
+          214.675583,
+          215.352416,
+          212.602083,
+          212.45425,
+          212.696208,
+          212.529,
+          212.439208,
+          212.513917,
+          212.438125,
+          212.28925,
+          215.323709,
+          212.682542,
+          213.01375,
+          212.745958,
+          213.326333,
+          212.621208,
+          212.873584,
+          212.453916,
+          212.894584,
+          213.617542,
+          213.811584,
+          225.72525,
+          219.011208,
+          222.226,
+          219.769,
+          217.867042,
+          217.634125,
+          228.686042,
+          218.304334,
+          218.780417,
+          219.2055,
+          217.813166,
+          215.835209,
+          217.53625,
+          216.686417,
+          217.678917,
+          214.595291,
+          216.039666,
+          205.951375,
+          211.707416,
+          204.433334,
+          207.926625,
+          206.254334
+        ],
+        "A": [
+          218.192375,
+          212.586875,
+          212.531916,
+          212.426583,
+          212.667042,
+          212.902792,
+          212.562375,
+          214.918917,
+          212.495625,
+          355.016375,
+          445.547917,
+          444.992625,
+          442.664542,
+          617.623541,
+          215.765833,
+          228.153625,
+          212.904875,
+          212.799042,
+          212.55775,
+          213.967875,
+          212.186625,
+          220.574667,
+          212.561709,
+          212.958042,
+          212.384,
+          213.470458,
+          212.442958,
+          212.438541,
+          212.645333,
+          212.615916,
+          212.570375,
+          213.66875,
+          212.920417,
+          213.01725,
+          212.897625,
+          212.690834,
+          212.689917,
+          212.868542,
+          229.756667,
+          227.10175,
+          235.858291,
+          217.36525,
+          215.145667,
+          218.245333,
+          218.614417,
+          219.321708,
+          219.68075,
+          219.506709,
+          218.130667,
+          215.113833,
+          216.18475,
+          217.894042,
+          219.16575,
+          213.039208,
+          214.112875,
+          215.534292,
+          215.485458,
+          210.865916,
+          203.85025,
+          204.106167
+        ]
+      },
+      "warmups": 10,
+      "p95_ms": {
+        "off": 442.535625,
+        "A": 442.664542
+      }
+    },
+    "ascii_1mib_dense_email": {
+      "samples_ms": {
+        "off": [
+          624.94825,
+          630.360916,
+          631.62775,
+          641.210916,
+          627.015459,
+          621.843417,
+          633.50775,
+          639.060917,
+          629.939792,
+          632.458166,
+          632.098916,
+          614.0975,
+          615.60075,
+          627.537333,
+          616.144125,
+          626.7635,
+          613.158209,
+          633.055708,
+          630.665875,
+          615.026625
+        ],
+        "A": [
+          618.539333,
+          619.661792,
+          631.32325,
+          628.651,
+          619.241875,
+          621.648916,
+          626.2745,
+          614.871083,
+          632.158875,
+          633.565541,
+          617.658209,
+          614.873125,
+          628.679792,
+          635.26775,
+          627.218417,
+          629.591084,
+          635.134625,
+          631.1715,
+          631.146625,
+          629.195708
+        ]
+      },
+      "warmups": 2,
+      "p95_ms": {
+        "off": 639.060917,
+        "A": 635.134625
+      }
+    },
+    "korean_1mib": {
+      "samples_ms": {
+        "off": [
+          257.047666,
+          253.8965,
+          257.224834,
+          254.668542,
+          264.772708,
+          255.598166,
+          254.698292,
+          254.211792,
+          253.592791,
+          258.689334,
+          261.230334,
+          261.672958,
+          259.987792,
+          259.912042,
+          260.242875,
+          256.241125,
+          262.541083,
+          259.858417,
+          256.808541,
+          255.5545
+        ],
+        "A": [
+          346.385125,
+          341.671458,
+          343.898375,
+          344.994625,
+          351.092042,
+          341.335167,
+          344.090958,
+          345.038542,
+          347.568875,
+          348.885958,
+          351.610667,
+          354.786125,
+          350.481875,
+          354.017917,
+          344.834,
+          346.957375,
+          351.440583,
+          355.622916,
+          351.787292,
+          345.694083
+        ]
+      },
+      "warmups": 2,
+      "p95_ms": {
+        "off": 262.541083,
+        "A": 354.786125
+      }
+    }
+  }
+}
