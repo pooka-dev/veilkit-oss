@@ -39,6 +39,8 @@ class ExternalLinkTests(unittest.TestCase):
         for original, target in (
             ("John Smith", "https://sample.test/?q=John+Smith"),
             ("John Smith", "https://sample.test/?q=John+Sm%2569th"),
+            ("John Smith", "https://sample.test/?q=John%252BSmith"),
+            ("John%41 Smith", "https://sample.test/?q=John%41+Smith"),
             ("jane@example.test", "https://sample.test/?u=jane%2540example.test"),
             ("jane@例え.test", "mailto:jane@xn--r8jz45g.test"),
             ("jane@例え.test", "mailto:jane%2540XN--R8JZ45G.test"),
@@ -54,8 +56,10 @@ class ExternalLinkTests(unittest.TestCase):
                 self.assertEqual(unquote(masked.part.rels[rel].target_ref), prefix + token)
                 restored = docx.unveil(result.data, result.keyset_id, self.store)
                 self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
-                with (patch.object(_office_links, "mask_target", side_effect=lambda t, *args: t),
-                      self.assertRaisesRegex(ValueError, "residual original")):
+                with (
+                    patch.object(_office_links, "mask_target", side_effect=lambda t, *args: t),
+                    self.assertRaisesRegex(ValueError, "residual original"),
+                ):
                     docx.veil(data, self.store, detector=detect)
 
     def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
@@ -63,15 +67,21 @@ class ExternalLinkTests(unittest.TestCase):
         data, rel, detect = self.source(target, ("Ann%20Lee", "Lee Kim"))
         result = docx.veil(data, self.store, detector=detect)
         masked = Document(BytesIO(result.data))
-        self.assertRegex(unquote(masked.part.rels[rel].target_ref),
-                         r"^https://sample\.test/\[\[veilkit:[0-9a-f]+:\d+\]\]$")
+        self.assertRegex(
+            unquote(masked.part.rels[rel].target_ref),
+            r"^https://sample\.test/\[\[veilkit:[0-9a-f]+:\d+\]\]$",
+        )
         restored = docx.unveil(result.data, result.keyset_id, self.store)
         self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
 
     def test_unrepresentable_cuts_and_uninspectable_encodings_are_rejected(self):
         for target, value, reason in (
             ("https://sample.test/%41", "41", "part of a percent escape"),
-            ("mailto:jane@" + "김구님".encode("idna").decode() + ".test", "김구", "part of a punycode label"),
+            (
+                "mailto:jane@" + "김구님".encode("idna").decode() + ".test",
+                "김구",
+                "part of a punycode label",
+            ),
             ("https://xn--r8jz45g.test/", "例え", "scheme or authority"),
             ("https://sample.test/?u=jane%2525252540example.test", "jane@example.test", "depth"),
         ):

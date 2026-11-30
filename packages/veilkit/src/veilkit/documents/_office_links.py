@@ -12,8 +12,6 @@ from .._tokens import _stored_value_prefix
 
 _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
-
-
 _IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]+", re.ASCII | re.IGNORECASE)
 _MAX_ESCAPE_LAYERS = 4
 
@@ -23,8 +21,8 @@ def _decode_percent(text, positions):
     mapped = [positions[0]]
     cursor = 0
     for match in _ESCAPES.finditer(text):
-        parts.append(text[cursor:match.start()])
-        mapped.extend(positions[cursor + 1:match.start() + 1])
+        parts.append(text[cursor : match.start()])
+        mapped.extend(positions[cursor + 1 : match.start() + 1])
         run = unquote(match[0], errors="surrogateescape")
         parts.append(run)
         cursor = match.start()
@@ -32,7 +30,7 @@ def _decode_percent(text, positions):
             cursor += 3 * len(char.encode("utf-8", errors="surrogateescape"))
             mapped.append(positions[cursor])
     parts.append(text[cursor:])
-    mapped.extend(positions[cursor + 1:])
+    mapped.extend(positions[cursor + 1 :])
     return "".join(parts), mapped
 
 
@@ -48,16 +46,18 @@ def _idn_view(text, positions):
         try:
             label = match[0][4:].lower().encode("ascii").decode("punycode")
         except UnicodeError:
-            raise ValueError("Cannot inspect an invalid punycode label in an external link") from None
+            raise ValueError(
+                "Cannot inspect an invalid punycode label in an external link"
+            ) from None
         if not label or not label.isprintable():
             raise ValueError("Cannot inspect an invalid punycode label in an external link")
-        parts.extend((text[cursor:match.start()], label))
-        mapped.extend(positions[cursor + 1:match.start() + 1])
+        parts.extend((text[cursor : match.start()], label))
+        mapped.extend(positions[cursor + 1 : match.start() + 1])
         mapped.extend([None] * (len(label) - 1))
         mapped.append(positions[match.end()])
         cursor = match.end()
     parts.append(text[cursor:])
-    mapped.extend(positions[cursor + 1:])
+    mapped.extend(positions[cursor + 1 :])
     return "".join(parts), mapped
 
 
@@ -67,41 +67,53 @@ def _display_views(text, positions):
         yield _idn_view(text, positions)
 
 
+def _query_bounds(text):
+    start = text.find("?")
+    fragment = text.find("#")
+    end = len(text) if fragment < 0 else fragment
+    return (start, end) if 0 <= start < end else None
+
+
+def _plain_slices(text, decoded, positions, mapped):
+    # Scan raw URI spellings outside tokens which are visible after decoding.
+    cursor = 0
+    for match in _TOKEN.finditer(decoded):
+        stop = bisect_left(positions, mapped[match.start()], lo=cursor)
+        if cursor < stop:
+            yield cursor, stop
+        cursor = bisect_left(positions, mapped[match.end()], lo=stop)
+    if cursor < len(text):
+        yield cursor, len(text)
+
+
 def _views(target):
     """Yield candidate URI interpretations with boundaries in the exact target."""
     text = target
     positions = range(len(text) + 1)
+    raw_query = _query_bounds(target)
     for layer in range(_MAX_ESCAPE_LAYERS + 1):
-        # Form encoding gives a literal plus its space interpretation before
-        # percent decoding. Keep the literal view too, e.g. for email aliases.
-        query = text.find("?")
-        fragment = text.find("#")
-        limit = len(text) if fragment < 0 else fragment
-        form = None
-        if 0 <= query < limit and "+" in text[query:limit]:
-            form = text[:query] + text[query:limit].replace("+", " ") + text[limit:]
-        escaped = _ESCAPES.search(text)
-        if not escaped:
-            yield from _display_views(text, positions)
-            if form is not None and layer == 0:
-                yield from _display_views(form, positions)
+        spellings = [text]
+        if "+" in text:
+            query = _query_bounds(text)
+            if raw_query:
+                # An escaped '#' or '?' in the original query is query data.
+                query = tuple(bisect_left(positions, edge) for edge in raw_query)
+            if query:
+                start, stop = query
+                if "+" in text[start:stop]:
+                    spellings.append(
+                        text[:start] + text[start:stop].replace("+", " ") + text[stop:]
+                    )
+        if not _ESCAPES.search(text):
+            for spelling in spellings:
+                yield from _display_views(spelling, positions)
             break
         if layer == _MAX_ESCAPE_LAYERS:
             raise ValueError("External link exceeds the supported percent-encoding depth")
         decoded, mapped = _decode_percent(text, positions)
-        if form is not None:
-            yield from _display_views(*_decode_percent(form, positions))
-        # Check literal spellings between encoded tokens as well. Token
-        # syntax is already inspected via its decoded representation.
-        cursor = 0
-        for match in _TOKEN.finditer(decoded):
-            # The boundary map refers to the original target at every layer.
-            stop = bisect_left(positions, mapped[match.start()], lo=cursor)
-            if cursor < stop:
-                yield from _display_views(text[cursor:stop], positions[cursor:stop + 1])
-            cursor = bisect_left(positions, mapped[match.end()], lo=stop)
-        if cursor < len(text):
-            yield from _display_views(text[cursor:], positions[cursor:])
+        for start, end in _plain_slices(text, decoded, positions, mapped):
+            for spelling in spellings:
+                yield from _display_views(spelling[start:end], positions[start : end + 1])
         text, positions = decoded, mapped
 
 
