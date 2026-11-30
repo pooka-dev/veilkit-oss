@@ -40,3 +40,7 @@ lines = (line.rstrip() for line in path.read_text(encoding="utf-8").splitlines()
 path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 PY
 ```
+
+## Benchmark datasets
+
+Veilkit distributions and this repository do not include third-party benchmark data. [`benchmarks/datasets/fetch.py`](benchmarks/datasets/fetch.py) downloads only the approved open datasets listed in [`sources.json`](benchmarks/datasets/sources.json) to a directory outside the repository and writes each dataset's license and required attribution next to the data. The dataset list, licenses and citations are in the [benchmark dataset guide](benchmarks/datasets/README.ko.md#출처-표기-필수).

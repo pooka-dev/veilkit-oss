@@ -45,3 +45,8 @@ benchmarks/ko_prose/blind_holdout/results/**/*.jsonl
 benchmarks/ko_prose/blind_holdout_v2/*.jsonl
 # The v2 generator recreates the labeled set from a fixed seed
 benchmarks/ko_prose/blind_holdout_v2/build_set.py
+
+# Downloaded third-party benchmark data stays outside the repository
+benchmarks/datasets/data/
+benchmarks/datasets/**/.part-*
+PII_dataset_V3.json
