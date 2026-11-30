@@ -90,9 +90,10 @@ Apple M2 Pro, macOS 26.5.2 arm64, CPython 3.12.7에서 네트워크를 차단했
 ```sh
 uv sync --locked --offline --python 3.12 --package veilkit --all-extras
 out="$PWD/experiments/generalization"
+pooka_runtime="${pooka_runtime:?Set the pinned Pooka CPU runtime path}"
 mkdir -p "$out/input" "$out/score" "$out/e0-reference"
-cp "$veilkit_e0_corpus" "$out/input/corpus.jsonl"
-cp "$veilkit_e0_evaluator" "$out/input/detection-baseline.py"
+cp "${veilkit_e0_corpus:?Set the E0 corpus.jsonl path}" "$out/input/corpus.jsonl"
+cp "${veilkit_e0_evaluator:?Set the E0 evaluator path}" "$out/input/detection-baseline.py"
 chmod a-w "$out/input/corpus.jsonl" "$out/input/detection-baseline.py"
 core_python() {
   /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' .venv/bin/python -B "$@"

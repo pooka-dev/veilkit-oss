@@ -2,4 +2,7 @@
 
 ## Unreleased
 
+- Added position-based text review: `analyze_text`, `approve_text_review`, and `apply_text_review` report source and output spans, accept per-occurrence `keep` and manual `add` ranges, and reject stale or changed approvals before keyset writes. [Review text before veiling](README.md#review-text-before-veiling)
+- Added opt-in Korean prose candidates for `NAME`, `ORG`, and `ADDRESS` with `DetectionPolicy(korean_prose=True)`. The option defaults to `False` and needs the `KR` region and `ko` language. Policies pickled by 0.1.0 load with the option off. [Korean prose candidates](README.md#korean-prose-candidates)
+- Added `[pdf]` and `veilkit.documents.pdf` for image-only PDF redaction with exact restoration from a file snapshot. [Redact a PDF](README.md#redact-a-pdf)
 - Added `veilkit.project_text_review` for approved text reviews with caller-supplied replacements. It returns a `TextReviewProjection` with source and output spans without creating a keyset. Invalid or stale approvals raise `TextReviewValidationError` from `project_text_review`. [API and migration example](README.md#project-with-your-own-replacements)
