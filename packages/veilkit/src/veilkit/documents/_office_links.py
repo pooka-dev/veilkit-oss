@@ -12,6 +12,7 @@ from .._tokens import _stored_value_prefix
 
 _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
+_UNICODE_ESCAPE = re.compile(r"%u[0-9a-f]{4}", re.IGNORECASE | re.ASCII)
 _IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]*", re.ASCII | re.IGNORECASE)
 _MAX_ESCAPE_LAYERS = 4
 
@@ -23,11 +24,16 @@ def _decode_percent(text, positions):
     for match in _ESCAPES.finditer(text):
         parts.append(text[cursor : match.start()])
         mapped.extend(positions[cursor + 1 : match.start() + 1])
-        run = unquote(match[0], errors="surrogateescape")
+        try:
+            run = unquote(match[0], errors="strict")
+        except UnicodeDecodeError:
+            raise ValueError("Cannot inspect non-UTF-8 percent escapes in an external link") from None
+        if "\x00" in run:
+            raise ValueError("Cannot inspect a percent-encoded NUL in an external link")
         parts.append(run)
         cursor = match.start()
         for char in run:
-            cursor += 3 * len(char.encode("utf-8", errors="surrogateescape"))
+            cursor += 3 * len(char.encode("utf-8"))
             mapped.append(positions[cursor])
     parts.append(text[cursor:])
     mapped.extend(positions[cursor + 1 :])
@@ -67,13 +73,6 @@ def _display_views(text, positions):
         yield _idn_view(text, positions)
 
 
-def _query_bounds(text):
-    start = text.find("?")
-    fragment = text.find("#")
-    end = len(text) if fragment < 0 else fragment
-    return (start, end) if 0 <= start < end else None
-
-
 def _plain_slices(text, decoded, positions, mapped):
     # Scan raw URI spellings outside tokens which are visible after decoding.
     cursor = 0
@@ -90,20 +89,10 @@ def _views(target):
     """Yield candidate URI interpretations with boundaries in the exact target."""
     text = target
     positions = range(len(text) + 1)
-    raw_query = _query_bounds(target)
     for layer in range(_MAX_ESCAPE_LAYERS + 1):
-        spellings = [text]
-        if "+" in text:
-            query = _query_bounds(text)
-            if raw_query:
-                # An escaped '#' or '?' in the original query is query data.
-                query = tuple(bisect_left(positions, edge) for edge in raw_query)
-            if query:
-                start, stop = query
-                if "+" in text[start:stop]:
-                    spellings.append(
-                        text[:start] + text[start:stop].replace("+", " ") + text[stop:]
-                    )
+        if _UNICODE_ESCAPE.search(text):
+            raise ValueError("Cannot inspect %u escapes in an external link")
+        spellings = (text, text.replace("+", " ")) if "+" in text else (text,)
         if not _ESCAPES.search(text):
             for spelling in spellings:
                 yield from _display_views(spelling, positions)

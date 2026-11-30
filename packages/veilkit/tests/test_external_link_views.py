@@ -1,11 +1,12 @@
 """Exercise URI views through masking, independent verification and restoration."""
 
+import json
 import unittest
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from urllib.parse import unquote
+from urllib.parse import quote, quote_from_bytes, unquote
 
 try:
     from docx import Document
@@ -36,24 +37,30 @@ class ExternalLinkTests(unittest.TestCase):
         return data.getvalue(), rel, detect
 
     def test_views_replace_the_semantic_value_and_verify_the_exact_candidate(self):
-        for original, target in (
-            ("John Smith", "https://sample.test/?q=John+Smith"),
-            ("John Smith", "https://sample.test/?q=John+Sm%2569th"),
-            ("John Smith", "https://sample.test/?q=John%252BSmith"),
-            ("John%41 Smith", "https://sample.test/?q=John%41+Smith"),
-            ("jane@example.test", "https://sample.test/?u=jane%2540example.test"),
-            ("jane@例え.test", "mailto:jane@xn--r8jz45g.test"),
-            ("jane@例え.test", "mailto:jane%2540XN--R8JZ45G.test"),
-            ("jane%41@example.test", "mailto:jane%41@example.test"),
+        for original, prefix, spelling in (
+            ("John Smith", "https://sample.test/?q=", "John+Smith"),
+            ("John Smith", "https://sample.test/?q=", "John+Sm%2569th"),
+            ("John Smith", "https://sample.test/?q=", "John%252BSmith"),
+            ("John Smith", "https://sample.test/?route=x%23&name=", "John%2BSmith"),
+            ("John Smith", "https://sample.test/people/", "John+Smith"),
+            ("John Smith", "https://sample.test/people/", "John%2BSmith"),
+            ("John Smith", "https://sample.test/page#", "John+Smith"),
+            ("John Smith", "https://sample.test/#/search?q=", "John%2BSmith"),
+            ("John%41 Smith", "https://sample.test/?q=", "John%41+Smith"),
+            ("jane@example.test", "https://sample.test/?u=", "jane%2540example.test"),
+            ("jane@例え.test", "mailto:", "jane@xn--r8jz45g.test"),
+            ("jane@例え.test", "mailto:", "jane%2540XN--R8JZ45G.test"),
+            ("jane%41@example.test", "mailto:", "jane%41@example.test"),
+            ("정하늘", "https://sample.test/?q=", quote("정하늘")),
         ):
-            with self.subTest(original=original, target=target):
+            target = prefix + spelling
+            with self.subTest(target=target):
                 data, rel, detect = self.source(target, (original,))
                 result = docx.veil(data, self.store, detector=detect)
                 masked = Document(BytesIO(result.data))
                 token = masked.paragraphs[0].text
                 self.assertTrue(token.startswith("[[veilkit:"))
-                prefix = target.partition("=")[0] + "=" if "?" in target else "mailto:"
-                self.assertEqual(unquote(masked.part.rels[rel].target_ref), prefix + token)
+                self.assertEqual(masked.part.rels[rel].target_ref, prefix + quote(token, safe=""))
                 restored = docx.unveil(result.data, result.keyset_id, self.store)
                 self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
                 with (
@@ -61,6 +68,28 @@ class ExternalLinkTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "residual original"),
                 ):
                     docx.veil(data, self.store, detector=detect)
+
+    def test_unsupported_percent_encodings_fail_before_saving(self):
+        for value, spelling, reason in (
+            ("정하늘", "%C1%A4%C7%CF%B4%C3", "non-UTF-8"),
+            ("정하늘", "%25C1%25A4%25C7%25CF%25B4%25C3", "non-UTF-8"),
+            ("José Kim", "Jos%E9+Kim", "non-UTF-8"),
+            ("정하늘", quote_from_bytes("정하늘".encode("utf-16-be"), safe=""), "non-UTF-8"),
+            ("John Smith", quote_from_bytes("John Smith".encode("utf-16-le"), safe=""), "NUL"),
+            ("정하늘", "%uC815%uD558%uB298", "%u escapes"),
+            ("정하늘", "%25UC815%25UD558%25UB298", "%u escapes"),
+        ):
+            for skip_rewrite in (False, True):
+                with self.subTest(spelling=spelling, skip_rewrite=skip_rewrite):
+                    data, _, detect = self.source("https://sample.test/?q=" + spelling, (value,))
+                    rewrite = (lambda target, *args: target) if skip_rewrite else _office_links.mask_target
+                    with (
+                        patch.object(_office_links, "mask_target", side_effect=rewrite),
+                        patch.object(self.store, "_save") as save,
+                        self.assertRaisesRegex(ValueError, reason),
+                    ):
+                        docx.veil(data, self.store, detector=detect)
+                    save.assert_not_called()
 
     def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
         target = "https://sample.test/Ann%20Lee%20Kim"
@@ -80,6 +109,11 @@ class ExternalLinkTests(unittest.TestCase):
             ("https://sample.test/%2541", "41", "part of a percent escape"),
             ("mailto:jane@xn--.test", "Jane", "invalid punycode label"),
             (
+                "mailto:jane@xn--" + "a" * 60 + ".test",
+                "Jane",
+                "oversized punycode label",
+            ),
+            (
                 "mailto:jane@" + "김구님".encode("idna").decode() + ".test",
                 "김구",
                 "part of a punycode label",
@@ -91,3 +125,26 @@ class ExternalLinkTests(unittest.TestCase):
                 data, _, detect = self.source(target, (value,))
                 with self.assertRaisesRegex(ValueError, reason):
                     docx.veil(data, self.store, detector=detect)
+
+    def test_match_ending_after_one_hex_digit_is_rejected(self):
+        target = "https://sample.test/%41"
+        start = target.index("%")
+
+        def repeats(view):
+            if view == target:
+                yield start, start + 2
+
+        with self.assertRaisesRegex(ValueError, "part of a percent escape"):
+            _office_links.mask_target(target, "", "", repeats, self.fail, None)
+
+    def test_restoration_rejects_out_of_order_edits(self):
+        keyset = "a" * 32
+        first, second = (quote(f"[[veilkit:{keyset}:{i}]]", safe="") for i in (0, 1))
+        prefix = "https://sample.test/"
+        target = prefix + first + "/" + second
+        first_end = len(prefix) + len(first)
+        edits = [(first_end + 1, len(target), "second"), (len(prefix), first_end, "first")]
+        record = json.dumps(["part", "rId1", _office_links._digest(target), edits])
+        restore = _office_links.restorer(keyset, {0: _office_links._prefix(keyset) + record})
+        with self.assertRaisesRegex(ValueError, "Invalid external link restoration record"):
+            restore(target, "part", "rId1")
