@@ -132,8 +132,14 @@ class RankedProseTests(unittest.TestCase):
         self.assertTrue(
             in_015_tune({"family": "incident-ledger", "cluster": "incident-ledger-1"})
         )
-        self.assertFalse(
+        self.assertTrue(
             in_015_tune({"family": "incident-ledger", "cluster": "incident-ledger-2"})
+        )
+        self.assertTrue(
+            in_015_tune({"family": "custody-log", "cluster": "custody-log-2"})
+        )
+        self.assertFalse(
+            in_015_tune({"family": "field-dispatch", "cluster": "field-dispatch-2"})
         )
 
     def test_ranked_path_still_rejects_a_model_span_crossing_a_token(self):

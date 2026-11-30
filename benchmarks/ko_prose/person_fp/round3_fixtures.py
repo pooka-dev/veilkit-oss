@@ -12,14 +12,18 @@ from ..line_breaks.corpora import CORPORA, load_corpus as load_022
 
 ROOT = Path(__file__).resolve().parents[1]
 CP04_TUNE = {"minutes", "mail"}
-TUNE_FAMILIES = {"exhibit-intake", "enrollment-docket", "access-audit"}
+TUNE_FAMILIES = {
+    "exhibit-intake",
+    "enrollment-docket",
+    "access-audit",
+    "incident-ledger",
+    "custody-log",
+}
 TUNE_CLUSTERS = {
     "roles-index",
     "glossary-card",
     "inventory-help",
     "public-tour",
-    "incident-ledger-1",
-    "custody-log-1",
 }
 
 PB_TEMPLATES = (
