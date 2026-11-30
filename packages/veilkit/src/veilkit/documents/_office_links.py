@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from bisect import bisect_left
 from urllib.parse import quote, unquote
 
 from .._detection import _TOKEN
@@ -13,50 +14,95 @@ _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
 
 
+_IDN = re.compile(r"(?<![a-z0-9-])xn--[a-z0-9-]+", re.ASCII | re.IGNORECASE)
+_MAX_ESCAPE_LAYERS = 4
+
+
+def _decode_percent(text, positions):
+    parts = []
+    mapped = [positions[0]]
+    cursor = 0
+    for match in _ESCAPES.finditer(text):
+        parts.append(text[cursor:match.start()])
+        mapped.extend(positions[cursor + 1:match.start() + 1])
+        run = unquote(match[0], errors="surrogateescape")
+        parts.append(run)
+        cursor = match.start()
+        for char in run:
+            cursor += 3 * len(char.encode("utf-8", errors="surrogateescape"))
+            mapped.append(positions[cursor])
+    parts.append(text[cursor:])
+    mapped.extend(positions[cursor + 1:])
+    return "".join(parts), mapped
+
+
+def _idn_view(text, positions):
+    # Punycode maps an entire DNS label. Its interior has no reversible
+    # character offsets, so a partial-label match must be rejected.
+    parts = []
+    mapped = [positions[0]]
+    cursor = 0
+    for match in _IDN.finditer(text):
+        if len(match[0]) > 63:
+            raise ValueError("Cannot inspect an oversized punycode label in an external link")
+        try:
+            label = match[0][4:].lower().encode("ascii").decode("punycode")
+        except UnicodeError:
+            raise ValueError("Cannot inspect an invalid punycode label in an external link") from None
+        if not label or not label.isprintable():
+            raise ValueError("Cannot inspect an invalid punycode label in an external link")
+        parts.extend((text[cursor:match.start()], label))
+        mapped.extend(positions[cursor + 1:match.start() + 1])
+        mapped.extend([None] * (len(label) - 1))
+        mapped.append(positions[match.end()])
+        cursor = match.end()
+    parts.append(text[cursor:])
+    mapped.extend(positions[cursor + 1:])
+    return "".join(parts), mapped
+
+
+def _display_views(text, positions):
+    yield text, positions
+    if _IDN.search(text):
+        yield _idn_view(text, positions)
+
+
 def _views(target):
-    """Yield decoded text and the corresponding original URI boundaries."""
-    if "%" not in target:
-        decoded = target
-        boundaries = range(len(target) + 1)
-    else:
-        parts = []
-        boundaries = [0]
-        cursor = 0
-        for match in _ESCAPES.finditer(target):
-            parts.append(target[cursor : match.start()])
-            boundaries.extend(range(cursor + 1, match.start() + 1))
-            decoded_run = unquote(match[0], errors="surrogateescape")
-            parts.append(decoded_run)
-            cursor = match.start()
-            for char in decoded_run:
-                cursor += 3 * len(char.encode("utf-8", errors="surrogateescape"))
-                boundaries.append(cursor)
-        parts.append(target[cursor:])
-        boundaries.extend(range(cursor + 1, len(target) + 1))
-        decoded = "".join(parts)
-    yield decoded, boundaries
-    # HTML form queries use a literal + for space. Percent-encoded pluses
-    # and plus signs in mailboxes and URL paths retain their literal meaning.
-    query = target.find("?")
-    fragment = target.find("#")
-    limit = len(target) if fragment < 0 else fragment
-    if 0 <= query < limit and "+" in target[query:limit]:
-        chars = list(decoded)
-        for i, raw in enumerate(boundaries[:-1]):
-            if query < raw < limit and target[raw] == "+":
-                chars[i] = " "
-        yield "".join(chars), boundaries
-    if "%" in target:
-        # A literal percent escape can itself be part of a known mailbox.
-        # An issued token's URI serialization is syntax in this raw view.
+    """Yield candidate URI interpretations with boundaries in the exact target."""
+    text = target
+    positions = range(len(text) + 1)
+    for layer in range(_MAX_ESCAPE_LAYERS + 1):
+        # Form encoding gives a literal plus its space interpretation before
+        # percent decoding. Keep the literal view too, e.g. for email aliases.
+        query = text.find("?")
+        fragment = text.find("#")
+        limit = len(text) if fragment < 0 else fragment
+        form = None
+        if 0 <= query < limit and "+" in text[query:limit]:
+            form = text[:query] + text[query:limit].replace("+", " ") + text[limit:]
+        escaped = _ESCAPES.search(text)
+        if not escaped:
+            yield from _display_views(text, positions)
+            if form is not None and layer == 0:
+                yield from _display_views(form, positions)
+            break
+        if layer == _MAX_ESCAPE_LAYERS:
+            raise ValueError("External link exceeds the supported percent-encoding depth")
+        decoded, mapped = _decode_percent(text, positions)
+        if form is not None:
+            yield from _display_views(*_decode_percent(form, positions))
+        # Check literal spellings between encoded tokens as well. Token
+        # syntax is already inspected via its decoded representation.
         cursor = 0
         for match in _TOKEN.finditer(decoded):
-            stop = boundaries[match.start()]
+            # The boundary map refers to the original target at every layer.
+            stop = bisect_left(positions, mapped[match.start()], lo=cursor)
             if cursor < stop:
-                yield target[cursor:stop], range(cursor, stop + 1)
-            cursor = boundaries[match.end()]
-        if cursor < len(target):
-            yield target[cursor:], range(cursor, len(target) + 1)
+                yield from _display_views(text[cursor:stop], positions[cursor:stop + 1])
+            cursor = bisect_left(positions, mapped[match.end()], lo=stop)
+        if cursor < len(text):
+            yield from _display_views(text[cursor:], positions[cursor:])
+        text, positions = decoded, mapped
 
 
 def _prefix(keyset_id):
@@ -74,13 +120,15 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
     for view, boundaries in _views(target):
         for start, end in repeats(view):
             left, right = boundaries[start], boundaries[end]
+            if left is None or right is None:
+                raise ValueError("Cannot mask part of a punycode label in an external link target")
             if prefix is None:
                 raise ValueError("Unsupported external link scheme or missing HTTP(S) authority")
             if left < prefix.end():
                 raise ValueError(
                     "Cannot mask a known original in the external link scheme or authority"
                 )
-            hits.setdefault((left, right), view[start:end])
+            hits[(left, right)] = view[start:end]
     if not hits:
         return target
     edits = []
