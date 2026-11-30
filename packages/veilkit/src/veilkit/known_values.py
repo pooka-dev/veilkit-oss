@@ -186,7 +186,7 @@ class KnownValueMatcher:
                     if start and _word(view[start - 1]):
                         continue
                     suffix_end = _SUFFIX.match(view, end).end()
-                    korean_continuation = end < len(view) and "가" <= view[end] <= "힣"
+                    korean_continuation = end < len(view) and name(view[end], "").startswith("HANGUL ")
                     if suffix_end < len(view) and _word(view[suffix_end]) and not (
                         conservative and korean_continuation
                     ):

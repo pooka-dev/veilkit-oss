@@ -227,6 +227,7 @@ class RepeatScopeTests(unittest.TestCase):
             self.assertEqual(grammar.spans("김구" + ending), ((0, 2),), ending)
         self.assertFalse(grammar.spans("김구미지어미"))
         self.assertEqual(grammar.residues("김구미지어미"), ((0, 2),))
+        self.assertEqual(grammar.residues("김구ㄴ"), ((0, 2),))
         rows = ["성명 김구", "김구미지어미", "박김구", "김구" + endings[0]]
         document = Document()
         for text in rows:
