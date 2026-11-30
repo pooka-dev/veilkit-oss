@@ -1,6 +1,6 @@
 # 한국어 자유문 v4 이후 실행 계획
 
-> **2026-11-30 종료 결정.** 024는 `r6-public-institution`을 검토 후보로 유지하고 r7 개발을 종료한다. 공개 tune에서 r7의 최종 추가 효과가 작았고, 동결에 필요한 독립 점검과 지연 판정을 완료하지 않았다. dev7은 검수 전 개발 자료다. 아래는 이 결정에 이르기 전의 계획이며 자동 적용·제품 기본값 변경은 진행하지 않는다. [r6 실행 LOCK](../../benchmarks/ko_prose/person_fp/ROUND6-LOCK.ko.md) · [r7 최종 실험](../../benchmarks/ko_prose/person_fp/ROUND7-OFFICIAL-NAMES.ko.md)
+> **2026-11-30 종료 결정.** 024는 `r6-public-institution`을 검토 후보로 유지하고 r7 개발을 종료한다. 공개 tune에서 r7의 최종 추가 효과가 작았고, 동결에 필요한 독립 점검과 지연 판정을 완료하지 않았다. dev7은 작성과 스키마 검증을 마친 공개 합성 개발 자료다. 독립 라벨 검수와 후보 계측은 진행하지 않았다. [dev7 분모와 무결성](../../benchmarks/ko_prose/dev7/STATS.md) 아래는 이 결정에 이르기 전의 계획이며 자동 적용·제품 기본값 변경은 진행하지 않는다. [r6 실행 LOCK](../../benchmarks/ko_prose/person_fp/ROUND6-LOCK.ko.md) · [r7 최종 실험](../../benchmarks/ko_prose/person_fp/ROUND7-OFFICIAL-NAMES.ko.md)
 
 2026-11-30 · 024 r7 및 자동 적용 게이트 제안 · 기준 `origin/develop` `8dd79a7`
 
