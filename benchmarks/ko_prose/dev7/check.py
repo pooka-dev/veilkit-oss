@@ -80,7 +80,7 @@ _TITLES = """
 회장 회장님 조교 강사 내담자 상담자 반장 반장님 동대표 관리소장 입주민 세입자 집주인 사원 인턴 파트장
 파트장님 이장 이장님 장학사 교사 이사장 연구원 책임연구원 감독관 전담사 수급인 현장대리인 현장소장
 인사담당자 CTO 심사역 부위원장 간호부장 행정실장 면장 학부모위원 교원위원 지역위원 분과위원 주민자치위원
-부회장 총무 경리 영양교사 단장 근로자 사업주 위탁자 수탁자 발주자 어머니 아버지 남편 아내 할머니 할아버지 시어머니 담임 담임선생님 원무과장
+부회장 총무 경리 영양교사 단장 근로자 사업주 위탁자 수탁자 발주자 근로감독관 학부모 점장 어머니 아버지 남편 아내 할머니 할아버지 시어머니 담임 담임선생님 원무과장
 PM CEO Manager Director
 """
 _NOUN_PERSON = """
@@ -100,10 +100,12 @@ for _words, _entry in ((_TITLES, ("TITLE", "PERSON")), (_NOUN_PERSON, ("COMMON_N
                        (_NOUN_ORG, ("COMMON_NOUN", "ORG")), (_NOUN_ADDRESS, ("COMMON_NOUN", "ADDRESS"))):
     for _w in _words.split():
         LEXICON.setdefault(_w, _entry)
+        if _entry[0] == "TITLE" and not _w.endswith("님") and re.match(r"[가-힣]", _w):
+            LEXICON.setdefault(_w + "님", _entry)
 LEXICON_ORDER = sorted(LEXICON, key=lambda w: (-len(w), w))
 PARTICLES = tuple(sorted("""
 은 는 이 가 을 를 의 에 와 과 도 만 로 으로 님 씨 께 께서 에게 에서 랑 이랑 한테 측 쪽 들 까지 부터 처럼
-이며 이고 이나 이다 입니다 인 요 하고 중
+이며 이고 이나 이다 입니다 요 하고 중
 """.split(), key=len, reverse=True))
 _WORD_CHAR = re.compile(r"[가-힣A-Za-z0-9]")
 
