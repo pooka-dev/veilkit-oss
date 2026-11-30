@@ -5,7 +5,6 @@ Run from this directory:  python3 -m unittest -v test_check_set
 from __future__ import annotations
 
 import copy
-import json
 import tempfile
 import unittest
 from pathlib import Path
