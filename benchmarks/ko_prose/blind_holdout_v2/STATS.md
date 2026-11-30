@@ -271,4 +271,3 @@
 | surname_initial_noun | 0 | 332 | 332 |
 | time_expr | 0 | 16 | 16 |
 | verb_ending | 0 | 16 | 16 |
-

@@ -35,7 +35,7 @@ class CommittedSetTest(unittest.TestCase):
 
     def test_stats_md_is_current(self):
         st = check_set.compute(copy.deepcopy(self.corpus), copy.deepcopy(self.labels))
-        expected = check_set.render_stats(st, HERE) + "\n"
+        expected = check_set.render_stats(st, HERE).rstrip("\n") + "\n"
         self.assertEqual((HERE / "STATS.md").read_text(encoding="utf-8"), expected)
 
     def test_build_is_reproducible(self):
