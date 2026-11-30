@@ -11,9 +11,9 @@ from veilkit import DetectionPolicy, detect
 from veilkit._detection import _TOKEN
 
 from ..address_start.compare import load_corpus as load_021
-from ..generalization.candidates import Candidate
+from ..evaluate import CORPUS_SHA, verified_bytes
+from ..generalization.candidates import Candidate, FP_REDUCTION_OPTIONS
 from ..generalization.compare import STRUCTURED, checked_spans, inputs, overlap
-from ..generalization.fp_reduction import OPTIONS
 from ..line_breaks.corpora import CORPORA, load_corpus as load_022
 from ..line_breaks.span_projection import _LINE_BREAK
 from .review import review_plan
@@ -47,6 +47,13 @@ def partition(suite, row):
 
 
 def datasets(e0, split):
+    if split == "tune":
+        e0_tune = [
+            dict(row, public=row["negatives"])
+            for row in map(json.loads, verified_bytes(e0, CORPUS_SHA).splitlines())
+            if row["split"] == "tuning" and row["language"] == "ko"
+        ]
+        yield "E0-tune/ko", e0_tune
     for suite, _, rows in inputs(e0):
         if suite == "E0":
             for language in ("ko", "mixed", "en"):
@@ -161,7 +168,7 @@ def verify_structured(text, plan):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, choices=PROFILES)
-    parser.add_argument("--fp-reduction", choices=OPTIONS)
+    parser.add_argument("--fp-reduction", choices=FP_REDUCTION_OPTIONS)
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--e0-corpus", required=True, type=Path)
     parser.add_argument("--split", required=True, choices=("tune", "check"))
@@ -175,7 +182,7 @@ def main():
         cases = []
         for row in rows:
             plan = review_plan(candidate, row["text"], policy_version=version)
-            if suite.startswith("E0/"):
+            if suite.startswith(("E0/", "E0-tune/")):
                 verify_structured(row["text"], plan)
             cases.append(assess(row, plan))
         results[suite] = {"summary": summarize(cases), "cases": cases}

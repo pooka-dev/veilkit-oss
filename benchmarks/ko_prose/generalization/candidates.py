@@ -8,13 +8,15 @@ from pathlib import Path
 from veilkit import DetectionPolicy, PiiMatch, detect
 from veilkit._detection import _merge_matches, _untokenized_ranges
 
-from .fp_reduction import OPTIONS as FP_REDUCTION_OPTIONS, reduce_false_positives
+from .fp_reduction import OPTIONS as CONTEXT_OPTIONS, reduce_false_positives
 from .improved_rules import improved_matches, public_value
+from .ranked_prose import OPTIONS as RANKED_OPTIONS, ranked_matches
 
 REGIONS = ("KR", "US", "UK")
 PROSE = frozenset(("NAME", "ORG", "ADDRESS"))
 PROFILES = ("default", "region", "off", "A", "B", "C", "A-plus", "B-public", "C-plus")
 MODEL_PROFILES = frozenset(("B", "C", "B-public", "C-plus"))
+FP_REDUCTION_OPTIONS = (*CONTEXT_OPTIONS, *RANKED_OPTIONS, "agreement")
 REVISION = "1e75c01e707232401883cf364151bbe2e560c708"
 ARTIFACTS = {
     "manifest.json": (
@@ -102,7 +104,7 @@ class Model:
         self.tokenizer.enable_truncation(max_length=WINDOW, stride=STRIDE)
         self.tokenizer.no_padding()
 
-    def tokens(self, text):
+    def tokens(self, text, *, scored=False):
         initial = self.tokenizer.encode(text)
         windows = [initial, *initial.overflowing]
         last = len(windows) - 1
@@ -122,28 +124,45 @@ class Model:
                 or not self.numpy.isfinite(logits).all()
             ):
                 raise ValueError("Unexpected NER logits")
-            content = [
-                (self.labels[label], start, end)
-                for label, (start, end), special in zip(
-                    logits.argmax(axis=-1)[0],
-                    part.offsets,
-                    part.special_tokens_mask,
-                    strict=True,
-                )
-                if not special
-            ]
+            winners = logits.argmax(axis=-1)[0]
+            if scored:
+                leaders = self.numpy.partition(logits[0], -2, axis=-1)[:, -2:]
+                margins = leaders[:, 1] - leaders[:, 0]
+            content = []
+            for idx, (label, (start, end), special) in enumerate(
+                zip(winners, part.offsets, part.special_tokens_mask, strict=True)
+            ):
+                if not special:
+                    token = (self.labels[label], start, end)
+                    content.append((*token, float(margins[idx])) if scored else token)
             # Each stride token belongs to the window where it has more context.
             start_index = STRIDE // 2 if index else 0
             stop_index = -STRIDE // 2 if index != last else None
-            for label, start, end in content[start_index:stop_index]:
+            for token in content[start_index:stop_index]:
+                _, start, end = token[:3]
                 if not 0 <= start < end <= len(text):
                     raise ValueError("Tokenizer did not return original Python offsets")
-                yield label, start, end
+                yield token
 
     def __call__(self, text):
         for start, end in _untokenized_ranges(text):
             for match in decode_bio(self.tokens(text[start:end])):
                 yield PiiMatch(start + match.start, start + match.end, match.kind)
+
+    def scored(self, text):
+        for left, right in _untokenized_ranges(text):
+            tokens = list(self.tokens(text[left:right], scored=True))
+            index = 0
+            for match in decode_bio(token[:3] for token in tokens):
+                while tokens[index][2] <= match.start:
+                    index += 1
+                margins = []
+                while index < len(tokens) and tokens[index][1] < match.end:
+                    margins.append(tokens[index][3])
+                    index += 1
+                yield PiiMatch(left + match.start, left + match.end, match.kind), min(
+                    margins
+                )
 
 
 def merge_hybrid(ner, rules):
@@ -235,14 +254,20 @@ class Candidate:
             return detect(text, policy=self.rules)
 
         base = detect(text, policy=self.off)
-        if self.profile in {"A-plus", "C-plus"}:
+        if self.profile in {"A-plus", "C-plus"} or self.fp_reduction == "agreement":
             rules = select_rules(improved_matches(text), base)
             if self.profile == "A-plus":
                 return sorted([*base, *rules], key=lambda match: match.start)
 
         ends = [match.end for match in base]
         ner = []
-        for match in self.model(text):
+        margins = (
+            dict(self.model.scored(text))
+            if self.fp_reduction in RANKED_OPTIONS
+            else None
+        )
+        predictions = self.model(text) if margins is None else margins
+        for match in predictions:
             index = bisect.bisect_right(ends, match.start)
             if index == len(base) or match.end <= base[index].start:
                 ner.append(match)
@@ -257,10 +282,22 @@ class Candidate:
             ner = merge_hybrid(ner, rules)
         if self.profile in {"B-public", "C-plus"}:
             ner = [match for match in ner if not public_value(text, match)]
-        if self.profile == "C-plus":
+        if self.profile == "C-plus" or self.fp_reduction == "agreement":
             rules = [match for match in rules if not public_value(text, match)]
-            ner = merge_improved(_merge_matches(ner), rules)
-        if self.fp_reduction is not None:
+            ner = _merge_matches(ner)
+            shared = set(ner) if self.fp_reduction == "agreement" else None
+            ner = merge_improved(ner, rules)
+            if shared is not None:
+                ner = [match for match in ner if match in shared]
+        if margins is not None:
+            ner = ranked_matches(
+                text,
+                _merge_matches(ner),
+                base,
+                margins,
+                bounded=self.fp_reduction == "bounded",
+            )
+        elif self.fp_reduction in CONTEXT_OPTIONS:
             ner = reduce_false_positives(text, ner, self.fp_reduction)
         # Exercise the public callback contract for NER profiles.
         return detect(text, policy=self.off, detector=lambda _: ner)

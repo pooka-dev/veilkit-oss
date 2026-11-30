@@ -39,6 +39,7 @@ class RankedProseTests(unittest.TestCase):
         body = span(text, "통계청", "ORG")
         self.assertEqual(run(text, {title: 0.1, body: 8}, "weighted"), [])
         self.assertEqual(run(text, {title: 20, body: 8}, "weighted"), [title])
+        self.assertEqual(run(text, {title: 0.1, body: 20}, "weighted"), [body])
         self.assertEqual(run(text, {title: 0.1, body: 8}), [title, body])
 
     def test_explicit_decomposed_name_maps_to_original_offsets(self):
@@ -47,6 +48,12 @@ class RankedProseTests(unittest.TestCase):
         self.assertEqual(
             run(text, {}, "weighted"), [span(text, name), span(text, "김다온")]
         )
+
+    def test_public_list_stops_at_sentence_boundary(self):
+        text = "공개 예시: 작성자 김도란. 작성자 이보라."
+        first = span(text, "김도란")
+        second = span(text, "이보라")
+        self.assertEqual(run(text, {first: 10, second: 10}, "weighted"), [second])
 
     def test_org_repair_requires_evidence_and_does_not_change_explicit_name(self):
         text = "[이름] = 김다온\n[기관명] = 김다온가로연구소"

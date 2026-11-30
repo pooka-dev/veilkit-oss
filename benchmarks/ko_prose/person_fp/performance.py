@@ -8,24 +8,48 @@ import platform
 import resource
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
-from cpu_candidate_perf import FIXTURES, get_fixture, offline_evidence, stats
+from cpu_candidate_perf import (
+    FIXTURES,
+    MAX_ONE_MINUTE_LOAD,
+    get_fixture,
+    offline_evidence,
+    stats,
+)
 
-from ..generalization.candidates import Candidate
-from ..generalization.fp_reduction import OPTIONS
+from ..generalization.candidates import Candidate, FP_REDUCTION_OPTIONS, RANKED_OPTIONS
 from .compare import PROFILES
 from .review import review_plan
 
 
+def require_quiet_host():
+    load = os.getloadavg()[0]
+    if load > MAX_ONE_MINUTE_LOAD:
+        raise SystemExit(
+            f"018 sample deferred: one-minute load {load:.2f} exceeds {MAX_ONE_MINUTE_LOAD:g}"
+        )
+    return load
+
+
 def measure(profile, option, bundle, name, replay, pairs):
+    require_quiet_host()
     text = get_fixture(name)
     baseline = Candidate(profile, bundle)
     candidate = Candidate(profile, bundle, fp_reduction=option)
     if replay:
+        require_quiet_host()
         first = time.perf_counter()
-        frozen = tuple(baseline.model(text))
+        if option in RANKED_OPTIONS:
+            scored = tuple(baseline.model.scored(text))
+            frozen = tuple(match for match, _ in scored)
+            candidate.model = SimpleNamespace(scored=lambda _: scored)
+        else:
+            frozen = tuple(baseline.model(text))
+            candidate.model = lambda _: frozen
         inference_ms = (time.perf_counter() - first) * 1000
-        baseline.model = candidate.model = lambda _: frozen
+        baseline.model = lambda _: frozen
+        require_quiet_host()
     else:
         inference_ms = None
         candidate.model = baseline.model
@@ -36,12 +60,13 @@ def measure(profile, option, bundle, name, replay, pairs):
     loads = []
     for trial in range(pairs + 2):
         names = tuple(arms) if not trial % 2 else tuple(reversed(arms))
-        load_before = os.getloadavg()[0]
+        load_before = require_quiet_host()
         for arm in names:
             wall, cpu = time.perf_counter(), time.process_time()
             plan = review_plan(arms[arm], text, policy_version=f"024/perf/{arm}")
             cpu_ms = (time.process_time() - cpu) * 1000
             wall_ms = (time.perf_counter() - wall) * 1000
+            load_after = require_quiet_host()
             payload = [
                 (match.start, match.end, match.kind, match.sources)
                 for match in plan.candidates
@@ -53,7 +78,7 @@ def measure(profile, option, bundle, name, replay, pairs):
                 samples[arm]["wall_ms"].append(wall_ms)
                 samples[arm]["cpu_ms"].append(cpu_ms)
         if trial >= 2:
-            loads.append([load_before, os.getloadavg()[0]])
+            loads.append([load_before, load_after])
 
     summary = {
         arm: {metric: stats(values) for metric, values in timings.items()}
@@ -90,7 +115,7 @@ def measure(profile, option, bundle, name, replay, pairs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, choices=PROFILES)
-    parser.add_argument("--fp-reduction", required=True, choices=OPTIONS)
+    parser.add_argument("--fp-reduction", required=True, choices=FP_REDUCTION_OPTIONS)
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--workload", required=True, choices=FIXTURES)
     parser.add_argument("--replay", action="store_true")

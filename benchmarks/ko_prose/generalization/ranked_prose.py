@@ -1,0 +1,161 @@
+"""Experimental review ranking, using model margins and explicit Korean context."""
+
+import bisect
+import re
+import unicodedata
+
+from veilkit import PiiMatch
+from veilkit._detection import _untokenized_ranges
+from veilkit._ko_prose import _NONPERSON
+
+from .fp_reduction import _HANGUL, _nonperson, _public_body, _word_start
+from .improved_rules import (
+    _ORG_SUFFIX,
+    _PARTICLE,
+    _PERSON,
+    _PERSON_ROLE,
+    _WORD_END,
+    public_value,
+)
+
+OPTIONS = ("weighted", "bounded")
+MAX_PROSE = 5
+MIN_SCORE = 4.0
+
+_NAME_FIELD = re.compile(
+    r"(?<!\w)(?:\[(?:이름|성명|작성자|담당자)\]|(?:이름|성명|작성자|담당자))"
+    rf"[ \t]*[:：=][ \t]*(?P<value>{_PERSON}){_WORD_END}"
+)
+_COPULA = r"(?:이었(?:다|으며|고)|였(?:다|으며|고)|이다|이며|이고|입니다)"
+_HUMAN_ACTOR = re.compile(
+    r"(?<!\w)[가-힣]{1,10}(?:한|은|는|던|낸)[ \t]+(?:사람|분|이)(?:은|는|이|가)[ \t]+"
+    rf"(?P<value>{_PERSON})(?={_COPULA}(?!\w))"
+    r"|(?<!\w)(?:서명한|기록한|확인한)[ \t]+"
+    rf"(?P<signer>{_PERSON})(?={_COPULA}(?!\w))"
+)
+_DECOMPOSED = re.compile(r"[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?")
+_ORG_WORD = re.compile(
+    rf"(?<![\w@])[가-힣]{{2,16}}?{_ORG_SUFFIX}(?={_PARTICLE}(?![\w@]))"
+)
+_PUBLIC_LIST = re.compile(
+    r"(?<!\w)공개[ \t]+(?:항목|목록|예시)[ \t]*[:：=][ \t]*[^\r\n.!?;]+"
+)
+
+
+def _normalized_unit(unit):
+    pieces = []
+    offsets = [0]
+    start = 0
+    for match in _DECOMPOSED.finditer(unit):
+        pieces.append(unit[start : match.start()])
+        offsets.extend(range(start + 1, match.start() + 1))
+        pieces.append(unicodedata.normalize("NFC", match[0]))
+        offsets.append(match.end())
+        start = match.end()
+    if not pieces:
+        return unit, None
+    pieces.append(unit[start:])
+    offsets.extend(range(start + 1, len(unit) + 1))
+    return "".join(pieces), offsets
+
+
+def _named_roles(text):
+    for left, right in _untokenized_ranges(text):
+        unit, offsets = _normalized_unit(text[left:right])
+        for pattern in (_NAME_FIELD, _HUMAN_ACTOR, _PERSON_ROLE):
+            for match in pattern.finditer(unit):
+                group = "signer" if match.lastgroup == "signer" else "value"
+                if match[group] in _NONPERSON:
+                    continue
+                start, end = match.span(group)
+                if offsets is not None:
+                    start, end = offsets[start], offsets[end]
+                yield PiiMatch(left + start, left + end, "NAME")
+
+
+def _disjoint(start, end, protected, ends):
+    index = bisect.bisect_right(ends, start)
+    return index == len(protected) or end <= protected[index].start
+
+
+def _reconcile(matches, proposals, protected):
+    starts = [m.start for m in matches]
+    ends = [m.end for m in matches]
+    protected_ends = [m.end for m in protected]
+    result = []
+    chosen = set()
+    cursor = 0
+    previous_end = 0
+    for proposal in sorted(set(proposals), key=lambda m: (m.start, -m.end, m.kind)):
+        start, end = proposal.start, proposal.end
+        if start < previous_end or not _disjoint(start, end, protected, protected_ends):
+            continue
+        first = bisect.bisect_right(ends, start)
+        stop = bisect.bisect_left(starts, end)
+        overlaps = matches[first:stop]
+        if any(m.start < start or m.end > end or m.kind == "ADDRESS" for m in overlaps):
+            continue
+        if proposal.kind == "ORG" and not any(m.kind == "ORG" for m in overlaps):
+            continue
+        if proposal.kind == "NAME" and any(
+            m.kind == "NAME" and m.start == start and m.end < end for m in overlaps
+        ):
+            continue
+        result.extend(matches[cursor:first])
+        result.append(proposal)
+        chosen.add(proposal)
+        cursor = stop
+        previous_end = end
+    result.extend(matches[cursor:])
+    return result, chosen
+
+
+def _in_public_list(match, public_ranges, public_starts):
+    index = bisect.bisect_right(public_starts, match.start) - 1
+    return index >= 0 and match.end <= public_ranges[index].end()
+
+
+def _score(text, match, margins, public_ranges, public_starts):
+    margin = margins.get(match)
+    score = 4.8 if margin is None else MIN_SCORE + 3 * margin / (2 + margin)
+    if _in_public_list(match, public_ranges, public_starts):
+        score -= 4
+    elif _public_body(text, match):
+        score -= 2.5
+    if match.kind == "NAME":
+        value = text[match.start : match.end]
+        if any(unicodedata.category(char) == "So" for char in value):
+            score -= 3
+        if _HANGUL.fullmatch(value):
+            start = _word_start(text, match.start)
+            right = _HANGUL.match(text, match.end, min(len(text), match.end + 20))
+            end = right.end() if right else match.end
+            if _nonperson(text, match, start, end):
+                score -= 1.8
+    return score
+
+
+def ranked_matches(text, matches, builtins, margins, *, bounded):
+    ranges = list(_PUBLIC_LIST.finditer(text))
+    starts = [m.start() for m in ranges]
+    roles = (
+        match
+        for match in _named_roles(text)
+        if not _in_public_list(match, ranges, starts) and not public_value(text, match)
+    )
+    matches, explicit = _reconcile(matches, roles, builtins)
+    orgs = (PiiMatch(m.start(), m.end(), "ORG") for m in _ORG_WORD.finditer(text))
+    protected = sorted([*builtins, *explicit], key=lambda match: match.start)
+    matches, _ = _reconcile(matches, orgs, protected)
+    ranked = [
+        (
+            8.0 if match in explicit else _score(text, match, margins, ranges, starts),
+            match,
+        )
+        for match in matches
+    ]
+    selected = [(score, match) for score, match in ranked if score >= MIN_SCORE]
+    if bounded and len(selected) > MAX_PROSE:
+        selected.sort(key=lambda item: (-item[0], item[1].start))
+        selected = selected[:MAX_PROSE]
+    return sorted((match for _, match in selected), key=lambda match: match.start)
