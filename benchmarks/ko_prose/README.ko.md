@@ -89,7 +89,7 @@ Apple M2 Pro, macOS 26.5.2 arm64, CPython 3.12.7에서 네트워크를 OS 수준
 
 ## 재현
 
-유지보수 워크스페이스의 E0 평가기와 합성 JSONL을 인수로 전달한다. 하니스가 각각의 SHA-256을 대조한다. `--compare` 결과에는 케이스 ID별 새 TP, 사라진 TP, 새 FP, 사라진 FP, 혼동 음성 변화가 들어간다. 평가기는 유형·언어·지역·표식·슬라이스별 TP/FP/FN, 정밀도·재현율·F1, 겹침·미커버·음성 분모, 템플릿 계열 bootstrap 구간, 도구 상태와 성능을 별도 JSON에 쓴다.
+E0 평가기와 합성 JSONL의 경로를 `veilkit_e0_evaluator`, `veilkit_e0_corpus`로 지정한다. 하니스가 각각의 SHA-256을 대조한다. `--compare` 결과에는 케이스 ID별 새 TP, 사라진 TP, 새 FP, 사라진 FP, 혼동 음성 변화가 들어간다. 평가기는 유형·언어·지역·표식·슬라이스별 TP/FP/FN, 정밀도·재현율·F1, 겹침·미커버·음성 분모, 템플릿 계열 bootstrap 구간, 도구 상태와 성능을 별도 JSON에 쓴다.
 
 ```sh
 uv sync --locked --offline --package veilkit --all-extras
@@ -98,8 +98,8 @@ e1_output="$(mktemp -d "$PWD/experiments/e1-ko-prose.XXXXXX")"
 mkdir -p "$e1_output/base-source" "$e1_output/before" "$e1_output/after" "$e1_output/input"
 e1_evaluator="$e1_output/input/detection-baseline.py"
 e1_corpus="$e1_output/input/corpus.jsonl"
-cp ../PM/plans/veilkit-next/evidence/detection-baseline.py "$e1_evaluator"
-cp ../greenling/experiments/e0-comparison/results/corpus.jsonl "$e1_corpus"
+cp "${veilkit_e0_evaluator:?Set the E0 evaluator path}" "$e1_evaluator"
+cp "${veilkit_e0_corpus:?Set the E0 corpus.jsonl path}" "$e1_corpus"
 chmod a-w "$e1_evaluator" "$e1_corpus"
 git archive 2c1c5c5 packages/veilkit/src | tar -xf - -C "$e1_output/base-source"
 

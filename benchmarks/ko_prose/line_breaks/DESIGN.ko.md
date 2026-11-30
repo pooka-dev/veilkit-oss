@@ -63,7 +63,7 @@ PYTHONPATH="$review_source/packages/veilkit/src" PYTHONDONTWRITEBYTECODE=1 \
 
 ## 개발 세트 비교 결과
 
-독립 재확인 이후 `2428393` 수정분을 대상으로 관제 승인 아래 두 동결 개발 파일 42건을 모델 없이 한 번 재집계했다. 같은 `PYTHONPATH`에서 `python3 -m benchmarks.ko_prose.line_breaks.compare`로 재현할 수 있다. 재확인 시점 결과는 `b0ebdc1`에 있다. [최종 집계 JSON](comparison-results.json)
+독립 재확인 이후 `2428393` 수정분을 대상으로 유지관리자 승인 아래 두 동결 개발 파일 42건을 모델 없이 한 번 재집계했다. 같은 `PYTHONPATH`에서 `python3 -m benchmarks.ko_prose.line_breaks.compare`로 재현할 수 있다. 재확인 시점 결과는 `b0ebdc1`에 있다. [최종 집계 JSON](comparison-results.json)
 
 | 구간 | 정답 | 같은 줄 기준 TP / FP | 022 단독 TP / FP | 021 결합 TP / FP | 행정 변형 TP / FP |
 | --- | ---: | ---: | ---: | ---: | ---: |
