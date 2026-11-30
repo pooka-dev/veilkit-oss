@@ -56,6 +56,7 @@ class _Pseudonymizer:
         while self.prefix in text:
             self.keyset_id = uuid4().hex
             self.prefix = _token_prefix(self.keyset_id)
+        self.document_values: set[str] | None = None
         self.ordinals: dict[str, int] = {}
         self.dictionary = dictionary
         self.detector = detector
@@ -69,6 +70,8 @@ class _Pseudonymizer:
         return self.ordinals.setdefault(original, len(self.ordinals) + 1)
 
     def token(self, original: str) -> str:
+        if self.document_values is not None:
+            self.document_values.add(original)
         if self.token_mode == "length":
             return _length_mask(original)
         return f"{self.prefix}{self.ordinal(original)}]]"
@@ -151,7 +154,12 @@ def _veil_file(
     if veiler.token_mode == "length":
         _require_file_snapshot(store)
         data = _prepare_length_document(data)
-    masked = rewrite(data, veiler.edits)
+    if kind in {"docx", "hwpx", "xlsx"}:
+        from .documents._office_values import protect
+
+        masked = protect(data, kind, rewrite, veiler)
+    else:
+        masked = rewrite(data, veiler.edits)
     if veiler.token_mode == "length":
         _save_length_document(data, masked, veiler.keyset_id, store, kind)
     else:

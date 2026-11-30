@@ -1,0 +1,350 @@
+"""Visit user text in serialized Office copies for repeat edits and verification."""
+
+import re
+from collections.abc import Callable
+from io import BytesIO
+from typing import TYPE_CHECKING
+from zipfile import ZipFile
+
+from lxml import etree
+
+from .._detection import _untokenized_ranges
+from .._edits import EditText, TextEdit, apply_edits
+from ..known_values import KnownValueMatcher
+from ._shared import check_zip, rewrite_text_nodes, text_groups
+
+if TYPE_CHECKING:
+    from ..masking import _Pseudonymizer
+
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
+_HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
+_OPF = "{http://www.idpf.org/2007/opf/}"
+_CORE = "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}"
+_DC = "{http://purl.org/dc/elements/1.1/}"
+_EXT = "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}"
+_VT = "{http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes}"
+_PROPERTY_TEXT = (
+    {_CORE + field for field in ("keywords", "lastModifiedBy", "category", "contentStatus")}
+    | {
+        _DC + field
+        for field in (
+            "title",
+            "subject",
+            "creator",
+            "description",
+            "identifier",
+            "language",
+        )
+    }
+    | {_EXT + field for field in ("Manager", "Company", "HyperlinkBase")}
+    | {_VT + field for field in ("lpstr", "lpwstr", "bstr")}
+)
+_WORD_WRAPPERS = {
+    _W + local
+    for local in (
+        "r",
+        "hyperlink",
+        "del",
+        "ins",
+        "moveFrom",
+        "moveTo",
+        "sdt",
+        "sdtContent",
+        "smartTag",
+        "customXml",
+        "fldSimple",
+    )
+}
+_HEADER_FOOTER = {
+    _S + role
+    for role in (
+        "oddHeader",
+        "oddFooter",
+        "evenHeader",
+        "evenFooter",
+        "firstHeader",
+        "firstFooter",
+    )
+}
+_C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+_CUSTOM = "{http://schemas.openxmlformats.org/officeDocument/2006/custom-properties}"
+_USER_TEXT = _PROPERTY_TEXT | {
+    _W + "t",
+    _W + "delText",
+    _A + "t",
+    _S + "t",
+    _S + "author",
+    _HP + "stringParam",
+    _HP + "shapeComment",
+    _OPF + "title",
+    _OPF + "meta",
+}
+# These values can affect references or executable expressions. A known
+# original in one of them must fail verification instead of breaking the file.
+_REFERENCE_TEXT = {
+    _S + "f",
+    _S + "formula1",
+    _S + "formula2",
+    _S + "definedName",
+    _W + "instrText",
+    _C + "f",
+}
+_REFERENCE_ATTRIBUTES = {
+    (_S + "sheet", "name"),
+    (_W + "fldSimple", _W + "instr"),
+    (_CUSTOM + "property", "name"),
+}
+_HEADER_CODE = re.compile(r'&(?:"[^"]*"|K[0-9a-fA-F]{6}|[0-9]+|[A-Za-z&])')
+
+
+def _replace(text: str, edit: EditText) -> str:
+    edits = edit(text, False)
+    return apply_edits(text, edits) if edits else text
+
+
+def _word(root, edit, grouped):
+    from .docx import _MARKUP, _NO_BREAK_HYPHEN, _SOFT_HYPHEN, _read_runs, _write_group
+
+    def inline(parent):
+        for child in parent:
+            if child.tag in {_W + "t", _W + "delText", _NO_BREAK_HYPHEN, _SOFT_HYPHEN}:
+                yield child
+            elif child.tag in _WORD_WRAPPERS:
+                yield from inline(child)
+            elif child.tag not in _MARKUP:
+                yield None
+
+    changed = False
+    for paragraph in root.iter(_W + "p"):
+        for nodes in text_groups(inline(paragraph)):
+            grouped.update(nodes)
+            runs = _read_runs(nodes)
+            text = "".join(run.text or "" for run in runs)
+            if edits := edit(text, False):
+                _write_group(nodes, runs, text, edits)
+                changed = True
+    return changed
+
+
+def _rich_strings(root, edit, grouped):
+    changed = False
+    for node in root.iter(_S + "si", _S + "is", _S + "text"):
+        # Phonetic annotations have their own text and coordinate system.
+        nodes = node.xpath("./s:t|./s:r/s:t", namespaces={"s": _S[1:-1]})
+        grouped.update(nodes)
+        if nodes and rewrite_text_nodes(nodes, edit):
+            if len("".join(child.text or "" for child in nodes).encode("utf-16-le")) > 65534:
+                raise ValueError("Rewritten XLSX text exceeds the cell limit")
+            if node.find(_S + "rPh") is not None:
+                raise ValueError("Cannot update repeated values in a phonetic XLSX string")
+            changed = True
+    return changed
+
+
+def _hwpx(root, edit, _grouped):
+    from .hwpx import _paragraphs
+
+    changed = False
+    for _, paragraph, groups in _paragraphs(root):
+        paragraph_changed = False
+        for nodes in groups:
+            paragraph_changed |= rewrite_text_nodes(nodes, edit)
+        if paragraph_changed:
+            for cache in paragraph.findall(_HP + "linesegarray"):
+                paragraph.remove(cache)
+            changed = True
+    return changed
+
+
+def _header_footer(text, edit):
+    # Keep formatting switches in place. A page/date field or a change of
+    # header section breaks a visible text unit; a style switch does not.
+    class Segment:
+        def __init__(self, text):
+            self.text = text
+
+    output = []
+    group = []
+    offset = 0
+    for code in _HEADER_CODE.finditer(text):
+        piece = Segment(text[offset : code.start()])
+        output.append(piece)
+        group.append(piece)
+        if code[0] == "&&":
+            literal = Segment("&")
+            group.append(literal)
+            output.append(literal)
+        else:
+            output.append(code[0])
+        if code[0][1] in "LCRPNDTAZF":
+            rewrite_text_nodes(group, edit)
+            group = []
+        offset = code.end()
+    piece = Segment(text[offset:])
+    output.append(piece)
+    rewrite_text_nodes([*group, piece], edit)
+    return "".join(
+        piece if isinstance(piece, str) else piece.text.replace("&", "&&") for piece in output
+    )
+
+
+def _edit_xml(root, kind, edit, check_reference, custom_data):
+    grouped = set()
+    changed = {"docx": _word, "xlsx": _rich_strings, "hwpx": _hwpx}[kind](root, edit, grouped)
+    for paragraph in root.iter(_A + "p"):
+        for nodes in text_groups(
+            child.find(_A + "t") if child.tag == _A + "r" else None for child in paragraph
+        ):
+            grouped.update(nodes)
+            changed |= rewrite_text_nodes(nodes, edit)
+    for node in root.iter():
+        tag = node.tag
+        if not isinstance(tag, str):
+            continue
+        parent = node.getparent()
+        textual = tag in _USER_TEXT or (
+            parent is not None
+            and (
+                (tag == _S + "v" and parent.get("t") == "str")
+                or (
+                    tag == _C + "v"
+                    and parent.getparent() is not None
+                    and parent.getparent().tag in {_C + "strCache", _C + "strLit"}
+                )
+            )
+        )
+        if node.text:
+            if check_reference and (tag in _REFERENCE_TEXT or custom_data):
+                check_reference(node.text)
+            if tag in _HEADER_FOOTER:
+                updated = _header_footer(node.text, edit)
+            elif textual and node not in grouped:
+                updated = _replace(node.text, edit)
+            else:
+                updated = node.text
+            if updated != node.text:
+                node.text = updated
+                changed = True
+        for attr in tuple(node.attrib):
+            if check_reference and ((tag, attr) in _REFERENCE_ATTRIBUTES or custom_data):
+                check_reference(node.attrib[attr])
+            user_value = (
+                attr in {_W + "author", _W + "initials", _W + "tooltip"}
+                or (tag == _S + "hyperlink" and attr in {"display", "tooltip"})
+                or (
+                    tag == _S + "dataValidation"
+                    and attr in {"prompt", "promptTitle", "error", "errorTitle"}
+                )
+                or (tag == _OPF + "meta" and attr == "content")
+                or (tag == _HH + "trackChangeAuthor" and attr == "name")
+                or (
+                    etree.QName(tag).localname in {"docPr", "cNvPr"}
+                    and attr in {"name", "descr", "title"}
+                )
+            )
+            if user_value and (updated := _replace(node.attrib[attr], edit)) != node.attrib[attr]:
+                node.set(attr, updated)
+                changed = True
+    return changed
+
+
+def visit(
+    data: bytes,
+    kind: str,
+    edit: EditText,
+    *,
+    check_reference: Callable[[str], None] | None = None,
+) -> bytes:
+    check_zip(data)
+    updates = {}
+    with ZipFile(BytesIO(data)) as source:
+        for name in source.namelist():
+            if kind == "hwpx" and name.casefold().startswith("preview/"):
+                raise ValueError("Stale HWPX preview in candidate copy")
+            if not name.lower().endswith((".xml", ".hpf")):
+                continue
+            parser = etree.XMLParser(resolve_entities=False, no_network=True)
+            root = etree.fromstring(source.read(name), parser=parser)
+            if root.getroottree().docinfo.doctype:
+                raise ValueError("Cannot inspect Office text with a DTD")
+            if _edit_xml(root, kind, edit, check_reference, name.startswith("customXml/")):
+                updates[name] = etree.tostring(root, encoding="UTF-8", xml_declaration=True)
+        if not updates:
+            return data
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as target:
+            for info in source.infolist():
+                raw = updates.get(info.filename)
+                target.writestr(info, source.read(info) if raw is None else raw)
+            target.comment = source.comment
+    result = buffer.getvalue()
+    check_zip(result)
+    return result
+
+
+def protect(
+    source: bytes,
+    kind: str,
+    rewrite: Callable[[bytes, EditText], bytes],
+    veiler: "_Pseudonymizer",
+) -> bytes:
+    # A detector may be stateful. Retain its decisions from a single scan,
+    # including partial spans which can overlap a longer known original.
+    detected: dict[str, set[tuple[int, int]]] = {}
+    originals: set[str] = set()
+    veiler.document_values = originals
+
+    def collect(text: str, whole: bool) -> list[TextEdit]:
+        edits = veiler.edits(text, whole)
+        if edits:
+            detected.setdefault(text, set()).update((start, end) for start, end, _ in edits)
+        return edits
+
+    candidate = rewrite(source, collect)
+    if not originals:
+        return candidate
+    matcher = KnownValueMatcher(originals)
+
+    def repeats(text):
+        for offset, limit in _untokenized_ranges(text):
+            for start, end in matcher.spans(text[offset:limit]):
+                yield offset + start, offset + end
+
+    def merged_ranges(text, ranges):
+        merged = []
+        for start, end in sorted((*ranges, *repeats(text))):
+            if merged and start < merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+            else:
+                merged.append((start, end))
+        return merged
+
+    # Usually the first rewrite has already covered the full spans. Only an
+    # overlapping, partially detected value needs replay from the original.
+    if any(set(merged_ranges(text, ranges)) - ranges for text, ranges in detected.items()):
+
+        def replay(text: str, _: bool) -> list[TextEdit]:
+            return [
+                (start, end, veiler.token(text[start:end]))
+                for start, end in merged_ranges(text, detected.get(text, ()))
+            ]
+
+        candidate = rewrite(source, replay)
+        matcher = KnownValueMatcher(originals)
+
+    def replace(text: str, _: bool) -> list[TextEdit]:
+        return [(start, end, veiler.token(text[start:end])) for start, end in repeats(text)]
+
+    candidate = visit(candidate, kind, replace)
+    final_matcher = KnownValueMatcher(originals)
+
+    def verify(text: str, _: bool) -> list[TextEdit]:
+        for start, end in _untokenized_ranges(text):
+            final_matcher.reject_residue(text[start:end])
+        return []
+
+    visit(candidate, kind, verify, check_reference=final_matcher.reject_residue)
+    return candidate

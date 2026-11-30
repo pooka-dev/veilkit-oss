@@ -1,0 +1,190 @@
+"""Document-local literal matching with offsets in the original Python string."""
+
+from collections import deque
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import lru_cache
+from unicodedata import category, combining, name, normalize
+
+from ._detection import _NUMBER
+
+
+@dataclass(frozen=True, slots=True)
+class ValueNormalization:
+    """Additional code points to ignore when comparing document text."""
+
+    ignored_characters: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ignored_characters, str):
+            raise TypeError("ignored_characters must be a string")
+
+
+@lru_cache(maxsize=2048)
+def _fold(char: str) -> str:
+    # Unicode Default_Ignorable_Code_Point, including variation selectors,
+    # Hangul fillers and supplementary tag characters.
+    point = ord(char)
+    if (
+        point in (0xAD, 0x34F, 0x61C, 0x3164, 0xFEFF, 0xFFA0)
+        or 0x115F <= point <= 0x1160
+        or 0x17B4 <= point <= 0x17B5
+        or 0x180B <= point <= 0x180F
+        or 0x200B <= point <= 0x200F
+        or 0x202A <= point <= 0x202E
+        or 0x2060 <= point <= 0x206F
+        or 0xFE00 <= point <= 0xFE0F
+        or 0xFFF0 <= point <= 0xFFF8
+        or 0x1BCA0 <= point <= 0x1BCA3
+        or 0x1D173 <= point <= 0x1D17A
+        or 0xE0000 <= point <= 0xE0FFF
+    ):
+        return ""
+    return normalize("NFKD", normalize("NFKD", char).casefold())
+
+
+def _view(text: str, ignored: frozenset[str]) -> tuple[str, list[int] | range]:
+    if text.isascii() and not ignored:
+        return text.casefold(), range(len(text))
+    units = [
+        (part, offset)
+        for offset, char in enumerate(text)
+        if char not in ignored
+        for part in _fold(char)
+    ]
+    # Reorder marks across source characters just as normalization of a whole
+    # string would, carrying each mark's original offset along.
+    start = 0
+    for index, (part, _) in enumerate(units):
+        if not combining(part):
+            if index - start > 1:
+                units[start:index] = sorted(units[start:index], key=lambda item: combining(item[0]))
+            start = index + 1
+    if len(units) - start > 1:
+        units[start:] = sorted(units[start:], key=lambda item: combining(item[0]))
+    return "".join(part for part, _ in units), [offset for _, offset in units]
+
+
+def _word(char: str) -> bool:
+    return char.isalnum() or char == "_" or category(char).startswith("M")
+
+
+class KnownValueMatcher:
+    """Match a document's originals and report half-open, unioned source ranges."""
+
+    def __init__(
+        self,
+        values: Iterable[str],
+        *,
+        normalization: ValueNormalization = ValueNormalization(),
+    ) -> None:
+        if isinstance(values, (str, bytes)):
+            raise TypeError("values must be an iterable of strings")
+        self._ignored = frozenset(normalization.ignored_characters)
+        # A trie with failure and output links shares prefixes and scans each
+        # text unit once, independently of the number of distinct originals.
+        self._edges: list[dict[str, int]] = [{}]
+        self._end: dict[int, tuple[int, str]] = {}
+        for value in values:
+            if not isinstance(value, str) or not value:
+                raise ValueError("Original values must be nonempty strings")
+            key, _ = _view(value, self._ignored)
+            if not key.strip():
+                continue
+            composed = normalize("NFC", key)
+            if sum("가" <= char <= "힣" for char in composed) >= 2:
+                kind = "hangul"
+            elif sum("LATIN" in name(char, "") for char in composed) >= 3:
+                kind = "word"
+            elif any(c.isdecimal() for c in key):
+                kind = "number" if all(c.isdecimal() or c in "-+. ,()" for c in key) else "word"
+            elif any(
+                c.isalpha() and not ("LATIN" in name(c, "") or "HANGUL" in name(c, ""))
+                for c in composed
+            ):
+                kind = "word"
+            else:
+                kind = "short"
+            state = 0
+            for char in key:
+                if char not in self._edges[state]:
+                    self._edges[state][char] = len(self._edges)
+                    self._edges.append({})
+                state = self._edges[state][char]
+            self._end[state] = (len(key), kind)
+
+        self._fail = [0] * len(self._edges)
+        self._output = [0] * len(self._edges)
+        pending = deque(self._edges[0].values())
+        while pending:
+            parent = pending.popleft()
+            for char, child in self._edges[parent].items():
+                link = self._advance(self._fail[parent], char)
+                self._fail[child] = link
+                self._output[child] = link if link in self._end else self._output[link]
+                pending.append(child)
+
+    def _advance(self, state: int, char: str) -> int:
+        while state and char not in self._edges[state]:
+            state = self._fail[state]
+        return self._edges[state].get(char, 0)
+
+    def _ranges(self, text: str, *, verify: bool) -> tuple[tuple[int, int], ...]:
+        if not self._end:
+            return ()
+        view, offsets = _view(text, self._ignored)
+        numeric_interiors = None
+        ranges: list[tuple[int, int]] = []
+        state = 0
+        for end, char in enumerate(view, 1):
+            state = self._advance(state, char)
+            hit = state if state in self._end else self._output[state]
+            while hit:
+                size, kind = self._end[hit]
+                hit = self._output[hit]
+                start = end - size
+                if (start and offsets[start] == offsets[start - 1]) or (
+                    end < len(view) and offsets[end - 1] == offsets[end]
+                ):
+                    continue
+                if kind == "short" and not verify:
+                    continue
+                if kind == "number":
+                    if numeric_interiors is None:
+                        numeric_interiors = {
+                            i
+                            for match in _NUMBER.finditer(view)
+                            for i in range(match.start() + 1, match.end())
+                        }
+                    if start in numeric_interiors or end in numeric_interiors:
+                        continue
+                if kind in ("short", "word") and (
+                    (start and _word(view[start - 1]) and _word(view[start]))
+                    or (end < len(view) and _word(view[end - 1]) and _word(view[end]))
+                ):
+                    continue
+                if isinstance(offsets, range):
+                    ranges.append((start, end))
+                else:
+                    positions = offsets[start:end]
+                    ranges.append((min(positions), max(positions) + 1))
+                break  # Other hits at this end are wholly contained suffixes.
+        merged: list[tuple[int, int]] = []
+        for left, right in sorted(ranges):
+            if merged and left < merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], right))
+            else:
+                merged.append((left, right))
+        return tuple(merged)
+
+    def spans(self, text: str) -> tuple[tuple[int, int], ...]:
+        """Return ranges eligible for replacement."""
+        return self._ranges(text, verify=False)
+
+    def residues(self, text: str) -> tuple[tuple[int, int], ...]:
+        """Also report short standalone originals for fail-closed verification."""
+        return self._ranges(text, verify=True)
+
+    def reject_residue(self, text: str) -> None:
+        if self.residues(text):
+            raise ValueError("Document contains a residual original value")

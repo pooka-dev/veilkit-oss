@@ -72,7 +72,7 @@ class EncryptedCorpusTests(unittest.TestCase):
                 actual = [(s.start, s.end, s.original) for s in restored.spans]
                 self.assertEqual(actual, spans)
 
-    def check_table(self, adapter, encode, decode):
+    def check_table(self, adapter, encode, decode, *, document_repeats=False):
         header = ("case", "header@example.test", "unchanged")
         rows = [header]
         rows.extend((c.name, c.text, "public@example.test") for c in self.cases)
@@ -87,6 +87,11 @@ class EncryptedCorpusTests(unittest.TestCase):
         for i, case in enumerate(self.cases, start=1):
             with self.subTest(case=case.name):
                 expected = case.masked(result.keyset_id, ordinals)
+                if document_repeats and "_outside_window_" in case.name:
+                    # The same workbook has an in-window account/passport row.
+                    value = case.parts[1].split()[-1]
+                    token = f"[[veilkit:{result.keyset_id}:{ordinals[value]}]]"
+                    expected = expected.replace(value, token)
                 self.assertEqual(masked[i], (case.name, expected, "public@example.test"))
                 self.assertEqual(restored[i], rows[i])
 
@@ -111,7 +116,7 @@ class EncryptedCorpusTests(unittest.TestCase):
             finally:
                 book.close()
 
-        self.check_table(xlsx, encode, decode)
+        self.check_table(xlsx, encode, decode, document_repeats=True)
 
     @unittest.skipUnless(find_spec("veilkit_native_formats"), "Install the native format wheel")
     def test_csv_scoped_round_trip(self):

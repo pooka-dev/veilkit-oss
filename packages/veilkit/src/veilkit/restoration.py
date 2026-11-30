@@ -105,4 +105,10 @@ def _unveil_file(
     _validate_token_mode(token_mode)
     if token_mode == "length":
         return _load_length_document(data, keyset_id, store, kind)
-    return rewrite(data, _restorer(keyset_id, store))
+    edit = _restorer(keyset_id, store)
+    restored = rewrite(data, edit)
+    if kind in {"docx", "hwpx"}:
+        from .documents._office_values import visit
+
+        restored = visit(restored, kind, edit)
+    return restored
