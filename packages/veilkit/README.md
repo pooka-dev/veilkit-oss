@@ -2,7 +2,34 @@
 
 Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
 
-Optional extras add XLSX, DOCX, PPTX, HWPX, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and automatic OCR are in development. Binary HWP is unsupported.
+## Quickstart
+
+For a package index with a stable release, run `python -m pip install 'veilkit[encryption]'`. For a release candidate, pin the full version with `==` or install its wheel after checking the published checksum. [Versioned wheel installation](https://github.com/pooka-dev/veilkit-oss/blob/develop/RELEASING.md#build-and-release-on-github)
+
+```python
+from pathlib import Path
+from secrets import token_bytes
+from tempfile import TemporaryDirectory
+
+from veilkit import SQLiteKeysetStore, detect, unveil, veil
+
+source = "연락처 010-0000-0000, demo@example.com"
+assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
+key = token_bytes(32)
+with TemporaryDirectory() as directory:
+    db = Path(directory) / "keysets.sqlite3"
+    masked = veil(source, SQLiteKeysetStore(db, key=key))
+    assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
+    assert unveil(masked.text, masked.keyset_id, SQLiteKeysetStore(db, key=key)) == source
+```
+
+[English quickstart](https://github.com/pooka-dev/veilkit-oss#run-the-quickstart) · [한국어 빠른 시작](https://github.com/pooka-dev/veilkit-oss/blob/develop/README.ko.md#%EC%8B%A4%ED%96%89)
+
+## Optional adapters and policies
+
+Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. Automatic OCR is in development. Binary HWP is unsupported.
+
+Install `[pdf]` for `veilkit.documents.pdf`. It detects text on supported digital pages, covers explicit regions on scans, and writes a fresh image-only PDF. A file snapshot in the keyset store enables exact restoration.
 
 SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext and can reopen legacy plaintext files. `migrate_keyset_store(old_path, new_path, key=key)` copies a legacy database into a new encrypted file while preserving keyset IDs.
 

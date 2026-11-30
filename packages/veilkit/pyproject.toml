@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veilkit"
-version = "0.1.0"
+version = "0.1.1rc1"
 description = "Local, reversible pseudonymization of sensitive text"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,7 +22,18 @@ pptx = ["lxml>=5.4,<7"]
 phone = ["phonenumberslite>=9.0.44,<10"]
 hwpx = ["lxml>=5.4,<7"]
 image = ["Pillow>=13.0,<14"]
-all = ["veilkit[encryption,xlsx,docx,pptx,hwpx,image]"]
+pdf = ["pypdfium2>=5.15.2,<6"]
+all = ["veilkit[encryption,xlsx,docx,pptx,hwpx,image,pdf]"]
+
+[dependency-groups]
+dev = [
+    "certifi",
+    "kiwipiepy==0.25.1",
+    "nltk==3.10.4",
+    "pypdf>=6.21.4,<7",
+    "python-pptx==1.0.2",
+    "reportlab>=4.5.1,<5",
+]
 
 [project.urls]
 Repository = "https://github.com/pooka-dev/veilkit-oss"

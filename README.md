@@ -8,7 +8,7 @@ Veilkit is in early development (`0.x`). Public APIs may change.
 
 ## Install
 
-Use Python 3.11 or later. Run these commands from a checkout of this repository.
+Use Python 3.11 or later. For a versioned wheel, follow the [release installation instructions](RELEASING.md#build-and-release-on-github). From a repository checkout, run:
 
 ```sh
 python -m venv .venv
@@ -19,6 +19,8 @@ python -m pip install './packages/veilkit[encryption]'
 On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Install `./packages/veilkit` for the standard-library text core, or install `./packages/veilkit[all]` for the base format adapters and keyset encryption. Extras can be combined, for example `./packages/veilkit[encryption,docx,hwpx]`.
 
 For a checkout-free install of current development source, run `python -m pip install "veilkit[encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"` inside an activated environment. Pin a full commit SHA in the archive URL when you need reproducible installs. [Versioned installs](RELEASING.md)
+
+The core, format adapters, and `[all]` use the CPU. Rule-based detection runs locally with the standard library. Optional language and OCR engines are prepared separately for those workflows.
 
 ## Run the quickstart
 
@@ -38,6 +40,7 @@ key = token_bytes(32)
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
     masked = veil(source, SQLiteKeysetStore(db, key=key))
+    assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     print(masked.text)
 
     reopened = SQLiteKeysetStore(db, key=key)
@@ -174,10 +177,11 @@ Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `ve
 | DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
 | PPTX | `[pptx]` | Editable slide, table and speaker-note text. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
+| PDF | `[pdf]` | Detected text on supported digital pages or explicit regions on any supported page. Output is image-only. |
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
 | Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
-Korean grammar repair also uses Kiwi. PDF and automatic OCR are in development. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+Korean grammar repair also uses Kiwi. Automatic OCR is in development. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
 Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
@@ -186,6 +190,14 @@ Pass the same `policy` to the text, DOCX, HWPX, CSV, Markdown, XLSX, and XLSX bu
 For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, store)` and `pptx.unveil(result.data, result.keyset_id, store)` in key mode. Text split across formatting runs is matched within a paragraph. Embedded pictures retain their original bytes. Presentations containing Office Math equations, charts, SmartArt or other non-table graphic frames raise `ValueError`. Links, comments and descriptive metadata can still contain sensitive information. Package thumbnails and cached title lists are removed.
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
+
+### Redact a PDF
+
+Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.documents`. Call `pdf.page_kinds(data)` for one `"text"` or `"no-text"` classification per page. Use `pdf.redact(data)` for text detection with an optional `policy` or `detector`. Automatic mode requires supported text-only page content. It can call a custom detector again after removing matched text objects. Use explicit regions for scans and pages with images, vector graphics, marked content, or unsupported fonts. For example, pass `regions=[pdf.Region(0, 40, 80, 240, 105)]`. Regions use zero-based page numbers and displayed page coordinates in PDF units (normally points), measured from the top left.
+
+`pdf.redact` returns a fresh image-only PDF at a scale of two pixels per page unit (normally 144 DPI). It drops searchable text, source metadata, interactive forms, annotations, and attachments. Automatic mode relies on extracted text matching what the page shows. Use explicit regions when a font's Unicode mapping differs from the visible glyphs or the layout splits identifiers in the extracted text. Automatic mode removes entire matched PDF text objects before rendering, so nearby public text can also disappear when it shares the same object. Review the masked pages before sharing.
+
+`pdf.veil(data, store, ...)` produces the same protected artifact and saves the complete original to a store that permits file snapshots. Call `pdf.unveil(result.data, result.keyset_id, store)` to recover the exact original. Encrypted PDFs are unsupported. Input and output are limited to 16 MiB each, with additional page, text, and raster limits.
 
 ### Veil XLSX data rows
 
@@ -223,11 +235,15 @@ See the [performance report](PERFORMANCE.md) for macOS P95 latency, CPU-only mem
 ## Develop
 
 ```sh
-uv run --locked --package veilkit --all-extras python -m unittest discover -s packages/veilkit/tests
+uv run --locked --package veilkit --all-extras python scripts/test_python.py
 uv build --package veilkit
 ```
 
+The test command installs the locked development dependencies, including Kiwi, NLTK, and the independent PowerPoint reader. The first run downloads a pinned English POS model, verifies its SHA-256, and caches it in the active Python environment. For native adapter tests, build the [format](native/formats/README.md) and [XLSX](native/xlsx/README.md) wheels and install them in the same environment with `uv pip install` before rerunning the tests.
+
 The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
+
+Run `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus` to generate and verify 50 text PDFs and 50 image-only PDFs.
 
 ### Code layout
 

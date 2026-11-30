@@ -12,6 +12,7 @@ The Veilkit Python distribution is MIT. Its base install has no third-party runt
 | `[docx]` | python-docx (MIT), lxml (BSD-3-Clause), typing-extensions (PSF-2.0) |
 | `[pptx]`, `[hwpx]` | lxml (BSD-3-Clause) |
 | `[image]` | Pillow (MIT-CMU) |
+| `[pdf]` | [pypdfium2 (Apache-2.0 or BSD-3-Clause)](https://github.com/pypdfium2-team/pypdfium2#license), PDFium (BSD-style) and the bundled wheel's dependency notices |
 
 For a downstream application that bundles the upstream wheels, consult the notices in the exact platform artifacts, including [lxml's component notices](https://github.com/lxml/lxml/blob/lxml-6.1.3/LICENSES.txt) and [Pillow's bundled libraries](https://pillow.readthedocs.io/en/stable/installation.html#external-libraries). Veilkit wheels do not bundle those Python dependencies. Korean grammar repair can use a separately installed Kiwi analyzer. Its model and dependencies retain their own terms, including [tqdm's MPL-2.0 and MIT terms](https://tqdm.github.io/licence/).
 
