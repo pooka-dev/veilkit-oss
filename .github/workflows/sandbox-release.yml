@@ -2,11 +2,11 @@ name: Sandbox Release
 
 # Runs only when vars.RELEASE_ENABLED == 'true' (assumes the develop / main branch flow).
 # develop push (merge) → canary pre-release (vX.Y.Z-canary.N).
-# The canary prerelease records the source verified by the release build matrix.
+# The canary prerelease records its source commit. The release build matrix does not run here.
 # X.Y.Z = latest stable patch+1. Notes = commits since the previous tag, grouped by conventional type.
 # If the commit already has a canary tag (re-run), tagging is skipped.
 # If only docs / ci commits landed since the previous tag, release.mjs skips the canary.
-# Canary tags are pushed with GITHUB_TOKEN, so they never trigger release.yml (it also ignores v*-canary.* tags).
+# Canary tags are pushed with GITHUB_TOKEN. release.yml runs only manually.
 
 on:
   push:
@@ -21,12 +21,9 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    if: vars.RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/build-release.yml
-
+  # The build-release matrix no longer gates canaries (.claude/rules/branch-workflow.md).
   prerelease:
-    needs: verify
+    if: vars.RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

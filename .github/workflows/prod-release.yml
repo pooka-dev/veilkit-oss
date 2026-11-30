@@ -1,20 +1,22 @@
 name: Production Release
 
+# Tag the stable version and publish the GitHub Release directly (.claude/rules/branch-workflow.md).
+# Wheels and sdist are attached separately by the manual Release workflow.
+
 # Runs only when vars.RELEASE_ENABLED == 'true'.
 # Manual run on develop (Actions UI or `gh workflow run prod-release.yml --ref develop -f bump=minor`).
-#   1. Create a release commit (core + native pyproject.toml, native Cargo.toml / Cargo.lock, uv.lock) on top of the latest canary (= the build verified on sandbox)
-#   2. vX.Y.Z tag + draft GitHub Release — notes = every change since the previous stable
+#   1. Create a release commit (core + native pyproject.toml, native Cargo.toml / Cargo.lock, uv.lock) on top of the latest canary
+#   2. vX.Y.Z tag + published GitHub Release — notes = every change since the previous stable
 #   3. Force-with-lease push main to the release commit
-#   4. The App-token tag push triggers Release (release.yml): it builds / tests the wheels, attaches
-#      them to the draft and publishes it. PyPI stays a manual step (pypi.yml).
+#   4. Assets are optional: run Release (release.yml) manually on the tag to attach wheels / sdist,
+#      then PyPI (pypi.yml) manually.
 #   5. Remove the accumulated canary pre-releases / tags (up to the released base)
 #
 # A full re-run / new run after the tag push is blocked by release.mjs (the base canary is already part of vX.Y.Z).
-# If Release (release.yml) fails, re-run it — it fills and publishes the existing draft.
 # If hotfix commits that exist only on main are missing from develop, the force push would drop them — release.mjs blocks it.
 # It passes when the same patch was cherry-picked to develop. Use skip_main_check only when those commits may be lost.
 # If only docs / ci commits landed since the previous stable, release / deploy are skipped (release.mjs NON_DEPLOY_TYPES).
-# push / tag / release = GitHub App token (vars.RELEASE_APP_ID + secrets.RELEASE_APP_PRIVATE_KEY).
+# push / tag / release = GitHub App token (vars.RELEASE_APP_ID + secrets.RELEASE_APP_PRIVATE_KEY), or GITHUB_TOKEN when the App is not installed.
 # The App must be a bypass actor for the main / develop protection rules. Pushes made with the App token trigger workflows.
 
 on:
@@ -39,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -53,6 +55,7 @@ jobs:
     steps:
       - name: Generate GitHub App Token
         id: app-token
+        continue-on-error: true
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
@@ -62,14 +65,14 @@ jobs:
 
       - name: Export GH_TOKEN
         env:
-          TOKEN: ${{ steps.app-token.outputs.token }}
+          TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: printf 'GH_TOKEN=%s\n' "$TOKEN" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - uses: actions/setup-node@v7
         with:
@@ -85,16 +88,6 @@ jobs:
           git fetch origin main
           node .github/scripts/release.mjs stable --bump "$BUMP" --main origin/main ${BASE:+--base "$BASE"} \
             $([ "$SKIP_MAIN_CHECK" = "true" ] && echo --skip-main-check)
-
-      - name: Check the verified canary source
-        if: steps.plan.outputs.skip != 'true'
-        env:
-          CANARY: ${{ steps.plan.outputs.base }}
-          SOURCE: ${{ steps.plan.outputs.base_sha }}
-        run: |
-          [[ "$(gh release view "$CANARY" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" == true ]]
-          verified=$(gh release download "$CANARY" --pattern verified-source.txt --output -)
-          [[ "$verified" == "$SOURCE" ]]
 
       - name: Release commit + tag + main push
         if: steps.plan.outputs.skip != 'true'
@@ -123,12 +116,11 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
           NOTES: ${{ steps.plan.outputs.notes_file }}
         run: |
-          # Draft only — release.yml (triggered by the tag push) attaches the verified assets and publishes it.
-          # If release.yml already created the release, keep its notes.
+          # Publish directly. If the release already exists, keep its notes.
           gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --draft --verify-tag --title "Veilkit ${TAG#v}" --notes-file "$NOTES"
+            || gh release create "$TAG" --latest --verify-tag --title "Veilkit ${TAG#v}" --notes-file "$NOTES"
 
-  # Canary cleanup runs only after the release (tag + draft GitHub Release) succeeds — on failure the canaries stay so a re-run can recover.
+  # Canary cleanup runs only after the release (tag + GitHub Release) succeeds — on failure the canaries stay so a re-run can recover.
   cleanup-canaries:
     needs: release
     if: needs.release.outputs.skip != 'true' && needs.release.outputs.canary_tags != ''
@@ -139,6 +131,7 @@ jobs:
     steps:
       - name: Generate GitHub App Token
         id: app-token
+        continue-on-error: true
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
@@ -148,7 +141,7 @@ jobs:
 
       - name: Remove canary pre-releases
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           # Tag left without a release → delete the ref directly. Already removed (re-run) → ignore.

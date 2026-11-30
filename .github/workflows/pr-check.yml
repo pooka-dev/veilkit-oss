@@ -1,8 +1,9 @@
 name: PR checks
 
+# TEMPORARY: automatic PR check triggers are disabled to save GitHub Actions resources.
+# Run locally before pushing. Re-enable only with the user's approval (.claude/rules/branch-workflow.md).
 on:
-  pull_request:
-    types: [opened, reopened, synchronize, edited]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
