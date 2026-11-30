@@ -1,6 +1,7 @@
 """Check labeled detection and encrypted round trips on synthetic records."""
 
 import csv
+import re
 import unittest
 from collections import Counter
 from importlib.util import find_spec
@@ -12,9 +13,9 @@ from tempfile import TemporaryDirectory
 from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore_with_spans
 
 if __package__:
-    from .privacy_corpus import corpus
+    from .privacy_corpus import _CONTEXTS, corpus
 else:
-    from privacy_corpus import corpus
+    from privacy_corpus import _CONTEXTS, corpus
 
 
 _FULL_CORPUS = environ.get("VEILKIT_FULL_CORPUS") == "1"
@@ -39,6 +40,21 @@ class DetectionCorpusTests(unittest.TestCase):
             Counter(len(list(case.spans())) for case in cases),
             {0: 140 * factor, 1: 320 * factor, 3: 40 * factor},
         )
+
+    def test_sample_covers_every_value_and_context_per_family(self):
+        values = {}
+        contexts = {}
+        for case in corpus():
+            family, value, context = re.fullmatch(r"(.+)_([0-9]{2})_(.+)", case.name).groups()
+            values.setdefault(family, set()).add(value)
+            contexts.setdefault(family, set()).add(context)
+        self.assertEqual(len(values), 25)
+        expected_values = {f"{index:02d}" for index in range(20)}
+        expected_contexts = {name for name, _, _ in _CONTEXTS}
+        for family in values:
+            with self.subTest(family=family):
+                self.assertEqual(values[family], expected_values)
+                self.assertEqual(contexts[family], expected_contexts)
 
 
 @unittest.skipUnless(find_spec("cryptography"), "Install veilkit[encryption]")
