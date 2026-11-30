@@ -87,6 +87,7 @@ class Round7Tests(unittest.TestCase):
             ("문서번호:\r\n관리지원과-76142", "ADDRESS", "76142", None),
             ("관리번호: 101동-1203", "ADDRESS", "101동-1203", None),
             ("문서번호: 101동-1203", "ADDRESS", "101동-1203", None),
+            ("문서번호: 101동-1203", "ADDRESS", "1203", None),
             ("1. 관련: 관리지원과-76142", "ADDRESS", "76142", None),
         )
         self.assert_decisions(cases)

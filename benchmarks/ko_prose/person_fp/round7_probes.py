@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from veilkit import PiiMatch
+
 from ..cpu_candidate_perf import offline_evidence
 from ..generalization import round7_policy
 from ..generalization.round6_policy import Round6Candidate
@@ -35,6 +37,9 @@ PRIVATE_ORG_PROBES = (
     ("국민연금공단 가온지원과 업무협약", "가온지원"),
     ("광주광역시교육감 새봄문구 대표와 면담했다", "새봄문구"),
     ("광주광역시교육감연구회가 출판물을 발간하였다", "광주광역시교육감연구회"),
+    ("참석 기관 명단\n1. 새봄의료기구 보건소", "새봄의료기구"),
+    ("발신: 새봄의료기구 보건소", "새봄의료기구"),
+    ("새봄문구\t마포구청. 담당자 김예봄 님", "새봄문구"),
 )
 
 
@@ -57,11 +62,18 @@ def run(bundle):
             }
             for name, arm in (("r6", baseline), ("r7", candidate))
         }
+        mocked = PiiMatch(start, gold[2], "ORG")
+        _, reason = next(round7_policy.decisions(text, [mocked]))
         report.append(
             {
                 "probe": i,
+                "keeps_mocked_org": reason is None,
                 "r6_exact": gold in spans["r6"],
                 "r7_exact": gold in spans["r7"],
+                "lost_protected_overlap": any(
+                    kind == "ORG" and left < gold[2] and gold[1] < right
+                    for kind, left, right in spans["r6"] - spans["r7"]
+                ),
                 "removed_org_proposals": sum(
                     kind == "ORG" for kind, _, _ in spans["r6"] - spans["r7"]
                 ),
