@@ -82,6 +82,12 @@ assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
 
 Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 CommonMark 문서 구조를 바꾸면 오류를 반환합니다. 이 경우에는 키 기반을 사용할 수 있습니다. 선택형 조사·관사 보정도 키 기반에서 지원합니다. 이미지는 아래의 픽셀 영역 API를 사용합니다.
 
+## LLM 텍스트 요청
+
+`veilkit.llm.ConversationVeil`과 `veil_request`로 Anthropic Messages, OpenAI Responses, Chat Completions의 텍스트를 가립니다. 같은 대화에서 토큰을 재사용하며 스트리밍 응답은 `StreamUnveiler`로 복원합니다.
+
+`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+
 ## AI 채팅용 로컬 키셋
 
 `veilkit[encryption]`을 설치하고 사용자 컴퓨터의 앱에서 채팅방마다 `LocalKeysetSession`을 하나 만듭니다. 가리기 코드에는 `task.writer`, 로컬 복원 코드에는 `task.reader`를 전달합니다. 모델에 보낼 데이터는 가린 결과입니다. 작업마다 별도의 AES-256-GCM 키를 임의로 생성하며, 키와 암호문은 세션을 만든 프로세스의 메모리에 둡니다. 이 핸들은 신뢰하는 앱 구성 요소에 작업 단위 권한을 부여합니다. 신뢰하지 않는 코드는 별도의 프로세스 권한으로 격리합니다. [OWASP 암호화 저장 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)

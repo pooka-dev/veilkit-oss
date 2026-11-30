@@ -1,0 +1,10 @@
+# Copy to an isolated Codex config or merge into your active config.
+model_provider = "veilkit"
+web_search = "disabled"
+
+[model_providers.veilkit]
+name = "VeilKit (local)"
+base_url = "http://127.0.0.1:8765/v1"
+wire_api = "responses"
+supports_websockets = false
+env_key = "OPENAI_API_KEY"

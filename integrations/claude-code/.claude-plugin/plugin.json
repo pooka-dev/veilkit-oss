@@ -1,0 +1,5 @@
+{
+  "name": "veilkit-display",
+  "description": "Restore VeilKit tokens locally in Claude Code's message display.",
+  "version": "0.1.0"
+}

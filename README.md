@@ -82,6 +82,12 @@ Length mode supports `unveil_with_spans` and the CSV, DOCX, HWPX, Markdown, XLSX
 
 Markdown rejects a mask that would change the CommonMark structure. For example, a run of `X` characters can match an existing reference label and create a link. Key mode can handle that case and supports optional prose repair. Images use the pixel-region API below.
 
+## LLM text requests
+
+Use `veilkit.llm.ConversationVeil` and `veil_request` for text-based Anthropic Messages, OpenAI Responses, and Chat Completions. One conversation reuses tokens across turns and can restore them from streamed text with `StreamUnveiler`.
+
+Run `python -m veilkit.gateway --help` to configure a loopback gateway. It forwards the client's authentication, masks text based on VeilKit's detection policy, and rejects unsupported attachment blocks. Claude Code defaults to display restoration and uses its local hook. Codex defaults to leaving tokens in the response. The API-key example and synthetic gateway fixtures are included. Existing subscription login compatibility requires a live client check. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+
 ## Local keysets for AI chat
 
 Install `veilkit[encryption]` and create a `LocalKeysetSession` in the local app for each chat room. Give the masking code `task.writer` and the local restoration code `task.reader`. The model gets the masked content. Each task uses its own random AES-256-GCM key, and Veilkit keeps the key and ciphertext in the creating process's memory. Task handles are scoped to their task and intended for trusted app components. Use process permissions separately when running untrusted code. [OWASP Cryptographic Storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
