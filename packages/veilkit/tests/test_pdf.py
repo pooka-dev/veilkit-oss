@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import (
         ArrayObject,
@@ -27,6 +27,7 @@ from veilkit import (
     KeysetNotFoundError,
     LocalKeysetSession,
     SQLiteKeysetStore,
+    ocr,
 )
 
 _EMAIL = "person@example.org"
@@ -112,6 +113,46 @@ def _type3_pdf() -> bytes:
 
 
 class PdfTests(unittest.TestCase):
+    def test_ocr_pixel_edges_round_trip_on_fractional_pdf_pages(self):
+        source = _document("blank", size=(99.38, 60))
+
+        def recognize(_):
+            return [ocr.Word(_EMAIL, (17, 12, 18, 13), 0)]
+
+        (match,) = pdf.preview_ocr(source, recognizer=recognize, padding=0)
+        output = pdf.redact(source, regions=[match.region])
+        with PdfReader(BytesIO(output)).pages[0].images[0].image as pixels:
+            self.assertEqual(pixels.getpixel((17, 12)), (0, 0, 0))
+            self.assertEqual(pixels.getpixel((16, 12)), (255, 255, 255))
+            self.assertEqual(pixels.getpixel((18, 12)), (255, 255, 255))
+
+    def test_ocr_coordinates_follow_the_displayed_page_and_can_be_redacted(self):
+        def layout(document):
+            page = document.pages[1]
+            page.cropbox.lower_left = (10.5, 10.5)
+            page.cropbox.upper_right = (290.5, 169.5)
+            page.rotate(90)
+
+        source = _rewrite(_document("blank", "image"), layout)
+
+        def recognize(png):
+            with Image.open(BytesIO(png)) as page:
+                white = Image.new("RGB", page.size, "white")
+                bounds = ImageChops.difference(page.convert("RGB"), white).getbbox()
+                self.assertIsNotNone(bounds)
+            return [ocr.Word(_EMAIL, bounds, 0, 0.85)]
+
+        matches = pdf.preview_ocr(source, pages=[1], recognizer=recognize)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual((matches[0].kind, matches[0].region.page), ("EMAIL", 1))
+        redacted = pdf.redact(source, regions=[matches[0].region])
+        pages = PdfReader(BytesIO(redacted)).pages
+        self.assertEqual(len(pages), 2)
+        colors = pages[1].images[0].image.convert("RGB").getcolors()
+        self.assertEqual({color for _, color in colors}, {(0, 0, 0), (255, 255, 255)})
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            pdf.preview_ocr(source, pages=[1, 1], recognizer=recognize)
+
     def test_redaction_discards_original_text_annotations_metadata_and_attachments(
         self,
     ):
