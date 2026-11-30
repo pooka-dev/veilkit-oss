@@ -386,8 +386,7 @@ class RepeatScopeTests(unittest.TestCase):
         from veilkit import xlsx
 
         book = Workbook()
-        # The two shorter keys cannot match inside this compound. Their
-        # union has three syllables and becomes an independently stored key.
+        # A protected two-syllable value also matches inside the sheet title.
         book.active.title = "앞가나 A 다중"
         for text in ("가나 A", "A 다", "가나 A 다"):
             book.active.append([text])
@@ -400,6 +399,28 @@ class RepeatScopeTests(unittest.TestCase):
                 header_rows=0,
                 detector=lambda t: [PiiMatch(0, len(t), "PER")] if t in {"가나 A", "A 다"} else [],
             )
+
+    def test_overlapping_link_views_add_the_issued_original_to_verification(self):
+        from openpyxl import Workbook
+        from veilkit import xlsx
+
+        book = Workbook()
+        book.active.title = "Ann John+Smith"
+        seeds = ("Ann%20John", "John Smith")
+        for value in seeds:
+            book.active.append([value])
+        book.active["B1"] = "Directory"
+        book.active["B1"].hyperlink = "https://sample.test/?q=Ann%20John+Smith"
+        source = BytesIO()
+        book.save(source)
+
+        def detect(text):
+            return [PiiMatch(0, len(text), "NAME")] if text in seeds else []
+
+        # The raw spelling and the query-space interpretation overlap. The
+        # issued value "Ann John+Smith" appears verbatim in the sheet title.
+        with self.assertRaisesRegex(ValueError, "residual original"):
+            xlsx.veil(source.getvalue(), self.store, header_rows=0, detector=detect)
 
     def test_percent_encoded_mailbox_and_nested_local_part_use_mailbox_token(self):
         from urllib.parse import unquote
@@ -446,14 +467,26 @@ class RepeatScopeTests(unittest.TestCase):
         )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
-        self.assertEqual(masked[1:], [*(token + w[2:] for w in ordinary), *(w[:-2] + token for w in left_attached)])
+        self.assertEqual(
+            masked[1:],
+            [*(token + w[2:] for w in ordinary), *(w[:-2] + token for w in left_attached)],
+        )
 
     def test_korean_values_adjacent_to_labels_and_identifiers(self):
         from docx import Document
         from veilkit import KnownValueMatcher, docx
 
         matcher = KnownValueMatcher(["김구"])
-        forms = ("담당자김구에게", "팀장김구", "故김구", "前김구", "김구1", "김구先生", "김구Jr", "김구_old")
+        forms = (
+            "담당자김구에게",
+            "팀장김구",
+            "故김구",
+            "前김구",
+            "김구1",
+            "김구先生",
+            "김구Jr",
+            "김구_old",
+        )
         document = Document()
         document.add_paragraph("이름 김구")
         for text in forms:
@@ -463,7 +496,10 @@ class RepeatScopeTests(unittest.TestCase):
             document.add_paragraph(text)
         data = BytesIO()
         document.save(data)
-        result = docx.veil(data.getvalue(), self.store,
-                           detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "이름 김구" else [])
+        result = docx.veil(
+            data.getvalue(),
+            self.store,
+            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "이름 김구" else [],
+        )
         rows = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         self.assertEqual(rows[1:], [t.replace("김구", rows[0][3:]) for t in forms])
