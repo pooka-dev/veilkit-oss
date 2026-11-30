@@ -143,13 +143,14 @@ jobs:
       - name: Test the built distributions
         env:
           VEILKIT_FULL_CORPUS: ${{ matrix.platform.name == 'linux-x64' && '1' || '0' }}
+          VEILKIT_MIN_CORPUS_CASES: ${{ matrix.platform.name == 'linux-x64' && '10000' || '0' }}
         run: |
           python -m pip install uv==0.9.26 twine==6.2.0
           uv export --locked --all-extras --no-dev --no-emit-workspace --output-file release-requirements.txt
           python -m pip install --only-binary=:all: --require-hashes -r release-requirements.txt
           python -m pip install --no-deps core-dist/*.whl native-dist/*.whl
           python -m pip check
-          python -c "import rocksdict, veilkit_native_formats, veilkit_native_xlsx"
+          python -c "import cryptography, rocksdict, veilkit_native_formats, veilkit_native_xlsx"
           python -m twine check --strict native-dist/*.whl
           python -m unittest discover -s packages/veilkit/tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

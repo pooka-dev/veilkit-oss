@@ -19,16 +19,21 @@ else:
 
 
 _FULL_CORPUS = environ.get("VEILKIT_FULL_CORPUS") == "1"
+_MIN_CORPUS_CASES = int(environ.get("VEILKIT_MIN_CORPUS_CASES", "0"))
 
 
 class DetectionCorpusTests(unittest.TestCase):
     def test_labeled_spans(self):
-        for case in corpus(full=_FULL_CORPUS):
+        checked = 0
+        for checked, case in enumerate(corpus(full=_FULL_CORPUS), start=1):
             with self.subTest(case=case.name):
                 matches = detect_pii(case.text)
                 self.assertEqual(
                     [(m.start, m.end, m.kind) for m in matches], list(case.spans())
                 )
+        self.assertGreaterEqual(checked, _MIN_CORPUS_CASES, "Privacy corpus case count")
+        if _MIN_CORPUS_CASES:
+            print(f"Privacy corpus cases checked: {checked}")
 
     def test_unique_inputs_and_labels(self):
         cases = list(corpus(full=_FULL_CORPUS))
@@ -63,6 +68,7 @@ class EncryptedCorpusTests(unittest.TestCase):
         self.db = Path(self.enterContext(TemporaryDirectory())) / "corpus.sqlite3"
         self.key = bytes(range(32))
         self.cases = list(corpus(full=_FULL_CORPUS))
+        self.assertGreaterEqual(len(self.cases), _MIN_CORPUS_CASES, "Encrypted corpus case count")
 
     def store(self):
         return SQLiteKeysetStore(self.db, key=self.key)
