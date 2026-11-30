@@ -35,7 +35,7 @@ from .._tokens import (
 )
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _load_keyset, _restoration_edits
-from . import _xlsx_cell_values
+from . import _office_values, _xlsx_cell_values
 from ._preview import TextMatch, document_detector
 from ._shared import check_zip, rewrite_text_nodes
 from ._xlsx_validation import (
@@ -421,19 +421,21 @@ def unveil(
         if value.startswith(cell_prefix)
     }
     edit = _restoration_edits(keyset_id, originals)
+    data = _office_values.restore_links(data, "xlsx", keyset_id, originals)
     if not cell_originals:
-        return writer(data, edit)
+        return _office_values.visit(writer(data, edit), "xlsx", edit)
     if engine == "umya":
         raise ValueError("XLSX typed cell keysets require the openpyxl engine")
 
     tokens = re.compile(
         re.escape(_token_prefix(keyset_id) + "cell:") + r"([1-9][0-9]*)\]\]"
     )
-    return _rewrite(
+    restored = _rewrite(
         data,
         edit,
         edit_cell=partial(_unveil_cell, tokens=tokens, originals=cell_originals),
     )
+    return _office_values.visit(restored, "xlsx", edit)
 
 
 pseudonymize = veil

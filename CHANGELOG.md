@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- DOCX, HWPX and XLSX now mask repeated known values across supported text, including unselected XLSX text cells. Whole-cell and generic numeric selections stay scoped. Short standalone identities are replaced on word boundaries. Office adapters also mask complete two-syllable Korean originals inside words and identifiers. Reversible mailto and HTTP(S) tokens cover query spaces written as `+`, multiple percent-encoding layers and Unicode values written as punycode labels. A known value remaining in inspected text, including a directly embedded chart workbook's supported text, causes rejection before keyset persistence. Added `KnownValueMatcher` and `ValueNormalization` for caller-owned document vaults. [Behavior and compatibility](README.md#repeated-originals-in-office-documents)
+
 - Added position-based text review: `analyze_text`, `approve_text_review`, and `apply_text_review` report source and output spans, accept per-occurrence `keep` and manual `add` ranges, and reject stale or changed approvals before keyset writes. [Review text before veiling](README.md#review-text-before-veiling)
 - Added opt-in Korean prose candidates for `NAME`, `ORG`, and `ADDRESS` with `DetectionPolicy(korean_prose=True)`. The option defaults to `False` and needs the `KR` region and `ko` language. Policies pickled by 0.1.0 load with the option off. [Korean prose candidates](README.md#korean-prose-candidates)
 - Added `docx.preview`, `hwpx.preview`, and `xlsx.preview`, which return `TextMatch` locations and categories without writing a keyset. [Preview editable document matches](README.md#preview-editable-document-matches)

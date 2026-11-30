@@ -4,7 +4,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from ._detection import Detector, DictionaryMatcher, _uses_numbers, _validate_options, detect
+from ._detection import (
+    Detector, DictionaryMatcher, _detect_custom, _merge_matches, _uses_numbers,
+    _validate_options, detect,
+)
 from ._edits import EditText, TextEdit, apply_edits
 from ._keyset_store import KeysetWriter, _require_file_snapshot
 from ._length import (
@@ -56,6 +59,7 @@ class _Pseudonymizer:
         while self.prefix in text:
             self.keyset_id = uuid4().hex
             self.prefix = _token_prefix(self.keyset_id)
+        self.document_values: set[str] | None = None
         self.ordinals: dict[str, int] = {}
         self.dictionary = dictionary
         self.detector = detector
@@ -86,8 +90,21 @@ class _Pseudonymizer:
             nouns=self.nouns,
             numbers=self.numbers,
             policy=self.policy,
-            detector=self.detector,
+            detector=self.detector if self.document_values is None else None,
         )
+        if self.document_values is not None:
+            custom = []
+            if self.detector is not None and not (self.policy and self.policy.kinds == frozenset()):
+                custom = _detect_custom(text, self.detector, self.policy.kinds if self.policy else None)
+                matches = _merge_matches([*matches, *custom])
+            # Scoped numeric selection has no identity semantics. A custom
+            # identity span may overlap NUMBER and lose its public kind.
+            index = 0
+            for match in matches:
+                while index < len(custom) and custom[index].end <= match.start:
+                    index += 1
+                if match.kind != "NUMBER" or (index < len(custom) and custom[index].start < match.end):
+                    self.document_values.add(text[match.start:match.end])
         return [(match.start, match.end) for match in matches]
 
     def edits(self, text: str, whole: bool) -> list[TextEdit]:
@@ -151,7 +168,12 @@ def _veil_file(
     if veiler.token_mode == "length":
         _require_file_snapshot(store)
         data = _prepare_length_document(data)
-    masked = rewrite(data, veiler.edits)
+    if kind in {"docx", "hwpx", "xlsx"}:
+        from .documents._office_values import protect
+
+        masked = protect(data, kind, rewrite, veiler)
+    else:
+        masked = rewrite(data, veiler.edits)
     if veiler.token_mode == "length":
         _save_length_document(data, masked, veiler.keyset_id, store, kind)
     else:

@@ -127,7 +127,7 @@ class XlsxTests(unittest.TestCase):
                 result = xlsx.veil(data, self.store, policy=policy)
                 masked = load_workbook(BytesIO(result.data))
                 self.addCleanup(masked.close)
-                self.assertEqual(masked.active["A1"].value, original)
+                self.assertEqual(masked.active["A1"].value, masked.active["A2"].value)
                 self.assertEqual(masked.active["B1"].value, 101)
                 self.assertTrue(masked.active["A2"].value.startswith("Diagnosis: [[veilkit:"))
                 if numeric:

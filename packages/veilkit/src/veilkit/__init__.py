@@ -9,6 +9,7 @@ from ._policy import PII_KINDS, DetectionPolicy
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
 from .keyset_session import KeysetClosedError, LocalKeysetSession
+from .known_values import KnownValueMatcher, ValueNormalization
 from .masking import PseudonymizedFile, PseudonymizedText, veil
 from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
 from .review import (
@@ -41,6 +42,7 @@ __all__ = [
     "KeysetReader",
     "KeysetStore",
     "KeysetWriter",
+    "KnownValueMatcher",
     "LocalKeysetSession",
     "PhoneMatcher",
     "PiiMatch",
@@ -56,6 +58,7 @@ __all__ = [
     "TextReviewResult",
     "TextReviewSpan",
     "TextReviewValidationError",
+    "ValueNormalization",
     "analyze_text",
     "apply_text_review",
     "approve_text_review",

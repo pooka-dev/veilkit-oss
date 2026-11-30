@@ -247,6 +247,28 @@ For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, 
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 
+### Repeated originals in Office documents
+
+DOCX, HWPX and XLSX masking now uses a document-wide set of originals by default. If a detector finds `정하늘` in one paragraph, a later or earlier `결재 정하늘` receives the same token. The writer checks repetitions in text runs, Word comments and notes, HWPX section text, worksheet cells and shared strings, supported text properties and user attributes. HWPX previews are removed. In XLSX, sheet, row, column and header settings control initial detection. A detected identity can therefore also be masked in a header or on an unselected sheet. Whole-unit and typed-cell selection (`all`, `all_cells`) and generic `NUMBER` selection stay local to their original scope. Numeric identifiers detected by a PII rule or explicitly identified by a custom detector still propagate. The serialized candidate is checked before any keyset is saved. Residue in inspected text, including an identifying value in a recognized formula, numeric cell or external relationship target, raises `ValueError`.
+
+Applications with their own token format can build one matcher after collecting the document's detected values. Pass each logical text unit in its original form. `spans` reports recognized matches. Use `residues` during replacement to cover Korean names joined to titles, words or identifiers, then inspect the plain gaps between validated tokens in the serialized copy. Locations are half-open Python string offsets in the supplied unit.
+
+```python
+from veilkit import KnownValueMatcher, ValueNormalization
+
+matcher = KnownValueMatcher(["정하늘"], normalization=ValueNormalization())
+text = "결재 정\u200b하늘"
+assert matcher.spans(text) == ((3, 7),)
+assert matcher.residues(text) == ((3, 7),)
+matcher.reject_residue("결재 [PERSON_1]")
+```
+
+Matching folds case and Unicode compatibility forms, skips default-ignorable code points and accepts extra code points through `ValueNormalization(ignored_characters=...)`. Whitespace runs compare as one space. For a two-syllable Korean value, `spans` requires a left word boundary and either a right boundary or a recognized ending such as `김수님께서`. `residues` flags the complete two-syllable value anywhere, including in `팀장김구`, `故김구` or `김구1` when `김구` is known. Office masking uses these ranges for every detected category. A detected `이사` also masks the matching syllables in ordinary words such as `이사회` and `상임이사`. Values of three or more Korean syllables can match within longer strings. Latin names and short originals such as `Li` match on word boundaries. An exact standalone repetition is replaced and verified by the same rule. Numeric matches respect existing number boundaries. Distinct spellings that normalize to the same key receive individually restorable tokens. Ambiguous words can be masked throughout a document once detected.
+
+Automatic mail links and HTTP(S) links use URI-escaped copies of the same tokens as document text. Masking covers the mailbox, path, query and fragment, including literal URI spellings, up to four layers of UTF-8 percent escapes and Unicode spellings of punycode labels. In a query, each decoded `+` is checked as both a literal plus and a space. A deeper escape sequence, an invalid punycode label or a match requiring a cut inside an encoded label causes a link-specific error. Unveiling an intact relationship in the same part restores the exact original spelling of its target. The keyset stores the replaced spellings and a digest of the masked target. A changed target or relationship ID leaves that link's tokens in place. A known value in an unsupported scheme or in the HTTP(S) authority causes a link-specific error.
+
+Existing keysets keep their storage format. Use the updated adapters to restore new tokens in comments, notes and properties. Preview continues to report initial detections. This behavior applies to `docx`, `hwpx` and `xlsx` (including its umya engine). The separate XLSX bulk exporter and PPTX adapter use their own masking contracts. Directly embedded chart workbooks with an `.xlsx` member under `embeddings/` receive a one-level residue check on their supported workbook text and external relationship targets. A surviving known value there causes rejection. Embedded chart workbooks can still contain new identities that were never detected in the parent, as well as unsupported text. Embedded `.xlsm` and `.docx` files, OLE objects, deeper embedded packages, arbitrary binary parts, preview images and extension schemas can retain plaintext after verification. [Adapter coverage and regression measurements](benchmarks/office_repeats/README.ko.md)
+
 ### Preview editable document matches
 
 `docx.preview(data)`, `hwpx.preview(data)`, and `xlsx.preview(data)` use the format's text reader and support the same detection options as `veil(..., mode="pii")`. They return `TextMatch(part, unit, start, end, kind)` records with half-open Python string offsets within the reported unit. Preview leaves file output and keyset creation to `veil`. Use fixed categories in custom detectors because previews report the detector's `kind` value.

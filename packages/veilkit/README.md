@@ -60,3 +60,5 @@ Use `veil(text, store, mode="all")` to veil an entire nonempty string. File adap
 Import document adapters from `veilkit.documents`. Use `xlsx.veil(data, store, mode="all_cells")` with the default openpyxl engine to veil populated data rows below the first header row, then `xlsx.unveil` to restore the cell values and types. For images, `image.veil(data, store, regions=[image.Region(20, 30, 120, 60)])` returns a veiled PNG and saves the original file. Pass the exact PNG bytes and keyset ID to `image.unveil` to recover the original. Use `image.redact` for permanent masking.
 
 See the [veilkit repository](https://github.com/pooka-dev/veilkit-oss) for the quickstart and roadmap.
+
+DOCX, HWPX and XLSX propagate known originals across supported document text before saving their keysets. Applications with their own vaults can use `KnownValueMatcher(values).spans(text)` for recognized replacements and `residues(text)` for conservative replacement and verification, including complete two-syllable Korean values joined to words, titles or identifiers. [Matching and scope](https://github.com/pooka-dev/veilkit-oss#repeated-originals-in-office-documents)
