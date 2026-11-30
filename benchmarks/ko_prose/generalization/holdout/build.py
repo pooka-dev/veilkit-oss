@@ -3,12 +3,26 @@
 import argparse
 import itertools
 import json
+import re
 import unicodedata
 from collections import Counter
 from pathlib import Path
 
 DESTINATION = Path(__file__).with_name("corpus.jsonl")
 ENTITY_KINDS = ("PERSON", "ORG", "ADDRESS")
+_PARTICLE = re.compile(
+    r"^(으로|로|이였다|이었다|였다|이라고|라고|이라는|라는|은|는|이|가|을|를|과|와)(?!\w)"
+)
+_PAIRS = (
+    ("은", "는"),
+    ("이", "가"),
+    ("을", "를"),
+    ("과", "와"),
+    ("이었다", "였다"),
+    ("이라고", "라고"),
+    ("이라는", "라는"),
+)
+_DIGIT_READING = dict(zip("0123456789", "영일이삼사오육칠팔구", strict=True))
 
 POSITIVE = {
     "exhibit-intake": (
@@ -269,14 +283,41 @@ def public_values(group, variant):
     }
 
 
-def render(case_id, family, cluster, template, values, language="ko"):
+def agree_particle(value, tail):
+    match = _PARTICLE.match(tail)
+    last = unicodedata.normalize("NFC", value)[-1]
+    last = _DIGIT_READING.get(last, last)
+    if match is None or not "가" <= last <= "힣":
+        return tail
+    final = (ord(last) - 0xAC00) % 28
+    particle = match[0]
+    if particle in {"으로", "로"}:
+        replacement = "으로" if final not in {0, 8} else "로"
+    else:
+        pair = next((pair for pair in _PAIRS if particle in pair), None)
+        if pair is None:
+            return tail
+        replacement = pair[0 if final else 1]
+    return replacement + tail[match.end() :]
+
+
+def render(
+    case_id,
+    family,
+    cluster,
+    template,
+    values,
+    language="ko",
+    *,
+    correct_particles=False,
+):
     parts = template.replace("»", "«").split("«")
     text, spans, public = parts[0], [], []
     for kind, tail in zip(parts[1::2], parts[2::2], strict=True):
         value = values[kind]
         span = [kind, len(text), len(text) + len(value)]
         (spans if kind in ENTITY_KINDS else public).append(span)
-        text += value + tail
+        text += value + (agree_particle(value, tail) if correct_particles else tail)
     return {
         "id": case_id,
         "split": "holdout",
@@ -291,7 +332,7 @@ def render(case_id, family, cluster, template, values, language="ko"):
     }
 
 
-def rows():
+def rows(*, correct_particles=False):
     pool = entity_values()
     for family, templates in POSITIVE.items():
         for group, template in enumerate(templates, start=1):
@@ -307,6 +348,7 @@ def rows():
                     template,
                     values,
                     language,
+                    correct_particles=correct_particles,
                 )
     for group, (cluster, template) in enumerate(PUBLIC.items()):
         for variant in range(12):
@@ -316,6 +358,7 @@ def rows():
                 cluster,
                 template,
                 public_values(group, variant),
+                correct_particles=correct_particles,
             )
     assert all(next(values, None) is None for values in pool.values())
 
@@ -323,8 +366,15 @@ def rows():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--correct-particles", action="store_true")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    records = list(rows())
+    if args.correct_particles and (
+        args.output is None or args.output.resolve() == DESTINATION.resolve()
+    ):
+        parser.error("--correct-particles requires a separate --output")
+    output = args.output or DESTINATION
+    records = list(rows(correct_particles=args.correct_particles))
     assert len(records) == len({row["id"] for row in records}) == 270
     assert len(records) == len({row["text"] for row in records})
     assert Counter(
@@ -350,10 +400,10 @@ def main():
         for row in records
     )
     if args.check:
-        if DESTINATION.read_bytes() != content.encode():
+        if output.read_bytes() != content.encode():
             raise SystemExit("Holdout does not match its generator")
     else:
-        DESTINATION.write_bytes(content.encode())
+        output.write_bytes(content.encode())
 
 
 if __name__ == "__main__":
