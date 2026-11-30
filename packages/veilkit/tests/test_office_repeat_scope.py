@@ -308,36 +308,78 @@ class RepeatScopeTests(unittest.TestCase):
             docx.veil(data.getvalue(), self.store)
         save.assert_not_called()
 
-    def test_direct_chart_workbook_rejects_known_values_in_cells(self):
+    def _document_with_workbooks(self, workbooks):
         from docx import Document
         from docx.opc.constants import RELATIONSHIP_TYPE
         from docx.opc.packuri import PackURI
         from docx.opc.part import Part
+
+        doc = Document()
+        doc.add_paragraph("jane@example.test")
+        for index, book in enumerate(workbooks):
+            xbuf = BytesIO()
+            book.save(xbuf)
+            part = Part(
+                PackURI(f"/word/embeddings/chart-{index}.xlsx"),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                xbuf.getvalue(),
+                doc.part.package,
+            )
+            doc.part.relate_to(part, RELATIONSHIP_TYPE.PACKAGE)
+        data = BytesIO()
+        doc.save(data)
+        return data.getvalue()
+
+    def test_direct_chart_workbook_checks_cells_and_external_targets(self):
         from openpyxl import Workbook
         from veilkit import docx
 
-        for embedded_value in ("일반", "jane@example.test"):
-            with self.subTest(embedded_value=embedded_value):
+        for cell, target in (
+            ("일반", None),
+            ("jane@example.test", None),
+            ("일반", "mailto:jane%2540example.test"),
+        ):
+            with self.subTest(cell=cell, target=target):
                 book = Workbook()
-                book.active["C1"] = embedded_value
-                xbuf = BytesIO()
-                book.save(xbuf)
-                doc = Document()
-                doc.add_paragraph("jane@example.test")
-                part = Part(
-                    PackURI("/word/embeddings/chart-data.xlsx"),
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    xbuf.getvalue(),
-                    doc.part.package,
-                )
-                doc.part.relate_to(part, RELATIONSHIP_TYPE.PACKAGE)
-                data = BytesIO()
-                doc.save(data)
-                if embedded_value == "일반":
-                    self.assertTrue(docx.veil(data.getvalue(), self.store).data)
+                book.active["C1"] = cell
+                if target:
+                    book.active["C1"].hyperlink = target
+                data = self._document_with_workbooks([book])
+                if cell == "일반" and target is None:
+                    self.assertTrue(docx.veil(data, self.store).data)
                 else:
                     with self.assertRaisesRegex(ValueError, "residual original"):
-                        docx.veil(data.getvalue(), self.store)
+                        docx.veil(data, self.store)
+
+    def test_embedded_workbooks_share_entry_and_expansion_budgets(self):
+        from unittest.mock import patch
+        from zipfile import ZipFile
+
+        from openpyxl import Workbook
+        from veilkit import docx
+        from veilkit.documents import _office_values
+
+        data = self._document_with_workbooks([Workbook(), Workbook()])
+        candidate = docx.veil(data, self.store).data
+        entries, size = _office_values.check_zip(candidate)
+        with ZipFile(BytesIO(candidate)) as archive:
+            for name in archive.namelist():
+                if name.endswith(".xlsx"):
+                    inner_entries, inner_size = _office_values.check_zip(archive.read(name))
+                    entries += inner_entries
+                    size += inner_size
+        def verify_candidate():
+            return _office_values.visit(candidate, "docx", None, inspect_embeddings=True)
+
+        for limit, total in (("MAX_ZIP_ENTRIES", entries), ("MAX_EXPANDED_BYTES", size)):
+            with self.subTest(limit=limit):
+                with patch.object(_office_values, limit, total):
+                    self.assertEqual(verify_candidate(), candidate)
+                with (
+                    patch.object(_office_values, limit, total - 1),
+                    self.assertRaisesRegex(ValueError, "expansion limits"),
+                ):
+                    verify_candidate()
 
     def test_merged_new_original_cannot_remain_in_sheet_reference(self):
         from openpyxl import Workbook
