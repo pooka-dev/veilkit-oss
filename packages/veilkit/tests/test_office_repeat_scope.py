@@ -244,7 +244,7 @@ class RepeatScopeTests(unittest.TestCase):
         )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
-        self.assertEqual(masked[1:], [token + "미지어미", "박김구", token + "이가"])
+        self.assertEqual(masked[1:], [token + "미지어미", "박" + token, token + "이가"])
 
     def test_superseded_three_syllable_seed_does_not_propagate(self):
         from docx import Document
@@ -404,4 +404,24 @@ class RepeatScopeTests(unittest.TestCase):
         )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
-        self.assertEqual(masked[1:], [*(token + w[2:] for w in ordinary), *left_attached])
+        self.assertEqual(masked[1:], [*(token + w[2:] for w in ordinary), *(w[:-2] + token for w in left_attached)])
+
+    def test_korean_values_adjacent_to_labels_and_identifiers(self):
+        from docx import Document
+        from veilkit import KnownValueMatcher, docx
+
+        matcher = KnownValueMatcher(["김구"])
+        forms = ("담당자김구에게", "팀장김구", "故김구", "前김구", "김구1", "김구先生", "김구Jr", "김구_old")
+        document = Document()
+        document.add_paragraph("이름 김구")
+        for text in forms:
+            self.assertEqual(matcher.spans(text), ())
+            start = text.index("김구")
+            self.assertEqual(matcher.residues(text), ((start, start + 2),))
+            document.add_paragraph(text)
+        data = BytesIO()
+        document.save(data)
+        result = docx.veil(data.getvalue(), self.store,
+                           detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "이름 김구" else [])
+        rows = [p.text for p in Document(BytesIO(result.data)).paragraphs]
+        self.assertEqual(rows[1:], [t.replace("김구", rows[0][3:]) for t in forms])

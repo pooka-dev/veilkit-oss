@@ -182,14 +182,11 @@ class KnownValueMatcher:
                     end < len(view) and ends[end - 1] == offsets[end]
                 ):
                     continue
-                if kind == "korean_word":
+                if kind == "korean_word" and not conservative:
                     if start and _word(view[start - 1]):
                         continue
                     suffix_end = _SUFFIX.match(view, end).end()
-                    korean_continuation = end < len(view) and name(view[end], "").startswith("HANGUL ")
-                    if suffix_end < len(view) and _word(view[suffix_end]) and not (
-                        conservative and korean_continuation
-                    ):
+                    if suffix_end < len(view) and _word(view[suffix_end]):
                         continue
                 if kind == "number":
                     if numeric_interiors is None:
@@ -223,7 +220,7 @@ class KnownValueMatcher:
         return self._ranges(text, conservative=False)
 
     def residues(self, text: str) -> tuple[tuple[int, int], ...]:
-        """Also flag a two-syllable original followed by an unrecognized Korean ending."""
+        """Flag complete two-syllable originals even inside longer words or identifiers."""
         return self._ranges(text, conservative=True)
 
     def reject_residue(self, text: str) -> None:

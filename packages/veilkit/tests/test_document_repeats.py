@@ -92,7 +92,7 @@ class MatcherTests(unittest.TestCase):
             self.assertEqual(short.residues(text), ((0, 2),))
         for text in ("부이사", "박김수님"):
             self.assertEqual(short.spans(text), ())
-            self.assertEqual(short.residues(text), ())
+            self.assertEqual(short.residues(text), ((1, 3),))
         # The complete Korean value may coincide with a common noun.
         self.assertEqual(matcher.spans("하늘이 맑다"), ((0, 2),))
 
