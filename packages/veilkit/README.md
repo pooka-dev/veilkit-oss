@@ -27,9 +27,11 @@ with TemporaryDirectory() as directory:
 
 ## Optional adapters and policies
 
-Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. Automatic OCR is in development. Binary HWP is unsupported.
+Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported.
 
 Install `[pdf]` for `veilkit.documents.pdf`. It detects text on supported digital pages, covers explicit regions on scans, and writes a fresh image-only PDF. A file snapshot in the keyset store enables exact restoration.
+
+`docx.preview`, `hwpx.preview` and `xlsx.preview` report locations and categories for review. With Tesseract installed separately, use `pdf.preview_ocr` with `[pdf,image]` or `image.preview_ocr` with `[image]` to locate candidate regions before applying a mask.
 
 SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext and can reopen legacy plaintext files. `migrate_keyset_store(old_path, new_path, key=key)` copies a legacy database into a new encrypted file while preserving keyset IDs.
 
@@ -41,9 +43,15 @@ For short-lived local chat work, use `LocalKeysetSession` with the encryption ex
 
 Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
+For position-based review, use `analyze_text(text, policy_version=...)`, `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`, and `apply_text_review(text, approval, store, policy_version=...)`. The result reports half-open Python string offsets into the source and output, kind, origin, and the decision for each reviewed range. A `keep` entry is an exact candidate `(start, end)` and an `add` entry is a `PiiMatch` for a disjoint range. See the repository README for a synthetic example and the review contract.
+
+For caller-owned replacements, use `project_text_review(text, approval, policy_version=..., replace=...)` (unreleased, available from `develop` and the next canary prerelease). The callback receives `(original, candidate)` for each veiled occurrence and returns a string. `TextReviewProjection` contains the projected text and both sets of offsets. Projection validates the approval before calling the callback and performs no keyset or temporary-file writes. It raises `TextReviewValidationError` for failed approval validation and passes callback exceptions through unchanged.
+
 Text and document APIs default to `token_mode="key"`, which uses scoped tokens. For text and adapters that support it, set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
 
 Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
+
+Use `detect(text, policy=DetectionPolicy(korean_prose=True))` to propose Korean `NAME`, `ORG`, and `ADDRESS` ranges for review. This opt-in option applies with both `KR` and `ko` selected and requires no model or dependency. Offsets slice the original string. The candidates exclude existing Veilkit tokens.
 
 `[phone]` adds the optional `PhoneMatcher("GB")`. Pass a matcher or a callable yielding `PiiMatch` values as `detector=`. The default email and IP rules retain original offsets, including Unicode mailboxes and IPv6. `[pptx]` supports editable slide text, tables and speaker notes in key mode and preserves embedded pictures.
 

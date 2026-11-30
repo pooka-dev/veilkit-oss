@@ -49,7 +49,7 @@ with TemporaryDirectory() as directory:
 ```
 
 ```sh
-python quickstart.py
+python -X utf8 quickstart.py
 ```
 
 SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`을 설치하고 32바이트 무작위 키를 전달하세요. 나중에 복원하려면 가명처리한 텍스트, 키셋 ID, DB 파일을 보관하세요. 키는 OS 키체인이나 비밀 관리 서비스에 따로 보관합니다.
@@ -134,11 +134,17 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 - 정책이나 함수 호출에 `numbers=True`를 주면 유니코드 십진 숫자, 부호, 천 단위 구분, 소수, 지수 표기를 가립니다. 기본값에서는 분석에 필요한 일반 수치를 보존합니다.
 - 미리 아는 이름·주소·내부 식별자는 `dictionary=DictionaryMatcher([...])`로 지정할 수 있습니다. `veilkit[dictionary]`를 설치하세요. 기존 `nouns=True`는 한국어 명사 탐지를 추가합니다.
 
+### 한국어 자유문 검토 후보
+
+`detect(text, policy=DetectionPolicy(korean_prose=True))`는 공문과 회의록에서 검토할 `NAME`·`ORG`·`ADDRESS` 구간을 제안합니다. 기본값은 `False`이며 정책에 `KR` 지역과 `ko` 언어가 모두 있을 때 실행합니다. 문맥 단서가 있는 세 음절 인명, 지정 접미사가 붙은 한 단어 기관명, 행정구역과 번호가 있는 주소를 모델이나 추가 패키지 없이 찾습니다.
+
+후보 위치는 원문 Python 문자열의 시작 포함·끝 제외 인덱스이며 기존 Veilkit 토큰을 경계로 삼습니다. 후보가 기존 필드·식별자와 겹치면 기존 범위를 우선합니다. 사용자 정의 탐지에는 기존 병합 규칙을 적용합니다. 모호한 이름과 기관, 주소는 직접 검토하세요. [합성 평가와 재현 방법](benchmarks/ko_prose/README.ko.md)
+
 ### 단어 가림 단계
 
 | `word_level` | 추가로 가리는 범위 |
 | --- | --- |
-| `none` | 정책의 식별자와 명시된 필드만 가림 |
+| `none` | 단어 단계로 추가하는 구간 없음 |
 | `low` | `Dr. Avery Example`, `예시봄 씨`처럼 지원하는 호칭·소개 문맥의 이름 추가 |
 | `medium` | `low`에 로컬 분석기가 분류한 고유명사 추가 |
 | `high` | `medium`에 일반명사와 한국어 의존명사 추가 |
@@ -169,6 +175,18 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 `detect`, `veil` 또는 텍스트 문서 어댑터의 `detector=`에 `PiiMatch(start, end, kind)`를 반환하는 함수를 전달할 수 있습니다. 함수는 셀이나 문단 등 원문 텍스트 단위를 받으며, 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. 정책에 `kinds`를 명시하면 사용자 정의 탐지에도 적용합니다. 겹치는 탐지 구간은 합치며, 제공한 구간이 기존 토큰의 경계를 넘으면 `ValueError`가 발생합니다.
 
+### 텍스트 가림 검토
+
+`analyze_text(text, policy_version=...)`로 키셋 없이 후보를 얻습니다. `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`에 유지할 후보의 정확한 `(start, end)`와 수동으로 가릴 `PiiMatch`를 전달합니다. 수동 구간은 기존 후보 및 다른 수동 구간과 겹칠 수 없고, 끝과 시작이 맞닿을 수 있습니다. `apply_text_review(text, approval, store, policy_version=...)`가 승인된 가림을 적용합니다.
+
+결과의 `spans`는 각 구간의 원문과 출력 위치, 종류, 출처, 가림 또는 유지 결정, 키 방식의 순번을 제공합니다. 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. JavaScript에서 강조하려면 각각 원문과 출력의 UTF-16 인덱스로 변환합니다. 가린 구간이 없으면 `keyset_id`는 `None`입니다. 기본 `pii` 모드는 기존 토큰을 보호하고, `all` 모드는 기존 토큰을 포함한 전체 입력을 대상으로 합니다.
+
+계획과 승인은 같은 로컬 프로세스에서 관리합니다. 탐지 설정·사전·모델이 바뀌면 앱의 `policy_version`을 바꿉니다. 원문이나 정책 버전이 바뀌면 다시 검토해야 합니다. [합성 사용 예제](README.md#review-text-before-veiling)
+
+`project_text_review(text, approval, policy_version=..., replace=...)`는 아직 정식 배포 전이며 `develop` 체크아웃과 다음 canary 사전 배포에서 사용할 수 있습니다. 앱이 자체 치환 문자열이나 토큰을 관리할 때 사용합니다. `replace(original, candidate)`는 원문 순서대로 가리기로 승인된 구간에서 각각 한 번 호출되며, 빈 문자열을 포함해 문자열을 반환합니다. 유지 구간은 그대로 출력됩니다. `TextReviewProjection`의 `text`와 `spans`로 투영 결과와 원문·출력 좌표를 얻을 수 있습니다. 투영의 `ordinal`은 모두 `None`입니다.
+
+투영은 콜백 실행 전에 원문·정책 버전·계획 형식·승인 무결성을 검사합니다. 빈 값이나 문자열이 아닌 `policy_version`을 포함한 검증 실패는 `TextReviewValidationError`(`ValueError`의 하위 타입)입니다. `text`·`approval`·`replace` 인수 타입과 콜백 반환 타입 오류는 `TypeError`입니다. 콜백이 발생시킨 예외는 그대로 전달합니다. VeilKit은 투영을 메모리에서 처리하며 키셋이나 임시 파일을 생성하지 않습니다. 앱이 콜백에서 발생시킨 변경과 토큰 저장·복원을 관리합니다. [투영 예제](README.md#project-with-your-own-replacements)
+
 ## 지원 포맷과 옵션
 
 | 포맷 | 설치 | 범위 |
@@ -181,7 +199,7 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 | CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
 | 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
-한국어 조사 보정에도 Kiwi를 사용합니다. 자동 OCR은 개발 중입니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
+한국어 조사 보정에도 Kiwi를 사용합니다. PDF·이미지는 OCR로 검토할 가림 후보 영역을 찾을 수 있습니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
 
 `from veilkit.documents import docx`로 DOCX 어댑터를 불러온 뒤 `docx.veil(path.read_bytes(), store)`로 가립니다. `result.data`와 `result.keyset_id`를 보관하고, 복원할 때는 같은 저장소를 사용해 `docx.unveil(result.data, result.keyset_id, store)`를 호출합니다. 기존 `from veilkit import docx`도 사용할 수 있습니다.
 
@@ -191,6 +209,12 @@ PowerPoint는 `veilkit.documents`에서 `pptx`를 불러와 키 기반 모드로
 
 Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현재 네이티브 포맷 휠이 필요합니다. [네이티브 빌드 안내](native/formats/README.md)
 
+### 편집 가능한 문서의 탐지 미리보기
+
+`docx.preview(data)`, `hwpx.preview(data)`, `xlsx.preview(data)`는 각 포맷의 텍스트를 읽고 `veil(..., mode="pii")`와 같은 탐지 옵션을 적용합니다. `TextMatch(part, unit, start, end, kind)`는 각 편집 단위의 시작을 포함하고 끝을 제외하는 Python 문자열 범위를 반환합니다. 파일 쓰기와 키셋 생성은 `veil`에서 수행합니다. 사용자 정의 탐지기의 `kind`도 미리보기에 표시되므로 원문 대신 고정된 유형 이름을 사용합니다.
+
+DOCX의 `part`는 `body`, `header:N`, `footer:N`입니다. `N`은 패키지 안의 머리글·바닥글 파트를 1부터 센 순서이며 `headerN.xml` 파일 번호나 구역별 머리글 종류가 아닙니다. HWPX의 `part`는 섹션 파일 경로입니다. `p2.1`은 해당 파트 둘째 문단의 첫 편집 그룹입니다. XLSX는 기본 openpyxl로 읽어 `sheet:1`처럼 시트 순서와 `A2` 같은 셀 주소를 반환합니다. 기본 쓰기 경로와 같은 시트·행·열·헤더 범위를 지정할 수 있습니다.
+
 ### PDF 가리기
 
 `./packages/veilkit[pdf,encryption]`을 설치하고 `veilkit.documents`에서 `pdf`를 불러옵니다. `pdf.page_kinds(data)`는 페이지별로 `"text"` 또는 `"no-text"`를 반환합니다. `pdf.redact(data)`는 텍스트를 자동 탐지하고, 필요하면 `policy` 또는 `detector`를 받습니다. 이미 탐지한 객체를 제거한 뒤 사용자 정의 탐지기를 다시 호출할 수 있습니다. 자동 가림은 지원하는 텍스트 객체로만 구성된 페이지에 적용됩니다. 스캔본이나 이미지·벡터 도형·태그가 섞인 페이지, 지원하지 않는 글꼴은 `regions=[pdf.Region(0, 40, 80, 240, 105)]`처럼 영역을 직접 지정합니다. 영역 좌표는 표시된 페이지 왼쪽 위를 기준으로 하며, 단위는 PDF 좌표 단위(보통 포인트)입니다. 첫 페이지 번호는 0입니다.
@@ -198,6 +222,12 @@ Markdown 정책에서 인라인 강조 구간을 이어서 탐지하려면 현�
 `pdf.redact`는 PDF 좌표 단위당 2픽셀(일반적으로 144 DPI)의 이미지 전용 PDF를 생성합니다. 원본 텍스트 레이어, 메타데이터, 대화형 폼, 주석, 첨부를 복사하지 않습니다. 자동 탐지는 추출된 문자가 화면의 글자와 일치해야 작동합니다. 글꼴의 유니코드 매핑이 화면과 다르거나 추출 과정에서 식별자가 분리되면 영역을 직접 지정합니다. 자동 가림은 탐지된 텍스트 객체 전체를 렌더링 전에 제거하므로, 같은 객체에 담긴 주변 텍스트도 사라질 수 있습니다. 공유 전에 가린 페이지를 확인하세요.
 
 `pdf.veil(data, store, ...)`은 같은 방식으로 가리고 원본 전체를 파일 스냅샷을 허용한 키셋 저장소에 보관합니다. `pdf.unveil(result.data, result.keyset_id, store)`로 원본을 바이트 단위로 복원합니다. 암호화 PDF는 지원하지 않으며, 입력과 출력은 각각 16 MiB로 제한됩니다. 페이지 수, 텍스트 길이, 렌더링 픽셀 수에도 제한이 있습니다.
+
+### OCR로 가릴 영역 찾기
+
+이미지에는 `[image]`, PDF에는 `[pdf,image]`를 설치합니다. Tesseract 명령과 언어 데이터가 설치돼 있으면 `pdf.preview_ocr(data, recognizer=ocr.Tesseract())`나 `image.preview_ocr(data, recognizer=ocr.Tesseract())`로 후보를 찾습니다. `ocr`은 `veilkit`에서 불러옵니다. 한영 혼용 문서는 두 언어 데이터를 설치하고 `ocr.Tesseract(languages="eng+kor")`를 사용합니다. 사용자 정의 인식기는 방향을 보정한 PNG를 받아 읽기 순서대로 `ocr.Word`를 반환합니다.
+
+결과에 탐지 종류, 영역, 선택적인 0–1 신뢰도가 담깁니다. 사용자 정의 탐지기의 `kind`는 고정된 유형 이름을 사용합니다. PDF는 화면 기준 페이지 좌표와 0부터 시작하는 페이지 번호를, 이미지는 방향 보정 후 픽셀 좌표를 사용합니다. 후보를 검토하고 같은 원본의 `redact`나 `veil`에 선택한 영역을 전달합니다. PDF의 `pages`는 OCR 대상만 선택하며, 출력은 문서 제한을 적용해 전체 PDF를 처리합니다. 후보가 비어 있어도 OCR이 글자를 놓쳤을 수 있습니다. 미리보기는 기본 2픽셀 여백을 더합니다. 이미지에서 확인한 경계를 그대로 적용하려면 가림 함수에 `padding=0`을 전달합니다.
 
 ### XLSX 데이터 행 가리기
 
@@ -244,6 +274,8 @@ uv build --package veilkit
 [한국어·영어 합성 테스트 세트](packages/veilkit/tests/fixtures/detection_policy.json)에 입력, 정책 옵션, 기대 탐지 범위를 담았습니다. 지역별 형식, 필드·단계 선택, 잘못된 식별자, 공개 수치 보존과 케이스별 가림·복원 결과를 테스트합니다. `requires_models` 케이스는 설치된 영어·한국어 품사 분석기를 사용합니다.
 
 `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus`로 텍스트 PDF 50개와 이미지 전용 PDF 50개를 생성하고 검증할 수 있습니다.
+
+Tesseract를 설치한 뒤 `uv run --locked --package veilkit --all-extras python scripts/review_ocr_corpus.py experiments/pdf-corpus --output experiments/pdf-corpus/ocr-review.json`으로 이미지 전용 50건의 가림 후 민감 픽셀 잔존과 공개 글자 변경을 측정합니다.
 
 ### 코드 구조
 

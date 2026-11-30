@@ -1,0 +1,29 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "serialNumber": "urn:uuid:b4e1dbe9-78d8-4c0b-b0d3-cb4bfa4d53a5",
+  "metadata": {
+    "timestamp": "2026-11-29T20:23:51.303138000Z",
+    "tools": [
+      {
+        "vendor": "Astral Software Inc.",
+        "name": "uv",
+        "version": "0.9.26"
+      }
+    ],
+    "component": {
+      "type": "library",
+      "bom-ref": "veilkit-1@0.1.1rc2",
+      "name": "veilkit",
+      "version": "0.1.1rc2"
+    }
+  },
+  "components": [],
+  "dependencies": [
+    {
+      "ref": "veilkit-1@0.1.1rc2",
+      "dependsOn": []
+    }
+  ]
+}

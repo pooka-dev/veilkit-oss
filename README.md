@@ -49,7 +49,7 @@ with TemporaryDirectory() as directory:
 ```
 
 ```sh
-python quickstart.py
+python -X utf8 quickstart.py
 ```
 
 SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 32-byte random key. For later restoration, retain the masked text, keyset ID, and database. Keep the key separately in an OS keychain or secrets manager.
@@ -134,11 +134,17 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 - `numbers=True` in either the policy or the call adds numbers written with Unicode decimal digits, including signed values, grouped decimals, and exponent notation. The default preserves ordinary quantities for analysis.
 - Supply `dictionary=DictionaryMatcher([...])` for known names, addresses, and organization-specific identifiers. Install `veilkit[dictionary]`. The existing `nouns=True` option adds Korean nouns.
 
+### Korean prose candidates
+
+Use `detect(text, policy=DetectionPolicy(korean_prose=True))` to propose `NAME`, `ORG`, and `ADDRESS` spans for human review in Korean notices and meeting minutes. The option defaults to `False` and is active when the policy includes the `KR` region and the `ko` language. It uses local rules for common three-syllable names in specific contexts, contiguous organization names with recognized suffixes, and numbered Korean addresses with administrative clues. It requires no model or extra package.
+
+The candidates use half-open offsets into the original Python string and stop at existing Veilkit tokens. Established field and identifier rules take precedence over overlapping proposals. Caller-supplied detectors keep the existing merge behavior. Use manual review for ambiguous names, institutions, and addresses. [Synthetic evaluation and reproduction](benchmarks/ko_prose/README.ko.md)
+
 ### Word levels
 
 | `word_level` | Additional text that is veiled |
 | --- | --- |
-| `none` | Policy identifiers and labeled fields only |
+| `none` | No additional word-based spans |
 | `low` | Names in supported forms of address and introductions, such as `Dr. Avery Example` or `예시봄 씨` |
 | `medium` | The low level plus proper nouns tagged by the relevant local analyzer |
 | `high` | The medium level plus common nouns and Korean dependent nouns |
@@ -169,6 +175,56 @@ Install `[phone]` and pass `detector=PhoneMatcher("GB")` to add national formats
 
 Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `veil`, or a text-based document adapter as `detector=`. It receives the original text unit, using half-open Python string offsets. A policy's explicit `kinds` also filters callback results. An overlapping match merges with the existing detections. A callback span that crosses a stored token boundary raises `ValueError`.
 
+### Review text before veiling
+
+Call `analyze_text` to get candidates without a keyset, then approve the exact ranges. An approval veils the candidates by default. Use `keep` to retain individual occurrences and `add` to cover missing ranges. Call `apply_text_review` when VeilKit manages the keyset and restoration.
+
+```python
+from veilkit import PiiMatch, analyze_text, apply_text_review, approve_text_review, unveil
+
+source = "🙂 demo@example.org / demo@example.org / Example Office"
+revision = "text-review-v1"
+plan = analyze_text(source, policy_version=revision)
+second = plan.candidates[1]
+office = source.index("Example Office")
+approval = approve_text_review(
+    source, plan, policy_version=revision,
+    keep=[(second.start, second.end)],
+    add=[PiiMatch(office, len(source), "ORG")],
+)
+masked = apply_text_review(source, approval, store, policy_version=revision)
+assert masked.keyset_id is not None
+assert unveil(masked.text, masked.keyset_id, store) == source
+```
+
+Each returned span includes its original range, output range, kind, `sources`, `decision`, and key-mode `ordinal` where applicable. Both sets of offsets are half-open Python string indices. Convert each range against its own string for UTF-16 consumers. The result uses `keyset_id=None` when there are no replacements, including when every candidate is kept.
+
+The `sources` tuple records contributions from `builtin` detection, the caller's `custom` detector, `whole` mode, or a `manual` addition. Overlapping detections use the existing detection merge rules. Keep ranges must exactly match candidates. Manual additions must be disjoint from all candidates and each other. Adjacent ranges are allowed. The default `mode="pii"` protects existing Veilkit tokens. `mode="all"` covers the entire nonempty input, including prior tokens.
+
+Keep the plan and approval in the local process. Pass the current application policy revision through analysis, approval, and application or projection. Update it when detection configuration, dictionaries, or models change. Changed text, a stale policy revision, conflicting ranges, or a missing approval fails before keyset writes. Applying uses the approved ranges without detecting again. Use the chosen `token_mode` for restoration. In key mode, retain the earlier keyset IDs when reviewing already-veiled text.
+
+#### Project with your own replacements
+
+`project_text_review` is unreleased. It is available from a `develop` checkout and the next canary prerelease. Use it when the application supplies replacements or manages its own tokens.
+
+```python
+from veilkit import project_text_review
+
+projection = project_text_review(
+    source,
+    approval,
+    policy_version=revision,
+    replace=lambda original, candidate: f"[{candidate.kind}]",
+)
+assert projection.text == "🙂 [EMAIL] / demo@example.org / [ORG]"
+```
+
+`replace(original, candidate)` receives the original substring and its `TextReviewCandidate` once per veiled occurrence in source order. Return a string, including an empty string to delete that range. Kept ranges and untouched text pass through. `TextReviewProjection` contains `text` and `spans` with the same source and output coordinate contract. Every span has `ordinal=None`.
+
+Projection rechecks the original text, policy revision, plan format, and approval integrity before calling `replace`. It raises `TextReviewValidationError` (a `ValueError`) for failed validation, including an empty or non-string `policy_version`. It raises `TypeError` for an invalid `text`, `approval`, or `replace` argument or a replacement that returns a non-string. Exceptions raised by `replace` propagate unchanged. VeilKit uses the callback's strings regardless of the plan's `token_mode` and processes the projection in memory without keyset or temporary-file writes. The caller owns any persistence or restoration and any callback side effects.
+
+To migrate an adapter that issues its own tokens, pass its token issuer as `replace` and use `projection.text` as the result. If the adapter assembles output from several segments, use each veiled span's output offsets to recover the exact replacement from `projection.text`.
+
 ## Formats and options
 
 | Format | Install | Scope |
@@ -181,7 +237,7 @@ Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `ve
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
 | Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
-Korean grammar repair also uses Kiwi. Automatic OCR is in development. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+Korean grammar repair also uses Kiwi. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
 Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
@@ -191,6 +247,12 @@ For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, 
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 
+### Preview editable document matches
+
+`docx.preview(data)`, `hwpx.preview(data)`, and `xlsx.preview(data)` use the format's text reader and support the same detection options as `veil(..., mode="pii")`. They return `TextMatch(part, unit, start, end, kind)` records with half-open Python string offsets within the reported unit. Preview leaves file output and keyset creation to `veil`. Use fixed categories in custom detectors because previews report the detector's `kind` value.
+
+DOCX uses `body`, `header:N` or `footer:N` parts, where `N` counts header or footer parts from 1 in package order. It is not the `headerN.xml` file number or a section's header type. HWPX reports the section member path. In both formats, a unit like `p2.1` means the first editable text group in the second paragraph of that part. XLSX uses the default openpyxl reader, reports the one-based sheet position (`sheet:1`) and cell address (`A2`), and accepts the same sheet, row, column and header selection as the default writer.
+
 ### Redact a PDF
 
 Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.documents`. Call `pdf.page_kinds(data)` for one `"text"` or `"no-text"` classification per page. Use `pdf.redact(data)` for text detection with an optional `policy` or `detector`. Automatic mode requires supported text-only page content. It can call a custom detector again after removing matched text objects. Use explicit regions for scans and pages with images, vector graphics, marked content, or unsupported fonts. For example, pass `regions=[pdf.Region(0, 40, 80, 240, 105)]`. Regions use zero-based page numbers and displayed page coordinates in PDF units (normally points), measured from the top left.
@@ -198,6 +260,12 @@ Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.docu
 `pdf.redact` returns a fresh image-only PDF at a scale of two pixels per page unit (normally 144 DPI). It drops searchable text, source metadata, interactive forms, annotations, and attachments. Automatic mode relies on extracted text matching what the page shows. Use explicit regions when a font's Unicode mapping differs from the visible glyphs or the layout splits identifiers in the extracted text. Automatic mode removes entire matched PDF text objects before rendering, so nearby public text can also disappear when it shares the same object. Review the masked pages before sharing.
 
 `pdf.veil(data, store, ...)` produces the same protected artifact and saves the complete original to a store that permits file snapshots. Call `pdf.unveil(result.data, result.keyset_id, store)` to recover the exact original. Encrypted PDFs are unsupported. Input and output are limited to 16 MiB each, with additional page, text, and raster limits.
+
+### Review OCR regions
+
+Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. To recognize Korean alongside English, install both language models and select `ocr.Tesseract(languages="eng+kor")`. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
+
+Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. The preview adds two rendered pixels of padding by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
 
 ### Veil XLSX data rows
 
@@ -244,6 +312,8 @@ The test command installs the locked development dependencies, including Kiwi, N
 The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
 
 Run `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus` to generate and verify 50 text PDFs and 50 image-only PDFs.
+
+With Tesseract installed, run `uv run --locked --package veilkit --all-extras python scripts/review_ocr_corpus.py experiments/pdf-corpus --output experiments/pdf-corpus/ocr-review.json` to measure remaining sensitive pixels and changes to public text across the 50 image-only samples.
 
 ### Code layout
 

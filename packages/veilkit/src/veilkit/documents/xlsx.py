@@ -1,7 +1,7 @@
 """Edit selected cells in an XLSX workbook."""
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from functools import partial
@@ -21,7 +21,7 @@ from openpyxl.styles.numbers import (
 from openpyxl.utils.datetime import to_excel
 from openpyxl.workbook import Workbook
 
-from .._detection import Detector, DictionaryMatcher
+from .._detection import Detector, DictionaryMatcher, _uses_numbers
 from .._edits import EditText, apply_edits
 from .._keyset_store import KeysetReader, KeysetWriter
 from .._length import _load_length_document
@@ -36,6 +36,7 @@ from .._tokens import (
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _load_keyset, _restoration_edits
 from . import _xlsx_cell_values
+from ._preview import TextMatch, document_detector
 from ._shared import check_zip, rewrite_text_nodes
 from ._xlsx_validation import (
     _MAX_COLUMN,
@@ -151,6 +152,43 @@ def _prepare_workbook_for_write(workbook: Workbook) -> None:
                 workbook.iso_dates = True
 
 
+def _selected_cells(
+    workbook: Workbook,
+    *,
+    sheet: str | None,
+    rows: tuple[int, int],
+    columns: tuple[int, int],
+    header_rows: int,
+) -> Iterator[tuple[int, Cell]]:
+    positions = {title: number for number, title in enumerate(workbook.sheetnames, 1)}
+    worksheets = [
+        (positions[ws.title], ws)
+        for ws in workbook.worksheets
+        if sheet is None or ws.title == sheet
+    ]
+    if sheet is not None and not worksheets:
+        raise ValueError("The requested worksheet does not exist")
+    first_row = max(rows[0], header_rows + 1)
+    for number, worksheet in worksheets:
+        # iter_rows visits the entire rectangular extent, even on sparse sheets.
+        for cell in worksheet._cells.values():
+            if (
+                isinstance(cell, Cell)
+                and first_row <= cell.row <= rows[1]
+                and columns[0] <= cell.column <= columns[1]
+            ):
+                yield number, cell
+
+
+def _save(workbook: Workbook) -> bytes:
+    _prepare_workbook_for_write(workbook)
+    output = BytesIO()
+    workbook.save(output)
+    result = output.getvalue()
+    check_zip(result)
+    return result
+
+
 def _rewrite(
     data: bytes,
     edit: EditText,
@@ -164,43 +202,22 @@ def _rewrite(
 ) -> bytes:
     workbook = _load(data)
     try:
-        worksheets = [
-            ws for ws in workbook.worksheets if sheet is None or ws.title == sheet
-        ]
-        if sheet is not None and not worksheets:
-            raise ValueError("The requested worksheet does not exist")
-
-        first_row = max(rows[0], header_rows + 1)
-        for worksheet in worksheets:
-            # iter_rows visits the entire rectangular extent, even on sparse sheets.
-            for cell in worksheet._cells.values():
-                if (
-                    not isinstance(cell, Cell)
-                    or not first_row <= cell.row <= rows[1]
-                    or not columns[0] <= cell.column <= columns[1]
-                ):
-                    continue
-                if edit_cell is not None and edit_cell(cell):
-                    continue
-                if cell.data_type != "s" or not isinstance(
-                    cell.value, (str, CellRichText)
-                ):
-                    continue
-                updated = _edit_value(cell.value, edit, whole)
-                if updated is None:
-                    continue
-                if len(str(updated)) > _MAX_CELL_TEXT:
-                    raise ValueError("Rewritten XLSX cell exceeds the text limit")
-                cell.value = updated
-                # openpyxl can infer formulas or errors from restored strings.
-                cell.data_type = "s"
-
-        _prepare_workbook_for_write(workbook)
-        output = BytesIO()
-        workbook.save(output)
-        result = output.getvalue()
-        check_zip(result)
-        return result
+        for _, cell in _selected_cells(
+            workbook, sheet=sheet, rows=rows, columns=columns, header_rows=header_rows
+        ):
+            if edit_cell is not None and edit_cell(cell):
+                continue
+            if cell.data_type != "s" or not isinstance(cell.value, (str, CellRichText)):
+                continue
+            updated = _edit_value(cell.value, edit, whole)
+            if updated is None:
+                continue
+            if len(str(updated)) > _MAX_CELL_TEXT:
+                raise ValueError("Rewritten XLSX cell exceeds the text limit")
+            cell.value = updated
+            # openpyxl can infer formulas or errors from restored strings.
+            cell.data_type = "s"
+        return _save(workbook)
     finally:
         workbook.close()
 
@@ -273,6 +290,63 @@ def _writer(engine: str):
     raise ValueError("engine must be 'openpyxl' or 'umya'")
 
 
+def preview(
+    data: bytes,
+    *,
+    sheet: str | None = None,
+    rows: tuple[int, int] | None = None,
+    columns: tuple[int, int] | None = None,
+    header_rows: int = 1,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    detector: Detector | None = None,
+) -> tuple[TextMatch, ...]:
+    """Find matches in the default XLSX engine's PII scope without writing."""
+    _validate_scope(sheet, header_rows)
+    rows = _bounds(rows, _MAX_ROW, "rows")
+    columns = _bounds(columns, _MAX_COLUMN, "columns")
+    detect = document_detector(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        detector=detector,
+    )
+    native_numbers = _uses_numbers(numbers, policy)
+    matches = []
+    workbook = _load(data)
+    try:
+        for number, cell in _selected_cells(
+            workbook, sheet=sheet, rows=rows, columns=columns, header_rows=header_rows
+        ):
+            part = f"sheet:{number}"
+            if cell.data_type == "s" and isinstance(cell.value, (str, CellRichText)):
+                matches.extend(
+                    TextMatch(part, cell.coordinate, match.start, match.end, match.kind)
+                    for match in detect(str(cell.value))
+                )
+            elif (
+                native_numbers
+                and cell.data_type == "n"
+                and cell.value is not None
+                and cell.value != ""
+            ):
+                matches.append(
+                    TextMatch(
+                        part,
+                        cell.coordinate,
+                        0,
+                        len(_xlsx_cell_values.length_basis(cell)),
+                        "NUMBER",
+                    )
+                )
+    finally:
+        workbook.close()
+    return tuple(matches)
+
+
 def veil(
     data: bytes,
     store: KeysetWriter,
@@ -313,7 +387,9 @@ def veil(
         header_rows=header_rows,
         whole=mode == "all",
     )
-    if engine == "openpyxl" and (mode == "all_cells" or (mode == "pii" and veiler.numbers)):
+    if engine == "openpyxl" and (
+        mode == "all_cells" or (mode == "pii" and veiler.numbers)
+    ):
         rewrite = partial(
             rewrite,
             edit_cell=partial(_veil_cell, veiler=veiler, whole=mode == "all_cells"),

@@ -1,0 +1,584 @@
+{
+  "corpus.jsonl": {
+    "same_line": {
+      "scores": {
+        "CRLF/ADDRESS/all/forbidden_gold": 2,
+        "CRLF/ADDRESS/blank_line/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 2,
+        "CRLF/ADDRESS/gold": 2,
+        "CRLF/ADDRESS/table_item/forbidden_gold": 1,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_fn": 2,
+        "CRLF/ORG/gold": 2,
+        "CRLF/ORG/paragraph/forbidden_gold": 1,
+        "CRLF/ORG/partial": 2,
+        "CRLF/ORG/token_between/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 2,
+        "LF/ADDRESS/blank_line/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 2,
+        "LF/ADDRESS/gold": 2,
+        "LF/ADDRESS/table_item/forbidden_gold": 1,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_fn": 2,
+        "LF/ORG/gold": 2,
+        "LF/ORG/paragraph/forbidden_gold": 1,
+        "LF/ORG/partial": 2,
+        "LF/ORG/token_between/forbidden_gold": 1,
+        "same_line/ADDRESS/exact_tp": 1,
+        "same_line/ADDRESS/gold": 1,
+        "same_line/ORG/exact_fn": 1,
+        "same_line/ORG/exact_fp": 8,
+        "same_line/ORG/gold": 1
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "CRLF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      },
+      "diagnostics": {}
+    },
+    "022": {
+      "scores": {
+        "CRLF/ADDRESS/all/forbidden_gold": 2,
+        "CRLF/ADDRESS/blank_line/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 2,
+        "CRLF/ADDRESS/exact_fp": 2,
+        "CRLF/ADDRESS/gold": 2,
+        "CRLF/ADDRESS/partial": 2,
+        "CRLF/ADDRESS/table_item/forbidden_gold": 1,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_tp": 2,
+        "CRLF/ORG/gold": 2,
+        "CRLF/ORG/paragraph/forbidden_gold": 1,
+        "CRLF/ORG/token_between/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 2,
+        "LF/ADDRESS/blank_line/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 2,
+        "LF/ADDRESS/exact_fp": 2,
+        "LF/ADDRESS/gold": 2,
+        "LF/ADDRESS/partial": 2,
+        "LF/ADDRESS/table_item/forbidden_gold": 1,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_tp": 2,
+        "LF/ORG/gold": 2,
+        "LF/ORG/paragraph/forbidden_gold": 1,
+        "LF/ORG/token_between/forbidden_gold": 1,
+        "same_line/ADDRESS/exact_tp": 1,
+        "same_line/ADDRESS/gold": 1,
+        "same_line/ORG/exact_fn": 1,
+        "same_line/ORG/exact_fp": 4,
+        "same_line/ORG/gold": 1
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "CRLF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "LF/ADDRESS": {
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "LF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 4,
+        "independent_item": 2
+      }
+    },
+    "022_with_021": {
+      "scores": {
+        "CRLF/ADDRESS/all/forbidden_gold": 2,
+        "CRLF/ADDRESS/blank_line/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_tp": 2,
+        "CRLF/ADDRESS/gold": 2,
+        "CRLF/ADDRESS/table_item/forbidden_gold": 1,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_tp": 2,
+        "CRLF/ORG/gold": 2,
+        "CRLF/ORG/paragraph/forbidden_gold": 1,
+        "CRLF/ORG/token_between/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 2,
+        "LF/ADDRESS/blank_line/forbidden_gold": 1,
+        "LF/ADDRESS/exact_tp": 2,
+        "LF/ADDRESS/gold": 2,
+        "LF/ADDRESS/table_item/forbidden_gold": 1,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_tp": 2,
+        "LF/ORG/gold": 2,
+        "LF/ORG/paragraph/forbidden_gold": 1,
+        "LF/ORG/token_between/forbidden_gold": 1,
+        "same_line/ADDRESS/exact_tp": 1,
+        "same_line/ADDRESS/gold": 1,
+        "same_line/ORG/exact_fn": 1,
+        "same_line/ORG/exact_fp": 4,
+        "same_line/ORG/gold": 1
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "CRLF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "LF/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "LF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 4,
+        "independent_item": 2
+      }
+    },
+    "022_admin_variant": {
+      "scores": {
+        "CRLF/ADDRESS/all/forbidden_gold": 2,
+        "CRLF/ADDRESS/blank_line/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 2,
+        "CRLF/ADDRESS/exact_fp": 2,
+        "CRLF/ADDRESS/gold": 2,
+        "CRLF/ADDRESS/partial": 2,
+        "CRLF/ADDRESS/table_item/forbidden_gold": 1,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_tp": 2,
+        "CRLF/ORG/gold": 2,
+        "CRLF/ORG/paragraph/forbidden_gold": 1,
+        "CRLF/ORG/token_between/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 2,
+        "LF/ADDRESS/blank_line/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 2,
+        "LF/ADDRESS/exact_fp": 2,
+        "LF/ADDRESS/gold": 2,
+        "LF/ADDRESS/partial": 2,
+        "LF/ADDRESS/table_item/forbidden_gold": 1,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_tp": 2,
+        "LF/ORG/gold": 2,
+        "LF/ORG/paragraph/forbidden_gold": 1,
+        "LF/ORG/token_between/forbidden_gold": 1,
+        "same_line/ADDRESS/exact_tp": 1,
+        "same_line/ADDRESS/gold": 1,
+        "same_line/ORG/exact_fn": 1,
+        "same_line/ORG/exact_fp": 4,
+        "same_line/ORG/gold": 1
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "CRLF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "LF/ADDRESS": {
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "LF/ORG": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 4,
+        "independent_item": 2
+      }
+    }
+  },
+  "corpus.v2.jsonl": {
+    "same_line": {
+      "scores": {
+        "CRLF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "CRLF/ADDRESS/all/forbidden_gold": 5,
+        "CRLF/ADDRESS/count/forbidden_gold": 1,
+        "CRLF/ADDRESS/date/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 3,
+        "CRLF/ADDRESS/gold": 3,
+        "CRLF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "CRLF/ADDRESS/partial": 3,
+        "CRLF/ADDRESS/public_admin/forbidden_gold": 1,
+        "CRLF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "CRLF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_fn": 1,
+        "CRLF/ORG/gold": 1,
+        "CRLF/ORG/org_context_absent/forbidden_gold": 2,
+        "CRLF/ORG/partial": 1,
+        "CRLF/ORG/unmarked_heading/forbidden_gold": 1,
+        "CRLF/ORG/unmarked_list/forbidden_gold": 1,
+        "LF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 5,
+        "LF/ADDRESS/count/forbidden_gold": 1,
+        "LF/ADDRESS/date/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 3,
+        "LF/ADDRESS/gold": 3,
+        "LF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "LF/ADDRESS/partial": 3,
+        "LF/ADDRESS/public_admin/forbidden_gold": 1,
+        "LF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "LF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_fn": 1,
+        "LF/ORG/gold": 1,
+        "LF/ORG/org_context_absent/forbidden_gold": 2,
+        "LF/ORG/partial": 1,
+        "LF/ORG/unmarked_heading/forbidden_gold": 1,
+        "LF/ORG/unmarked_list/forbidden_gold": 1,
+        "multi_break/ADDRESS/exact_fn": 2,
+        "multi_break/ADDRESS/gold": 2,
+        "same_line/ADDRESS/exact_fp": 6,
+        "same_line/ADDRESS/exact_tp": 6,
+        "same_line/ADDRESS/gold": 6,
+        "same_line/ORG/exact_fp": 6
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "CRLF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "multi_break/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 0.5,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": null
+        }
+      },
+      "diagnostics": {}
+    },
+    "022": {
+      "scores": {
+        "CRLF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "CRLF/ADDRESS/all/forbidden_gold": 5,
+        "CRLF/ADDRESS/count/forbidden_gold": 1,
+        "CRLF/ADDRESS/date/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 1,
+        "CRLF/ADDRESS/exact_fp": 1,
+        "CRLF/ADDRESS/exact_tp": 2,
+        "CRLF/ADDRESS/gold": 3,
+        "CRLF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "CRLF/ADDRESS/partial": 1,
+        "CRLF/ADDRESS/public_admin/forbidden_gold": 1,
+        "CRLF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "CRLF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_fn": 1,
+        "CRLF/ORG/gold": 1,
+        "CRLF/ORG/org_context_absent/forbidden_gold": 2,
+        "CRLF/ORG/partial": 1,
+        "CRLF/ORG/unmarked_heading/forbidden_gold": 1,
+        "CRLF/ORG/unmarked_list/forbidden_gold": 1,
+        "LF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 5,
+        "LF/ADDRESS/count/forbidden_gold": 1,
+        "LF/ADDRESS/date/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 1,
+        "LF/ADDRESS/exact_fp": 1,
+        "LF/ADDRESS/exact_tp": 2,
+        "LF/ADDRESS/gold": 3,
+        "LF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "LF/ADDRESS/partial": 1,
+        "LF/ADDRESS/public_admin/forbidden_gold": 1,
+        "LF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "LF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_fn": 1,
+        "LF/ORG/gold": 1,
+        "LF/ORG/org_context_absent/forbidden_gold": 2,
+        "LF/ORG/partial": 1,
+        "LF/ORG/unmarked_heading/forbidden_gold": 1,
+        "LF/ORG/unmarked_list/forbidden_gold": 1,
+        "multi_break/ADDRESS/exact_fn": 2,
+        "multi_break/ADDRESS/gold": 2,
+        "multi_break/ADDRESS/partial": 2,
+        "same_line/ADDRESS/exact_fp": 2,
+        "same_line/ADDRESS/exact_tp": 6,
+        "same_line/ADDRESS/gold": 6,
+        "same_line/ORG/exact_fp": 6
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "CRLF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ADDRESS": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "LF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "multi_break/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 0.75,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": null
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 4,
+        "independent_item": 4
+      }
+    },
+    "022_with_021": {
+      "scores": {
+        "CRLF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "CRLF/ADDRESS/all/forbidden_gold": 5,
+        "CRLF/ADDRESS/count/forbidden_gold": 1,
+        "CRLF/ADDRESS/date/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fn": 1,
+        "CRLF/ADDRESS/exact_fp": 1,
+        "CRLF/ADDRESS/exact_tp": 2,
+        "CRLF/ADDRESS/gold": 3,
+        "CRLF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "CRLF/ADDRESS/partial": 1,
+        "CRLF/ADDRESS/public_admin/forbidden_gold": 1,
+        "CRLF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "CRLF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_fn": 1,
+        "CRLF/ORG/gold": 1,
+        "CRLF/ORG/org_context_absent/forbidden_gold": 2,
+        "CRLF/ORG/partial": 1,
+        "CRLF/ORG/unmarked_heading/forbidden_gold": 1,
+        "CRLF/ORG/unmarked_list/forbidden_gold": 1,
+        "LF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "LF/ADDRESS/all/forbidden_gold": 5,
+        "LF/ADDRESS/count/forbidden_gold": 1,
+        "LF/ADDRESS/date/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fn": 1,
+        "LF/ADDRESS/exact_fp": 1,
+        "LF/ADDRESS/exact_tp": 2,
+        "LF/ADDRESS/gold": 3,
+        "LF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "LF/ADDRESS/partial": 1,
+        "LF/ADDRESS/public_admin/forbidden_gold": 1,
+        "LF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "LF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_fn": 1,
+        "LF/ORG/gold": 1,
+        "LF/ORG/org_context_absent/forbidden_gold": 2,
+        "LF/ORG/partial": 1,
+        "LF/ORG/unmarked_heading/forbidden_gold": 1,
+        "LF/ORG/unmarked_list/forbidden_gold": 1,
+        "multi_break/ADDRESS/exact_fn": 2,
+        "multi_break/ADDRESS/gold": 2,
+        "multi_break/ADDRESS/partial": 2,
+        "same_line/ADDRESS/exact_fp": 2,
+        "same_line/ADDRESS/exact_tp": 6,
+        "same_line/ADDRESS/gold": 6,
+        "same_line/ORG/exact_fp": 6
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "CRLF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ADDRESS": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "LF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "multi_break/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 0.75,
+          "recall": 1.0
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": null
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 4,
+        "independent_item": 4
+      }
+    },
+    "022_admin_variant": {
+      "scores": {
+        "CRLF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "CRLF/ADDRESS/admin_variant/forbidden_hit": 1,
+        "CRLF/ADDRESS/all/forbidden_gold": 5,
+        "CRLF/ADDRESS/all/forbidden_hit": 1,
+        "CRLF/ADDRESS/count/forbidden_gold": 1,
+        "CRLF/ADDRESS/date/forbidden_gold": 1,
+        "CRLF/ADDRESS/exact_fp": 2,
+        "CRLF/ADDRESS/exact_tp": 3,
+        "CRLF/ADDRESS/gold": 3,
+        "CRLF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "CRLF/ADDRESS/public_admin/forbidden_gold": 1,
+        "CRLF/ADDRESS/public_admin/forbidden_hit": 1,
+        "CRLF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "CRLF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "CRLF/ORG/all/forbidden_gold": 2,
+        "CRLF/ORG/exact_fn": 1,
+        "CRLF/ORG/gold": 1,
+        "CRLF/ORG/org_context_absent/forbidden_gold": 2,
+        "CRLF/ORG/partial": 1,
+        "CRLF/ORG/unmarked_heading/forbidden_gold": 1,
+        "CRLF/ORG/unmarked_list/forbidden_gold": 1,
+        "LF/ADDRESS/admin_variant/forbidden_gold": 1,
+        "LF/ADDRESS/admin_variant/forbidden_hit": 1,
+        "LF/ADDRESS/all/forbidden_gold": 5,
+        "LF/ADDRESS/all/forbidden_hit": 1,
+        "LF/ADDRESS/count/forbidden_gold": 1,
+        "LF/ADDRESS/date/forbidden_gold": 1,
+        "LF/ADDRESS/exact_fp": 2,
+        "LF/ADDRESS/exact_tp": 3,
+        "LF/ADDRESS/gold": 3,
+        "LF/ADDRESS/numbered-item/forbidden_gold": 1,
+        "LF/ADDRESS/public_admin/forbidden_gold": 1,
+        "LF/ADDRESS/public_admin/forbidden_hit": 1,
+        "LF/ADDRESS/separate_addresses/forbidden_gold": 1,
+        "LF/ADDRESS/unrelated_number/forbidden_gold": 3,
+        "LF/ORG/all/forbidden_gold": 2,
+        "LF/ORG/exact_fn": 1,
+        "LF/ORG/gold": 1,
+        "LF/ORG/org_context_absent/forbidden_gold": 2,
+        "LF/ORG/partial": 1,
+        "LF/ORG/unmarked_heading/forbidden_gold": 1,
+        "LF/ORG/unmarked_list/forbidden_gold": 1,
+        "multi_break/ADDRESS/exact_fn": 2,
+        "multi_break/ADDRESS/gold": 2,
+        "multi_break/ADDRESS/partial": 2,
+        "same_line/ADDRESS/exact_fn": 2,
+        "same_line/ADDRESS/exact_tp": 4,
+        "same_line/ADDRESS/gold": 6,
+        "same_line/ADDRESS/partial": 2,
+        "same_line/ORG/exact_fp": 6
+      },
+      "exact_rates": {
+        "CRLF/ADDRESS": {
+          "precision": 0.6,
+          "recall": 1.0
+        },
+        "CRLF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "LF/ADDRESS": {
+          "precision": 0.6,
+          "recall": 1.0
+        },
+        "LF/ORG": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "multi_break/ADDRESS": {
+          "precision": null,
+          "recall": 0.0
+        },
+        "same_line/ADDRESS": {
+          "precision": 1.0,
+          "recall": 0.6666666666666666
+        },
+        "same_line/ORG": {
+          "precision": 0.0,
+          "recall": null
+        }
+      },
+      "diagnostics": {
+        "same_kind_contained": 8,
+        "independent_item": 4
+      }
+    }
+  }
+}

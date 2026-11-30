@@ -126,12 +126,18 @@ def veil(
         detector=detector,
     )
     edits = pseudonymizer.edits(text, False)
+    return _save_text_edits(text, edits, pseudonymizer, store)
+
+
+def _save_text_edits(
+    text: str, edits: list[TextEdit], veiler: _Pseudonymizer, store: KeysetWriter
+) -> PseudonymizedText:
     masked = apply_edits(text, edits)
-    if token_mode == "length":
-        _save_length_text(text, masked, edits, pseudonymizer.keyset_id, store)
+    if veiler.token_mode == "length":
+        _save_length_text(text, masked, edits, veiler.keyset_id, store)
     else:
-        pseudonymizer.save(store)
-    return PseudonymizedText(masked, pseudonymizer.keyset_id)
+        veiler.save(store)
+    return PseudonymizedText(masked, veiler.keyset_id)
 
 
 def _veil_file(

@@ -1,7 +1,7 @@
 """Selection of regions, languages, kinds, and word masking for detection."""
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import MISSING, dataclass, fields
 from typing import Literal, get_args
 
 from ._fields import FIELD_KINDS
@@ -12,9 +12,11 @@ Language = Literal["en", "ko"]
 WordLevel = Literal["none", "low", "medium", "high", "xhigh"]
 MaskMode = Literal["pii", "all"]
 
+_KOREAN_PROSE_KINDS = frozenset({"NAME", "ADDRESS", "ORG"})
 PII_KINDS = (
     FIELD_KINDS
     | REGIONAL_KINDS
+    | _KOREAN_PROSE_KINDS
     | {"RRN", "BIZNO", "CARD", "DICTIONARY", "NUMBER", "PROPER_NOUN", "NOUN", "WORD"}
 )
 
@@ -41,6 +43,30 @@ class DetectionPolicy:
     kinds: Collection[str] | None = None
     numbers: bool = False
     sensitive_fields: bool | None = None
+    korean_prose: bool = False
+
+    def __setstate__(self, state: object) -> None:
+        if not isinstance(state, list):
+            raise TypeError("DetectionPolicy pickle state must be a list")
+        policy_fields = fields(self)
+        # Keep the original six fields mandatory. Later fields are appended in order.
+        if not 6 <= len(state) <= len(policy_fields):
+            raise ValueError(
+                "DetectionPolicy pickle state must contain between 6 and "
+                f"{len(policy_fields)} fields"
+            )
+        for field, value in zip(policy_fields, state):
+            object.__setattr__(self, field.name, value)
+        for field in policy_fields[len(state) :]:
+            value = field.default
+            if value is MISSING:
+                if field.default_factory is MISSING:
+                    raise ValueError(
+                        f"DetectionPolicy pickle state is missing {field.name}"
+                    )
+                value = field.default_factory()
+            object.__setattr__(self, field.name, value)
+        self.__post_init__()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -59,6 +85,8 @@ class DetectionPolicy:
             )
         if type(self.numbers) is not bool:
             raise TypeError("numbers must be a boolean")
+        if type(self.korean_prose) is not bool:
+            raise TypeError("korean_prose must be a boolean")
         if (
             self.sensitive_fields is not None
             and type(self.sensitive_fields) is not bool

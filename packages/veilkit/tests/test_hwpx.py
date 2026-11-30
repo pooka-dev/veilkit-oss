@@ -4,6 +4,7 @@ from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 try:
@@ -12,6 +13,7 @@ except ImportError as error:
     raise unittest.SkipTest("Install veilkit[hwpx]") from error
 
 from veilkit import DetectionPolicy, SQLiteKeysetStore, hwpx
+from veilkit.documents import TextMatch
 
 _NS = {
     "hp": "http://www.hancom.co.kr/hwpml/2011/paragraph",
@@ -78,6 +80,17 @@ class HwpxTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
+
+    def test_preview_uses_editable_sections_and_preserves_control_boundaries(self):
+        source = _make_hwpx(_section(
+            "<hp:p><hp:run><hp:t>sample@</hp:t></hp:run>"
+            "<hp:run><hp:t>example.org</hp:t></hp:run></hp:p>"
+            "<hp:p><hp:run><hp:t>other@<hp:tab/>example.org</hp:t></hp:run></hp:p>"
+        ))
+        with patch("veilkit.documents.hwpx._write_section", side_effect=AssertionError):
+            self.assertEqual(
+                hwpx.preview(source), (TextMatch(_SECTION, "p1.1", 0, 18, "EMAIL"),)
+            )
 
     def test_mapped_ipv6_across_runs_preserves_port(self):
         source = _make_hwpx(_section(

@@ -1,12 +1,15 @@
 """Container validation and text-run editing for document parsers."""
 
+from collections.abc import Iterable, Iterator
 from io import BytesIO
 from pathlib import PurePosixPath
 from stat import S_ISLNK
-from typing import Protocol
+from typing import Protocol, TypeVar
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
-from .._edits import EditText
+from .._edits import EditText, TextEdit
+
+_T = TypeVar("_T")
 
 
 def check_zip(data: bytes) -> None:
@@ -42,13 +45,33 @@ class _TextNode(Protocol):
     text: str | None
 
 
+def text_groups(nodes: Iterable[_T | None]) -> Iterator[list[_T]]:
+    """Group editable runs separated by a non-text control."""
+    group: list[_T] = []
+    for node in nodes:
+        if node is not None:
+            group.append(node)
+        elif group:
+            yield group
+            group = []
+    if group:
+        yield group
+
+
 def rewrite_text_nodes(nodes: list[_TextNode], edit: EditText) -> bool:
     """Assign replacements to their first run and preserve unaffected runs."""
     original = "".join(node.text or "" for node in nodes)
     edits = edit(original, False)
     if not edits:
         return False
+    apply_text_node_edits(nodes, original, edits)
+    return True
 
+
+def apply_text_node_edits(
+    nodes: list[_TextNode], original: str, edits: list[TextEdit]
+) -> None:
+    """Distribute known text edits across their original runs."""
     index = 0
     offset = 0
     for node in nodes:
@@ -66,4 +89,3 @@ def rewrite_text_nodes(nodes: list[_TextNode], edit: EditText) -> bool:
         parts.append(original[cursor:limit])
         node.text = "".join(parts)
         offset = limit
-    return True
