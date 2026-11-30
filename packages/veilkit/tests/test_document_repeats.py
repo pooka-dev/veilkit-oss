@@ -207,6 +207,7 @@ class OfficeRepeatTests(unittest.TestCase):
         doc = Document()
         doc.add_paragraph(SEED)
         doc.add_paragraph("결재 정하늘")
+        doc.add_paragraph("회의에서 규정하고 결정하였다")
         ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         footnote = (
             f'<w:footnotes xmlns:w="{ns}"><w:footnote w:id="1"><w:p>'
@@ -232,6 +233,8 @@ class OfficeRepeatTests(unittest.TestCase):
         masked = Document(BytesIO(result.data))
         token = masked.paragraphs[0].text.removeprefix("담당자 ").removesuffix("에게 연락하세요.")
         self.assertEqual(masked.paragraphs[1].text, "결재 " + token)
+        self.assertEqual(masked.paragraphs[2].text, "회의에서 규정하고 결정하였다")
+        self.assertNotIn("정하", self.store._load(result.keyset_id).values())
         for data, expected in (
             (result.data, token),
             (docx.unveil(result.data, result.keyset_id, self.store), NAME),

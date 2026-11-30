@@ -315,27 +315,47 @@ def protect(
             for start, end in matcher.spans(text[offset:limit]):
                 yield offset + start, offset + end
 
-    def merged_ranges(text, ranges):
+    # Expand a direct detection only when an overlapping known value reaches
+    # outside it. Disjoint occurrences belong to the document-wide pass.
+    replay_needed = False
+    effective = set()
+    for text, direct in detected.items():
+        expanded = sorted(direct)
+        if len(expanded) != 1 or expanded[0] != (0, len(text)):
+            found = iter(repeats(text))
+            repeat = next(found, None)
+            for index, (start, end) in enumerate(expanded):
+                while repeat and repeat[1] <= start:
+                    repeat = next(found, None)
+                while repeat and repeat[0] < end:
+                    start = min(start, repeat[0])
+                    end = max(end, repeat[1])
+                    if repeat[1] >= expanded[index][1]:
+                        break
+                    repeat = next(found, None)
+                expanded[index] = (start, end)
         merged = []
-        for start, end in sorted((*ranges, *repeats(text))):
+        for start, end in expanded:
             if merged and start < merged[-1][1]:
-                merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
             else:
                 merged.append((start, end))
-        return merged
+        effective.update(text[start:end] for start, end in merged
+                         if (start, end) not in direct or text[start:end] in originals)
+        if set(merged) != direct:
+            replay_needed = True
+            detected[text] = set(merged)
 
-    # Usually the first rewrite has already covered the full spans. Only an
-    # overlapping, partially detected value needs replay from the original.
-    if any(set(merged_ranges(text, ranges)) - ranges for text, ranges in detected.items()):
+    if replay_needed:
+        originals = effective
+        matcher = KnownValueMatcher(originals)
+        veiler.ordinals.clear()
 
         def replay(text: str, _: bool) -> list[TextEdit]:
-            return [
-                (start, end, veiler.token(text[start:end]))
-                for start, end in merged_ranges(text, detected.get(text, ()))
-            ]
+            return [(start, end, veiler.token(text[start:end]))
+                    for start, end in sorted(detected.get(text, ()))]
 
         candidate = rewrite(source, replay)
-        matcher = KnownValueMatcher(originals)
 
     def replace(text: str, _: bool) -> list[TextEdit]:
         return [(start, end, veiler.token(text[start:end])) for start, end in repeats(text)]
