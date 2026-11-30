@@ -3,6 +3,7 @@
 import json
 import unittest
 from io import BytesIO
+from itertools import permutations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -77,6 +78,23 @@ class ExternalLinkTests(unittest.TestCase):
                 ):
                     docx.veil(data, self.store, detector=detect)
 
+    def test_utf8_token_wins_when_three_views_match_the_same_range(self):
+        prefix = "https://sample.test/?q="
+        target = prefix + "Jos%C3%A9+Kim"
+        utf8_value = "José Kim"
+        for values in permutations((utf8_value, "Jos챕 Kim", "JosÃ© Kim")):
+            with self.subTest(values=values):
+                data, rel, detect = self.source(target, values)
+                result = docx.veil(data, self.store, detector=detect)
+                masked = Document(BytesIO(result.data))
+                tokens = [paragraph.text for paragraph in masked.paragraphs]
+                self.assertTrue(all(token.startswith("[[veilkit:") for token in tokens))
+                self.assertEqual(len(set(tokens)), 3)
+                expected = prefix + quote(tokens[values.index(utf8_value)], safe="")
+                self.assertEqual(masked.part.rels[rel].target_ref, expected)
+                restored = docx.unveil(result.data, result.keyset_id, self.store)
+                self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
+
     def test_unsupported_percent_encodings_fail_before_saving(self):
         for value, spelling, reason in (
             (
@@ -85,6 +103,9 @@ class ExternalLinkTests(unittest.TestCase):
                 "non-text percent escapes",
             ),
             ("John Smith", "John%FF%01Smith", "non-text percent escapes"),
+            # Standalone bytes avoid a valid CP949 lead/trail pair.
+            ("John Smith", "%81", "non-text percent escapes"),
+            ("John Smith", "%9D", "non-text percent escapes"),
             ("John Smith", quote_from_bytes("John Smith".encode("utf-16-le"), safe=""), "NUL"),
             ("정하늘", "%uC815%uD558%uB298", "%u escapes"),
             ("정하늘", "%25UC815%25UD558%25UB298", "%u escapes"),
