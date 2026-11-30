@@ -357,6 +357,7 @@ class RepeatScopeTests(unittest.TestCase):
 
     def test_percent_encoded_mailbox_and_nested_local_part_use_mailbox_token(self):
         from urllib.parse import unquote
+
         from docx import Document
         from docx.opc.constants import RELATIONSHIP_TYPE
         from veilkit import docx
@@ -364,12 +365,39 @@ class RepeatScopeTests(unittest.TestCase):
         doc = Document()
         for text in ("jane@example.test", "jane"):
             doc.add_paragraph(text)
-        rel = doc.part.relate_to("mailto:jane%40example.test", RELATIONSHIP_TYPE.HYPERLINK,
-                                 is_external=True)
+        rel = doc.part.relate_to(
+            "mailto:jane%40example.test", RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+        )
         data = BytesIO()
         doc.save(data)
-        result = docx.veil(data.getvalue(), self.store,
-                           detector=lambda text: [PiiMatch(0, 4, "PER")] if text == "jane" else [])
+        result = docx.veil(
+            data.getvalue(),
+            self.store,
+            detector=lambda text: [PiiMatch(0, 4, "PER")] if text == "jane" else [],
+        )
         masked = Document(BytesIO(result.data))
         target = masked.part.rels[rel].target_ref
         self.assertEqual(unquote(target), "mailto:" + masked.paragraphs[0].text)
+
+    def test_common_words_starting_with_a_known_name_are_conservatively_masked(self):
+        from docx import Document
+        from veilkit import KnownValueMatcher, docx
+
+        ordinary = ("이사회", "이사장", "이사철", "이사비")
+        left_attached = ("상임이사", "부이사")
+        matcher = KnownValueMatcher(["이사"])
+        self.assertEqual(sum(bool(matcher.spans(w)) for w in ordinary), 0)
+        self.assertEqual(sum(bool(matcher.residues(w)) for w in ordinary), len(ordinary))
+        doc = Document()
+        for text in ("성명 이사", *ordinary, *left_attached):
+            doc.add_paragraph(text)
+        data = BytesIO()
+        doc.save(data)
+        result = docx.veil(
+            data.getvalue(),
+            self.store,
+            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "성명 이사" else [],
+        )
+        masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
+        token = masked[0][3:]
+        self.assertEqual(masked[1:], [*(token + w[2:] for w in ordinary), *left_attached])
