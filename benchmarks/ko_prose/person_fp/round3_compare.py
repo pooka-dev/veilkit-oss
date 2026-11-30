@@ -1,6 +1,7 @@
 """Run the frozen 024 round-three matrix and emit group statistics only."""
 
 import argparse
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
@@ -55,6 +56,7 @@ def run(bundle, e0, split):
     results = {}
     for suite, rows in datasets(e0, split):
         scored = {arm: [] for arm in candidates}
+        digests = {arm: hashlib.sha256() for arm in candidates}
         for row in rows:
             for arm, candidate in candidates.items():
                 plan = review_plan(
@@ -63,9 +65,19 @@ def run(bundle, e0, split):
                 if suite.startswith("E0/"):
                     verify_structured(row["text"], plan)
                 scored[arm].append(assess(row, plan))
+                spans = [(m.start, m.end, m.kind, m.sources) for m in plan.candidates]
+                digests[arm].update(
+                    (
+                        json.dumps([row["id"], spans], separators=(",", ":")) + "\n"
+                    ).encode()
+                )
         base = scored["B-public/off"]
         results[suite] = {
-            arm: {"counts": summarize(cases), **intervals(rows, base, cases)}
+            arm: {
+                "plan_sha256": digests[arm].hexdigest(),
+                "counts": summarize(cases),
+                **intervals(rows, base, cases),
+            }
             for arm, cases in scored.items()
         }
     return results

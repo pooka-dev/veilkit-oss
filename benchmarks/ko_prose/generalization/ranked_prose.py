@@ -8,7 +8,7 @@ from veilkit import PiiMatch
 from veilkit._detection import _untokenized_ranges
 from veilkit._ko_prose import _NONPERSON
 
-from .fp_reduction import _HANGUL, _nonperson, _public_body, _word_start
+from .fp_reduction import _HANGUL, _LEFT_WORD, _nonperson, _public_body, _word_start
 from .improved_rules import (
     _ORG_SUFFIX,
     _PARTICLE,
@@ -123,23 +123,35 @@ def _in_ranges(match, public_ranges, public_starts):
     return index >= 0 and match.end <= public_ranges[index][1]
 
 
+def _org_proposals(text, matches):
+    # A correction needs a contained ORG proposal in the same Hangul word.
+    for match in matches:
+        if match.kind != "ORG" or not "가" <= text[match.start] <= "힣":
+            continue
+        preceding = _LEFT_WORD.search(text, max(0, match.start - 32), match.start)
+        start = preceding.start() if preceding else match.start
+        org = _ORG_WORD.match(text, start)
+        if org is not None and org.end() >= match.end:
+            yield PiiMatch(start, org.end(), "ORG")
+
+
 def _score(text, match, margins, designated_public):
+    if designated_public(match):
+        return MIN_SCORE - 1
     margin = margins.get(match)
     score = 4.8 if margin is None else MIN_SCORE + 3 * margin / (2 + margin)
-    if designated_public(match):
-        score -= 4
-    elif _public_body(text, match):
+    if _public_body(text, match):
         score -= 2.5
     if match.kind == "NAME":
         value = text[match.start : match.end]
-        if any(unicodedata.category(char) == "So" for char in value):
-            score -= 3
         if _HANGUL.fullmatch(value):
             start = _word_start(text, match.start)
             right = _HANGUL.match(text, match.end, min(len(text), match.end + 20))
             end = right.end() if right else match.end
             if _nonperson(text, match, start, end):
                 score -= 1.8
+        elif any(unicodedata.category(char) == "So" for char in value):
+            return MIN_SCORE - 1
     return score
 
 
@@ -164,7 +176,7 @@ def ranked_matches(text, matches, builtins, margins, *, option, seeds=()):
         text, matches, roles, builtins, allow_compounds=is_r3
     )
     if option != "r3-person":
-        orgs = (PiiMatch(m.start(), m.end(), "ORG") for m in _ORG_WORD.finditer(text))
+        orgs = _org_proposals(text, matches)
         protected = sorted([*builtins, *explicit], key=lambda match: match.start)
         matches, _ = _reconcile(text, matches, orgs, protected)
     if seeds:
