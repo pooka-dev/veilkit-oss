@@ -59,7 +59,7 @@ candidate_source=c731fc61ca95f13ce8e1c265ff64bf48f4353c4a
 p=benchmarks/ko_prose/person_fp
 run_dir=$(mktemp -d)
 mkdir "$run_dir/home" "$run_dir/tmp" "$run_dir/src"
-sh "$p/round7_archive.sh" "$candidate_source" > "$run_dir/r7.tar"
+git show "$candidate_source:$p/round7_archive.sh" | sh -s "$candidate_source" > "$run_dir/r7.tar"
 expected=41fdd1f1299360ff372712638266bb4d6dbb653bf5477faf7da40a5bd1f49824
 (cd "$run_dir" && echo "$expected  r7.tar" | shasum -a 256 -c -)
 tar xf "$run_dir/r7.tar" -C "$run_dir/src"

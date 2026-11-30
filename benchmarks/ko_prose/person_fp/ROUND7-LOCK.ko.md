@@ -1,13 +1,13 @@
 # 024 r7 동결 기록 양식
 
-상태 **동결 보류**. [리뷰 1차 반영 결과](ROUND7-REVIEW-R1.ko.md)의 개선은 tune 81문서 중 두 건의 FP 감소다. 독립 리뷰와 저부하 성능 판정이 남아 있다. 기존 공개 check는 회귀 자료다.
+상태 **동결 보류**. [공식 명칭 목록 실험](ROUND7-OFFICIAL-NAMES.ko.md)의 개선은 tune 81문서 중 세 건의 FP 감소다. 독립 리뷰와 저부하 성능 판정이 남아 있다. 기존 공개 check는 회귀 자료다.
 
 | 동결 기록 | 값 |
 | --- | --- |
 | 동결 당시 깨끗한 HEAD의 전체 커밋 SHA | 대기 |
 | Git 버전 | 대기 |
 | 그 HEAD에서 생성한 `candidate-r7.tar` SHA-256 | 대기 |
-| `generalization/round7_policy.py` 및 `person_fp/review.py` SHA-256 | 대기 |
+| `generalization/round7_policy.py` · `generalization/round7_public_names.py` · `person_fp/review.py` SHA-256 | 대기 |
 | 하니스 파일별 SHA-256 | 대기 |
 | 동결 외부 기록 UTC 및 관제 메시지 식별자 | 대기 |
 | 2차 독립 리뷰 판정 및 앵커 | 대기 |
@@ -30,6 +30,7 @@ hash_file() {
   git show "$source_sha:$1" | shasum -a 256
 }
 hash_file "$p/generalization/round7_policy.py"
+hash_file "$p/generalization/round7_public_names.py"
 for name in review round7_compare compare round6_compare round5_compare calibration round3_fixtures round7_probes round7_performance performance
 do
   hash_file "$p/person_fp/$name.py"
