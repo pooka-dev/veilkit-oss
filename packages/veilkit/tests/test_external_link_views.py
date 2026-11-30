@@ -53,6 +53,11 @@ class ExternalLinkTests(unittest.TestCase):
             ("jane@aé.test", "mailto:", "jane@XN--A-BGA.test"),
             ("jane%41@example.test", "mailto:", "jane%41@example.test"),
             ("정하늘", "https://sample.test/?q=", quote("정하늘")),
+            ("정하늘", "https://sample.test/?q=", "%C1%A4%C7%CF%B4%C3"),
+            ("홍철", "https://sample.test/?q=", "%C8%AB%C3%B6"),
+            ("황호", "https://sample.test/?q=", "%C8%B2%C8%A3"),
+            ("홍철", "https://sample.test/?q=", "%25C8%25AB%25C3%25B6"),
+            ("갂갃", "https://sample.test/?q=", "%81A%81B"),
         ):
             target = prefix + spelling
             with self.subTest(target=target):
@@ -72,10 +77,13 @@ class ExternalLinkTests(unittest.TestCase):
 
     def test_unsupported_percent_encodings_fail_before_saving(self):
         for value, spelling, reason in (
-            ("정하늘", "%C1%A4%C7%CF%B4%C3", "non-UTF-8"),
-            ("정하늘", "%25C1%25A4%25C7%25CF%25B4%25C3", "non-UTF-8"),
-            ("José Kim", "Jos%E9+Kim", "non-UTF-8"),
-            ("정하늘", quote_from_bytes("정하늘".encode("utf-16-be"), safe=""), "non-UTF-8"),
+            ("José Kim", "Jos%E9+Kim", "outside UTF-8 and CP949"),
+            (
+                "정하늘",
+                quote_from_bytes("정하늘".encode("utf-16-be"), safe=""),
+                "outside UTF-8 and CP949",
+            ),
+            ("John Smith", "John%C0%AE%FFSmith", "outside UTF-8 and CP949"),
             ("John Smith", quote_from_bytes("John Smith".encode("utf-16-le"), safe=""), "NUL"),
             ("정하늘", "%uC815%uD558%uB298", "%u escapes"),
             ("정하늘", "%25UC815%25UD558%25UB298", "%u escapes"),
@@ -92,17 +100,41 @@ class ExternalLinkTests(unittest.TestCase):
                         docx.veil(data, self.store, detector=detect)
                     save.assert_not_called()
 
-    def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
-        target = "https://sample.test/Ann%20Lee%20Kim"
-        data, rel, detect = self.source(target, ("Ann%20Lee", "Lee Kim"))
+    def test_public_legacy_link_is_preserved_next_to_encoded_identity(self):
+        prefix = "https://sample.test/?q=%B0%CB%BB%F6&name="
+        suffix = "&emoji=%F0%9F%98%80&ref=%7E"
+        target = prefix + "%C8%AB%C3%B6" + suffix
+        data, rel, detect = self.source(target, ("홍철",))
         result = docx.veil(data, self.store, detector=detect)
         masked = Document(BytesIO(result.data))
-        self.assertRegex(
-            unquote(masked.part.rels[rel].target_ref),
-            r"^https://sample\.test/\[\[veilkit:[0-9a-f]+:\d+\]\]$",
-        )
+        token = quote(masked.paragraphs[0].text, safe="")
+        self.assertEqual(masked.part.rels[rel].target_ref, prefix + token + suffix)
         restored = docx.unveil(result.data, result.keyset_id, self.store)
         self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
+
+    def test_overlapping_raw_and_decoded_hits_cover_the_entire_union(self):
+        for raw, name in (("Lee", "Lee"), ("%C1%A4%C7%CF%B4%C3", "정하늘")):
+            with self.subTest(name=name):
+                target = f"https://sample.test/Ann%20{raw}%20Kim"
+                data, rel, detect = self.source(target, (f"Ann%20{raw}", f"{name} Kim"))
+                result = docx.veil(data, self.store, detector=detect)
+                masked = Document(BytesIO(result.data))
+                self.assertRegex(
+                    unquote(masked.part.rels[rel].target_ref),
+                    r"^https://sample\.test/\[\[veilkit:[0-9a-f]+:\d+\]\]$",
+                )
+                restored = docx.unveil(result.data, result.keyset_id, self.store)
+                self.assertEqual(Document(BytesIO(restored)).part.rels[rel].target_ref, target)
+
+    def test_ambiguous_overlap_is_rejected_before_saving(self):
+        raw = "Ann%20%C8%AB%C3%B6"
+        data, _, detect = self.source(f"https://sample.test/{raw}%20Kim", (raw, "홍철 Kim"))
+        with (
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "decode overlapping values unambiguously"),
+        ):
+            docx.veil(data, self.store, detector=detect)
+        save.assert_not_called()
 
     def test_unrepresentable_cuts_and_uninspectable_encodings_are_rejected(self):
         for target, value, reason in (
