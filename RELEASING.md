@@ -4,6 +4,8 @@
 
 Use the same release version in the core and both native `pyproject.toml` files and update both native Cargo manifests. Stable versions such as `0.1.0` match across all five manifests. For a release candidate, Python uses `0.2.0rc1` and Rust uses `0.2.0-rc.1`. The Git tag is the Python version prefixed with `v`.
 
+Preview the eight manifest and lockfile changes with `python scripts/release/bump_version.py --dry-run <version>`. Save its output to a patch and use `git apply --check` to validate it.
+
 After changing versions, run:
 
 ```sh
@@ -24,6 +26,7 @@ The bundle is assembled after these checks pass.
 | Distribution | Release runners | CPython |
 | --- | --- | --- |
 | Core wheel and source distribution | Linux x64, macOS ARM64, Windows x64 | 3.11 and 3.14 |
+| Core wheel and source distribution | Linux x64 | 3.12 and 3.13 |
 | Native formats and XLSX wheels (`cp311-abi3`) | Linux x64, macOS ARM64, Windows x64 | 3.12 |
 
 Each core check verifies the wheel and sdist against their SHA-256 entries. It installs the base wheel with pip offline, then installs each distribution with `[encryption]` in a fresh environment. It checks exact detection, masking, restoration from a reopened SQLite store, and rejection of the wrong key. The wheel check also runs the Python quickstarts from both repository READMEs and the package README. To repeat the check against downloaded assets from a checkout, run `python scripts/check_core_distribution.py <assets-directory> <version>` with the Python version you want to test. Installing the encryption dependencies and building the sdist use the package index.
