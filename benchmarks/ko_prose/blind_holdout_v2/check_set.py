@@ -439,7 +439,7 @@ def main(argv=None):
     for sec, name, minimum, actual, _ in unmet:
         print(f"UNMET {sec} / {name}: required {minimum}, actual {actual}")
     if args.write_stats:
-        (args.dir / "STATS.md").write_text(render_stats(st, args.dir) + "\n", encoding="utf-8")
+        (args.dir / "STATS.md").write_text(render_stats(st, args.dir).rstrip("\n") + "\n", encoding="utf-8")
     print(f"{len(corpus)} documents, {len(labels)} spans, {len(errors)} errors, {len(unmet)} unmet requirements")
     return 1 if errors or unmet else 0
 
