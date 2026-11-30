@@ -14,11 +14,11 @@ _DOC = re.compile(rb'^\{"doc_id": "([A-Z0-9-]+)", "split": "(tune|check)", ')
 _LABEL = re.compile(rb'^\{"doc_id": "([A-Z0-9-]+)", ')
 
 
-def read_split(split):
+def read_split(split, *, data=DATA, corpus_sha=CORPUS_SHA, labels_sha=LABELS_SHA):
     if split not in {"tune", "check"}:
         raise ValueError("Expected tune or check")
     documents = {}
-    for line in verified_bytes(DATA / "corpus.jsonl", CORPUS_SHA).splitlines():
+    for line in verified_bytes(data / "corpus.jsonl", corpus_sha).splitlines():
         header = _DOC.match(line)
         if header is None:
             raise ValueError("Invalid calibration document header")
@@ -27,7 +27,7 @@ def read_split(split):
             documents[header[1]] = document
 
     labels = defaultdict(list)
-    for line in verified_bytes(DATA / "labels.jsonl", LABELS_SHA).splitlines():
+    for line in verified_bytes(data / "labels.jsonl", labels_sha).splitlines():
         header = _LABEL.match(line)
         if header is None:
             raise ValueError("Invalid calibration label header")
