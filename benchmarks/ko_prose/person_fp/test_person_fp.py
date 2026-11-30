@@ -38,16 +38,22 @@ class PersonFalsePositiveTests(unittest.TestCase):
                 filtered = self.candidate(
                     profile, [public, private, address], "public-context"
                 )
-                self.assertIn(
-                    public,
-                    plan_spans(review_plan(baseline, text, policy_version="test/base")),
+                unchanged = plan_spans(
+                    review_plan(baseline, text, policy_version="test/base")
                 )
+                self.assertIn(public, unchanged)
                 actual = plan_spans(
                     review_plan(filtered, text, policy_version="test/public")
                 )
                 self.assertNotIn(public, actual)
                 self.assertIn(private, actual)
-                self.assertIn(address, actual)
+                self.assertEqual(actual, [span for span in unchanged if span != public])
+                self.assertTrue(
+                    any(
+                        span.kind == "ADDRESS" and span.start == address.start
+                        for span in actual
+                    )
+                )
 
     def test_title_fragment_and_contextual_name_repair(self):
         text = "조리사님께 전달했다. 기록에 서명한 피다온이었다. 명수 씨는 기다렸다."
@@ -63,16 +69,17 @@ class PersonFalsePositiveTests(unittest.TestCase):
         self.assertEqual(actual, [fixed, name])
 
     def test_context_free_name_and_line_boundary(self):
-        text = "공개 기관명:\n물결조사센터. 조리사 씨, 박온은 참석했다."
+        text = "공개 기관명:\n물결조사센터. 조리사 씨, 박온은 참석했다. 김은 서명했다."
         organization = match(text, "물결조사센터", "ORG")
         name = match(text, "조리사")
         short_name = match(text, "박온")
+        surname = match(text, "김")
         candidate = self.candidate(
-            "B-public", [organization, name, short_name], "combined"
+            "B-public", [organization, name, short_name, surname], "combined"
         )
         self.assertEqual(
             plan_spans(review_plan(candidate, text, policy_version="test/line")),
-            [organization, name, short_name],
+            [organization, name, short_name, surname],
         )
 
     def test_round_trip_and_builtin_source_in_both_token_modes(self):

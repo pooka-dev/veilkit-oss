@@ -8,6 +8,7 @@ from pathlib import Path
 from veilkit import DetectionPolicy, PiiMatch, detect
 from veilkit._detection import _merge_matches, _untokenized_ranges
 
+from .fp_reduction import OPTIONS as FP_REDUCTION_OPTIONS, reduce_false_positives
 from .improved_rules import improved_matches, public_value
 
 REGIONS = ("KR", "US", "UK")
@@ -204,8 +205,16 @@ def merge_improved(ner, rules):
 
 
 class Candidate:
-    def __init__(self, profile, bundle: Path | None = None):
+    def __init__(self, profile, bundle: Path | None = None, *, fp_reduction=None):
+        if fp_reduction is not None and (
+            profile not in {"B-public", "C-plus"}
+            or fp_reduction not in FP_REDUCTION_OPTIONS
+        ):
+            raise ValueError(
+                "FP reduction requires a supported option and B-public or C-plus"
+            )
         self.profile = profile
+        self.fp_reduction = fp_reduction
         self.rules = DetectionPolicy(regions=REGIONS, korean_prose=True)
         self.off = DetectionPolicy(regions=REGIONS)
         if profile in MODEL_PROFILES:
@@ -251,5 +260,7 @@ class Candidate:
         if self.profile == "C-plus":
             rules = [match for match in rules if not public_value(text, match)]
             ner = merge_improved(_merge_matches(ner), rules)
+        if self.fp_reduction is not None:
+            ner = reduce_false_positives(text, ner, self.fp_reduction)
         # Exercise the public callback contract for NER profiles.
         return detect(text, policy=self.off, detector=lambda _: ner)

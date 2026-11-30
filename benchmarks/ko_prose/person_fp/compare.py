@@ -13,7 +13,9 @@ from veilkit._detection import _TOKEN
 from ..address_start.compare import load_corpus as load_021
 from ..generalization.candidates import Candidate
 from ..generalization.compare import STRUCTURED, checked_spans, inputs, overlap
+from ..generalization.fp_reduction import OPTIONS
 from ..line_breaks.corpora import CORPORA, load_corpus as load_022
+from ..line_breaks.span_projection import _LINE_BREAK
 from .review import review_plan
 
 PROFILES = ("B-public", "C-plus")
@@ -59,7 +61,7 @@ def datasets(e0, split):
         for filename in CORPORA:
             rows = load_022(filename)
             for row in rows:
-                row["public"] = [span[:3] for span in row["forbidden_joins"]]
+                row["public"] = []
             yield f"022/{filename}", rows
 
 
@@ -86,6 +88,15 @@ def assess(row, plan):
     expected = {tuple(span[:3]) for span in row["spans"]}
     public = {tuple(span[:3]) for span in row["public"]}
     tp, fp, fn = expected & actual, actual - expected, expected - actual
+    forbidden = row.get("forbidden_joins", ())
+    crossed = []
+    for _, start, end, _ in forbidden:
+        breaks = list(_LINE_BREAK.finditer(text, start, end))
+        if breaks and any(
+            left < breaks[0].start() and breaks[-1].end() < right
+            for _, left, right in actual
+        ):
+            crossed.append([start, end])
     return {
         "id": row["id"],
         "tp": sorted(tp),
@@ -95,6 +106,8 @@ def assess(row, plan):
         "public_hits": sorted(
             span for span in public if any(overlap(span, guess) for guess in actual)
         ),
+        "forbidden_joins": len(forbidden),
+        "crossed_forbidden_joins": crossed,
         "person_fp_types": [
             [*guess, fp_type(guess, expected, public)]
             for guess in sorted(fp)
@@ -121,6 +134,10 @@ def summarize(cases):
     }
     return {
         "documents": len(cases),
+        "forbidden_joins": sum(case["forbidden_joins"] for case in cases),
+        "crossed_forbidden_joins": sum(
+            len(case["crossed_forbidden_joins"]) for case in cases
+        ),
         **counts,
         "person_fp_by_type": Counter(
             kind for case in cases for *_, kind in case["person_fp_types"]
@@ -138,30 +155,35 @@ def verify_structured(text, plan):
 
     baseline = detect(text, policy=DetectionPolicy(regions=("KR", "US", "UK")))
     if structured(plan.candidates) != structured(baseline):
-        raise ValueError("021 review altered builtin structured spans")
+        raise ValueError("011 review altered builtin structured spans")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, choices=PROFILES)
+    parser.add_argument("--fp-reduction", choices=OPTIONS)
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--e0-corpus", required=True, type=Path)
     parser.add_argument("--split", required=True, choices=("tune", "check"))
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
-    candidate = Candidate(args.profile, args.bundle)
+    candidate = Candidate(args.profile, args.bundle, fp_reduction=args.fp_reduction)
+    version = f"024/{args.profile}/{args.fp_reduction or 'off'}"
     results = {}
     for suite, rows in datasets(args.e0_corpus, args.split):
         cases = []
         for row in rows:
-            plan = review_plan(
-                candidate, row["text"], policy_version=f"024/{args.profile}"
-            )
+            plan = review_plan(candidate, row["text"], policy_version=version)
             if suite.startswith("E0/"):
                 verify_structured(row["text"], plan)
             cases.append(assess(row, plan))
         results[suite] = {"summary": summarize(cases), "cases": cases}
+        if suite == "E0/ko":
+            prose = [
+                case for row, case in zip(rows, cases, strict=True) if not row["marked"]
+            ]
+            results[suite]["unmarked_summary"] = summarize(prose)
     args.output.write_text(
         json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
