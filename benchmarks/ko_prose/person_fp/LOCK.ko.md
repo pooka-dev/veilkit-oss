@@ -3,7 +3,7 @@
 [2차 후보](#2차-후보)도 같은 정책·모델·격리 명령을 사용한다. 후보 선정 근거는 [2차 점검](ROUND2.ko.md)에 있다.
 [3차 후보](#3차-후보)는 [3차 판정과 수치](ROUND3.ko.md)를 따른다.
 
-## 후보 목록과 실행 경로
+## 1차 참고 후보와 공통 정책
 
 공통 정책은 `DetectionPolicy(regions=("KR", "US", "UK"), languages=("en", "ko"), kinds=None, word_level="none", numbers=False, sensitive_fields=None, korean_prose=False)`다. `analyze_text`의 `mode="pii"`, `dictionary=None`, `nouns=False`, `numbers=False`로 실행한다. `PERSON`의 VeilKit 유형은 `NAME`이다. 지역과 대상 유형은 문서별로 바꾸지 않는다.
 
@@ -111,27 +111,74 @@ archive SHA와 `verify_runtime.py`의 import 원점을 먼저 확인한다. `rev
 
 ## 3차 후보
 
-공통 VeilKit 정책, `analyze_text` 실행자, CPU 모델과 런타임, `RC2-OFF` wheel과 격리 명령은 위 값을 사용한다. 개발 기준은 `B-public-r3-off`다. 3차 후보 ID 및 정책 결합을 아래처럼 고정한다.
+### v3 실행 선택
 
-| 후보 ID | 전체 소스 SHA | `Candidate` 정책 | 모델·상한 |
-| --- | --- | --- | --- |
-| `B-public-r3-off` | `ef581997f2874a23ad5b2b415f7b1dcc63c987ca` | `B-public`, 옵션 생략 | 위 NER·공통 상한 |
-| `B-public-r3-weighted` | 같은 SHA | `B-public`, `fp_reduction="weighted"` | 위 NER·공통 상한 |
-| `B-public-r3-person` | 같은 SHA | `B-public`, `fp_reduction="r3-person"` | 위 NER·공통 상한 |
-| `B-public-r3-full` | 같은 SHA | `B-public`, `fp_reduction="r3-full"` | 위 NER·공통 상한 |
-| `C-plus-r3-full` | 같은 SHA | `C-plus`, `fp_reduction="r3-full"` | 위 NER·공통 상한 |
+관제의 승인 순서는 **`RC2-OFF` → `B-public-r3-off` → `B-public-r3-weighted` → `B-public-r3-full`**이다. `RC2-OFF`는 배포 기준, `B-public-r3-off`는 모델 기준, `B-public-r3-weighted`는 2차 정책, `B-public-r3-full`은 PB 문맥을 추가한 비교 후보로 사용한다. 관제와 독립 채점자가 v3 자료·규약·채점기·실행 상한을 별도 LOCK에 연결한다.
 
-3차 tar SHA-256은 `2431241bd5333c36ff7a2a877bad0ccff28c59fb89e307ac76484d10e29254cb`다. Git 2.50.0에서 아래 순서로 생성했다. Python 검색 경로는 아카이브의 `packages/veilkit/src`, 아카이브 루트, 검증된 NER `site-packages`다. `revision`에 `024-r3`, 후보 ID, 관제 LOCK 정책 버전을 포함한다. 후보 도입 여부와 공식 독립 채점 절차는 관제가 결정한다.
+### 후보 목록과 실행 경로
+
+공통 VeilKit 정책과 옵션은 위와 같다. `RC2-OFF`는 해당 wheel의 `analyze_text`에 공통 정책을 전달한다. 모델 경로는 tar에 담긴 `review_plan`을 사용한다. 이 실행자는 같은 정책의 내장 후보와 위치·유형이 같은 항목을 뺀 추가 후보를 `analyze_text`에 넘기고 실제 011 계획을 반환한다. 샘플 `policy_version`에는 후보 ID와 관제 LOCK 정책 버전을 포함한다.
+
+| 후보 ID | 소스 전체 SHA | 실행 바이트 | 정책과 011에 제공할 후보 | 모델 | 실행 상한 |
+| --- | --- | --- | --- | --- | --- |
+| `RC2-OFF` | `da40500172f5410915a5a7b45bdba6ced5aedd55` | 019 rc2 wheel | 공통 정책의 내장 탐지 | 해당 없음 | 공통 |
+| `B-public-r3-off` | `e8d9563891bc67047765285c123be8407e37eb43` | 024 v3 소스 tar | `Candidate("B-public", bundle)`, 기존 모델 후보 | 고정 CPU NER | 공통 + NER |
+| `B-public-r3-weighted` | `e8d9563891bc67047765285c123be8407e37eb43` | 024 v3 소스 tar | `Candidate("B-public", bundle, fp_reduction="weighted")` | 고정 CPU NER | 공통 + NER |
+| `B-public-r3-full` | `e8d9563891bc67047765285c123be8407e37eb43` | 024 v3 소스 tar | `Candidate("B-public", bundle, fp_reduction="r3-full")` | 고정 CPU NER | 공통 + NER |
+
+### 설치 파일과 아카이브 고정
+
+| 실행 바이트 | SHA-256 | 생성·출처 |
+| --- | --- | --- |
+| 019 rc2 wheel `veilkit-0.1.1rc2-py3-none-any.whl` | `2173fa05150d4e6ae26194c38965ccab8f889c3908e868d0e364b8a114983a95` | 013의 `da40500`과 `SOURCE_DATE_EPOCH=1795983719`로 오프라인 재빌드했고 고정 SHA와 일치했다. [013 빌드 절차](../cpu-candidate-261130.ko.md) |
+| 024 v3 소스 tar | `78fcef4a4bd22efcb7c7cca96b99782ed4c179e581fef7dc1fb7e311d589b723` | Git 2.50.0으로 아래 순서의 경로를 보관했다. |
+| 공개 계획 스모크 실행자 | `b1a50c4b4a831e2633183c35f4fe57d88da7fadec0a411f5a53e0cc3b8ddc008` | [`v3_freeze_smoke.py`](v3_freeze_smoke.py) |
+
+각 모델 파일·런타임·CPython의 SHA는 이 문서 위 표의 기존 고정값을 사용한다. 세 모델 경로의 `PYTHONPATH`는 타르의 `packages/veilkit/src`, 타르 루트, 잠긴 NER 런타임의 `site-packages` 순이다. RC2의 `PYTHONPATH`는 잠긴 wheel만 설치한 별도 venv의 `site-packages`다. [격리 실행](#격리-실행과-시간-상한)의 `run_locked`에 후보별 검색 경로와 suite `v3`를 바인딩한다. 공통 상한은 초기화 30초·문서당 분석 5초이고 범위·토큰 관련 허용 오류는 0건이다. 후보별 전체 실행 총 상한은 v3 분모와 함께 관제가 확정한다.
 
 ```sh
-source_sha=ef581997f2874a23ad5b2b415f7b1dcc63c987ca
+source_sha=e8d9563891bc67047765285c123be8407e37eb43
 p=benchmarks/ko_prose
 git archive --format=tar "$source_sha" \
   packages/veilkit/src "$p/generalization/candidates.py" \
   "$p/generalization/improved_rules.py" "$p/generalization/fp_reduction.py" \
   "$p/generalization/ranked_prose.py" "$p/generalization/round3_policy.py" \
-  "$p/person_fp/review.py" "$p/address_start/verify_runtime.py" > candidate-r3.tar
-shasum -a 256 candidate-r3.tar
+  "$p/person_fp/review.py" "$p/address_start/verify_runtime.py" > candidate-v3.tar
+shasum -a 256 candidate-v3.tar
 ```
 
-동일 경로의 이전 타르 SHA-256은 `25a1a65`의 `7fdb0ed569de7807272837d665c7725009af4752a0aa1d72a615aabfd7e2ed13`, `c514451`의 `339ffae45446fd741486a648ae354e8aba332ca911b280f8b46f17779856ac74`, `4e8370f`의 `74dcff84babb14473f8cf1dfb4f18b12cf13bc0158f3e81df99cf5e38db4dfcd`다. [성능 원자료](round3-performance.json)에서 각 시점과 측정을 연결한다.
+### 공개 스모크와 재점검 다이제스트
+
+공개 스모크 입력 SHA-256은 `96f711e3222d329b7a8b7dfba539634e491882fffb8be888e07694da0d15e9d6`다. 세 합성 문서를 `key`·`length`로 각각 계획해 원문 반개구간·유형·출처를 UTF-8 JSONL에 기록하고 SHA-256을 구했다. 네 후보에서 네트워크를 끄고 임시 HOME·`-B -S`로 두 번 실행했을 때 다음 값이 일치했다.
+
+| 후보 | 공개 011 계획 SHA-256 |
+| --- | --- |
+| `RC2-OFF` | `2260f6e8e297b47ecc2d26a7218c71e4cd900bb49cc43fecdf3c2963da013c56` |
+| `B-public-r3-off` | `2aecc8cfeef1d53d1ddaccb27d8ad1940707cf21244157e4a2a2bf5adbda6320` |
+| `B-public-r3-weighted` | `729769f3c8772cc675fd65e20edf0075131b78a151ef1130cab94e4e5de4c357` |
+| `B-public-r3-full` | `9da9d619e798f7bf801b2fd455803f4c8e252a5110e694337b44e5f4bdf0c40f` |
+
+[`v3_freeze_smoke.py`](v3_freeze_smoke.py)는 `--candidate`, `--veilkit-root`, 모델 경로에서만 `--bundle`을 받는다. 위 검색 경로와 격리 환경에서 실행한다. `--veilkit-root`에는 RC2 venv의 `site-packages` 또는 tar의 `packages/veilkit/src`를 전달한다. [개발 재점검](round3-freeze-results.json)은 각 후보·세트의 `plan_sha256`과 집계를 담는다. 동결 후 튜닝·점검을 실행한 원본 JSON의 SHA도 거기에 기록했다.
+
+| 공개 비교 입력 | SHA-256 |
+| --- | --- |
+| E0 전체 원본 | `3ea9e25312593d10af2c4aa08ef9e1ed550fb5e6af2a9ad6ca42af632116476f` |
+| CP-04 원본 | `cb96a5fcc2628739b8c901c0e6b21a3187c6a03e556c6c89837cdd2333234de8` |
+| 015 원본 | `eb9a75f2e29abc1b1c9488a363079eac118568410cea3eaf4c73f54159bfa30a` |
+| 015 조사 교정 파생본 | `f0ee5e0a1e9e73a92049ef640beb872262e0567a12fe899c05c69d030093405f` |
+| PB 튜닝 대조쌍 48문서 compact UTF-8 JSONL | `600087eaf4b7b3cbc2a5cb019c64179b515316856c4a86f44118c6d35d6b9d4f` |
+
+### 제외 후보와 근거
+
+| 후보 | 제외 근거 |
+| --- | --- |
+| `C-plus-r3-full` | 021 개발에서 공개 지명 1→2·이웃 기관 2→3, 리뷰 입력에서 주소 앞부분 0→5를 적중했다. E0 한국어와 PB 대조쌍에서 B-public `r3-full`과 같은 성적이었다. |
+| `B-public-r3-person` | 기관 경계 보정을 끈 진단 경로다. E0 한국어의 모든 유형 문서당 FP 중앙값 3으로 개발 기준을 넘었다. |
+| 1·2차 `public-context`, `person-context`, `combined`, `bounded`, `agreement` 및 그 밖의 참고 경로 | 이전 공개 실험·진단 경로다. v3는 배포 기준, 모델 기준, PB 절제 대조와 전체 후보 네 역할을 비교한다. |
+
+### 사전 등록
+
+1. **PERSON 재현율.** `B-public-r3-full`이 `B-public-r3-off`와 같은 정확 인명 재현율을 낼 것으로 예상한다. 공개 재점검 9개 세트에서 `r3-full`의 011 계획 SHA는 2차 `weighted`와 모두 같았다. runner-up 구제가 점검 성적에 기여한 효과는 관측되지 않았다. 복성 수정과 015 가족 이관 뒤에도 이 결과가 유지됐다.
+2. **PB.** `r3-full`과 `weighted`의 공개 기관 적중 차이는 v3에 합성 대조쌍의 네 문형과 유사한 사례가 얼마나 있는지에 의존할 것으로 예상한다. 24/24→0/24는 같은 작성자의 튜닝 문형에서 확인한 동작이다. 독립 자료의 개선 폭은 공식 채점으로 확인한다.
+3. **E0.** 한국어 점검은 두 군집이다. 문서 가중 PERSON 재현율은 83.3%(160/192), 군집 동일 가중은 75.4%다. 이 수치는 문형 구성에 민감하다.
+4. **성능.** `ef58199`의 10,000자 실제 추론은 warm P95 941.25 ms, 피크 RSS 220 MiB로 NER 상한을 충족했다. 같은 소스의 1 MiB 재생 관측 −6.47%는 ranked 쪽만 내장 범위를 재사용한 비교다. 리뷰어가 양쪽 내장 범위를 같은 방식으로 재사용한다고 가정한 동등 비용 추정은 약 **+29%**다. 019의 1 MiB +20% 문턱은 규칙 경로에 적용한다. [소스별 성능 원자료](round3-performance.json)
