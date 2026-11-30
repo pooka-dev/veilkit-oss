@@ -36,6 +36,9 @@ class TuneArm:
         self.off = base.off
         self.enabled = enabled
         self.changes = Counter()
+        self.documents = set()
+        self.families = set()
+        self.authors = set()
 
     def __call__(self, text):
         kept = []
@@ -82,7 +85,12 @@ def delta(before, after):
 
 
 def read_plan(arm, row, name, suite, calibration):
+    before = arm.changes.total() if isinstance(arm, TuneArm) else None
     plan = review_plan(arm, row["text"], policy_version=f"024-r7/{name}")
+    if before is not None and arm.changes.total() > before:
+        arm.documents.add(row["id"])
+        arm.families.add(row["family"])
+        arm.authors.add(row["author"])
     if suite.startswith("E0/"):
         verify_structured(row["text"], plan)
     sources = {(m.start, m.end): "+".join(m.sources) for m in plan.candidates}
@@ -157,7 +165,15 @@ def run(bundle, split, e0=None):
                 "r6_regressions": _losses([case for case, _ in records[R6]], cases),
             }
             if isinstance(comparison[name], TuneArm):
-                results[suite][name]["proposal_changes"] = comparison[name].changes
+                arm = comparison[name]
+                results[suite][name].update(
+                    proposal_changes=arm.changes,
+                    activation_coverage={
+                        "documents": len(arm.documents),
+                        "families": sorted(arm.families),
+                        "authors": sorted(arm.authors),
+                    },
+                )
         if (
             split == "tune"
             and digests[PROFILE].digest() != digests["combined-attribution"].digest()
@@ -174,7 +190,7 @@ def main():
     parser.add_argument("--e0-corpus", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if args.split != "tune":
+    if args.split != "tune" or args.source is not None:
         verify_checkout(args.source)
     if args.e0_corpus is not None and args.split != "legacy":
         parser.error("--e0-corpus is only used for legacy")

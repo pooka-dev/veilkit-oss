@@ -17,6 +17,7 @@ from ..generalization.round6_policy import Round6Candidate
 from ..generalization.round7_policy import Round7Candidate, decisions
 from .compare import assess, verify_structured
 from .review import review_plan
+from .round7_probes import PRIVATE_ORG_PROBES
 
 TOKEN = "[[veilkit:feed0220feed0220feed0220feed0220:1]]"
 IDENTIFIERS = (
@@ -33,39 +34,66 @@ def span(text, kind, value):
 
 
 class Round7Tests(unittest.TestCase):
-    def test_operator_labels_and_entities_require_local_context(self):
+    def test_preserves_private_org_adjacent_to_public_context(self):
+        for text, value in PRIVATE_ORG_PROBES:
+            with self.subTest(value=value, text=text):
+                proposal = span(text, "ORG", value)
+                self.assertEqual(list(decisions(text, [proposal])), [(proposal, None)])
+
+    def test_education_authority_boundaries(self):
         cases = (
+            ("경기도교육감 공지", "ORG", "경기도", "education-authority"),
             (
-                "충청북도 공동체지원국에서 배포했다",
+                "광주광역시 교육감에게 제출",
                 "ORG",
-                "공동체지원국",
-                "administrative-unit",
+                "광주광역시 교육감",
+                "education-authority",
             ),
-            ("가온주식회사 공동체지원국에서 받았다", "ORG", "공동체지원국", None),
-            (
-                "예시군 농업기술센터 이용 안내",
-                "ORG",
-                "농업기술센터",
-                "local-government",
-            ),
-            ("민간농업기술센터에서 보냈다", "ORG", "농업기술센터", None),
-            ("예시구 샛별동 행정복지센터", "ADDRESS", "샛별동", "local-office-address"),
-            ("예시구 샛별동 99 행정복지센터", "ADDRESS", "샛별동", None),
-            ("예시시 남쪽구청 회신", "ORG", "예시시", "local-office-org"),
-            ("국민연금공단 가온지사", "ORG", "가온지사", "corporation-branch"),
-            ("새봄무역 가온지사", "ORG", "가온지사", None),
-            ("국민연금공단\r\n가온지사", "ORG", "가온지사", None),
-            ("가상민간KOTRA상사", "ORG", "KOTRA", None),
-            ("KOTRA 안내", "ORG", "KOTRA", "agency-name"),
-            ("성명: KOTRA", "NAME", "KOTRA", None),
-            ("문서번호: 관리지원과-76142", "ADDRESS", "76142", "department-reference"),
-            ("관리번호: 101동-1203", "ADDRESS", "101동-1203", None),
-            ("접수번호: 오새봄-76142", "NAME", "오새봄", None),
-            ("문서번호: 관리지원과-76142동", "ADDRESS", "76142", None),
-            ("직함: 부장\r\n담당: 부장", "NAME", "부장", None),
+            ("경기도교육감 공지", "NAME", "경기도", None),
+            ("경기도교육감 공지", "ORG", "경기도교육감 공지", None),
+            ("공문 경기도교육감", "ORG", "공문 경기도교육감", None),
+            ("새경기도교육감 공지", "ORG", "경기도", None),
+            ("@경기도교육감 공지", "ORG", "경기도", None),
+            ("경기도교육감연구회 공지", "ORG", "경기도", None),
+            ("새봄시교육감 공지", "ORG", "새봄시", None),
+            ("경기도\n교육감 공지", "ORG", "경기도", None),
+            ("경기도\r\n교육감 공지", "ORG", "경기도", None),
         )
+        self.assert_decisions(cases)
+
+    def test_document_serial_boundaries(self):
+        cases = (
+            ("문서번호: 관리지원과-76142", "ADDRESS", "76142", "document-serial"),
+            (
+                "공문\r\n 생산등록번호: 회계과-123\r\n본문",
+                "ADDRESS",
+                "23",
+                "document-serial",
+            ),
+            (
+                "문서번호 관리지원과-76142(2026년)",
+                "ADDRESS",
+                "76142",
+                "document-serial",
+            ),
+            ("문서번호: 관리지원과-76142", "NAME", "76142", None),
+            ("문서번호: 관리지원과-76142", "ORG", "76142", None),
+            ("문서번호: 관리지원과-76142", "ADDRESS", "과-76142", None),
+            ("문서번호: 관리지원과-76142", "ADDRESS", "관리지원과", None),
+            ("본문 문서번호: 관리지원과-76142", "ADDRESS", "76142", None),
+            ("문서번호: 관리지원과-76142동", "ADDRESS", "76142", None),
+            ("문서번호: 관리지원과-761423456", "ADDRESS", "76142", None),
+            ("문서번호:\n관리지원과-76142", "ADDRESS", "76142", None),
+            ("문서번호:\r\n관리지원과-76142", "ADDRESS", "76142", None),
+            ("관리번호: 101동-1203", "ADDRESS", "101동-1203", None),
+            ("문서번호: 101동-1203", "ADDRESS", "101동-1203", None),
+            ("1. 관련: 관리지원과-76142", "ADDRESS", "76142", None),
+        )
+        self.assert_decisions(cases)
+
+    def assert_decisions(self, cases):
         for text, kind, value, reason in cases:
-            with self.subTest(kind=kind, reason=reason, value=value):
+            with self.subTest(kind=kind, reason=reason, text=text):
                 proposal = span(text, kind, value)
                 self.assertEqual(
                     list(decisions(text, [proposal])), [(proposal, reason)]
@@ -73,7 +101,7 @@ class Round7Tests(unittest.TestCase):
 
     def test_review_preserves_builtins_and_private_ranges_in_both_modes(self):
         text = (
-            f"🧭 {TOKEN}\r\n충청북도 공동체지원국에서 문의가 왔다.\r\n"
+            f"🧭 {TOKEN}\r\n충청북도교육감에게 문의가 왔다.\r\n"
             "새봄무역 가온지사 박별하 님, 서울시 성북구 어울길 29를 확인했다.\r\n"
             "메일 audit@example.test 전화 010-0000-0000 "
             "계좌번호: 123-45-678901 주민등록번호: 900101-1234568"
@@ -83,7 +111,7 @@ class Round7Tests(unittest.TestCase):
             span(text, "ORG", "새봄무역 가온지사"),
             span(text, "ADDRESS", "서울시 성북구 어울길 29"),
         ]
-        public = span(text, "ORG", "충청북도 공동체지원국")
+        public = span(text, "ORG", "충청북도교육감")
         candidate = Round7Candidate.__new__(Round7Candidate)
         candidate.off = DetectionPolicy(regions=("KR", "US", "UK"))
         version = "024-r7/synthetic"
@@ -117,5 +145,5 @@ class Round7Tests(unittest.TestCase):
                         text, approval, store, policy_version=version
                     )
                     self.assertIn(TOKEN, masked.text)
-                    self.assertIn("충청북도 공동체지원국", masked.text)
+                    self.assertIn("충청북도교육감", masked.text)
                     check_applied(text, masked, mode, store)

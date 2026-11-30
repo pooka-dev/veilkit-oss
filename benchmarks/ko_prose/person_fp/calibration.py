@@ -47,6 +47,7 @@ def read_split(split, *, data=DATA, corpus_sha=CORPUS_SHA, labels_sha=LABELS_SHA
         yield {
             "id": document["doc_id"],
             "family": document["cluster"],
+            "author": document.get("author"),
             "text": text,
             "spans": groups["protect"],
             "public": groups["preserve"],
