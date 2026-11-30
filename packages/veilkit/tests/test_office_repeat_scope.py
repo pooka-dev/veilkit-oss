@@ -354,3 +354,22 @@ class RepeatScopeTests(unittest.TestCase):
                 header_rows=0,
                 detector=lambda t: [PiiMatch(0, len(t), "PER")] if t in {"가나 A", "A 다"} else [],
             )
+
+    def test_percent_encoded_mailbox_and_nested_local_part_use_mailbox_token(self):
+        from urllib.parse import unquote
+        from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from veilkit import docx
+
+        doc = Document()
+        for text in ("jane@example.test", "jane"):
+            doc.add_paragraph(text)
+        rel = doc.part.relate_to("mailto:jane%40example.test", RELATIONSHIP_TYPE.HYPERLINK,
+                                 is_external=True)
+        data = BytesIO()
+        doc.save(data)
+        result = docx.veil(data.getvalue(), self.store,
+                           detector=lambda text: [PiiMatch(0, 4, "PER")] if text == "jane" else [])
+        masked = Document(BytesIO(result.data))
+        target = masked.part.rels[rel].target_ref
+        self.assertEqual(unquote(target), "mailto:" + masked.paragraphs[0].text)

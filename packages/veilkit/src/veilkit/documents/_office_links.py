@@ -67,7 +67,7 @@ def _digest(target):
     return hashlib.sha256(target.encode("utf-8")).hexdigest()
 
 
-def mask_target(target, member, identifier, repeats, veiler):
+def mask_target(target, member, identifier, repeats, issue, veiler):
     """Leave delimiters and unrelated percent escapes in their original spelling."""
     prefix = _EXTERNAL.match(target)
     hits = {}
@@ -84,9 +84,17 @@ def mask_target(target, member, identifier, repeats, veiler):
     edits = []
     spelling = []
     shift = 0
-    for (left, right), original in sorted(hits.items()):
-        if edits and left < edits[-1][1]:
-            raise ValueError("Cannot mask ambiguous overlapping values in an external link target")
+    # One view may match the full decoded email while the literal URI
+    # also matches its local part. Preserve the longest enclosing identity.
+    merged = []
+    for (left, right), original in sorted(hits.items(), key=lambda item: (item[0][0], -item[0][1])):
+        if merged and left < merged[-1][1]:
+            if right > merged[-1][1]:
+                start = merged[-1][0]
+                merged[-1] = (start, right, unquote(target[start:right], errors="strict"))
+        else:
+            merged.append((left, right, original))
+    for left, right, original in merged:
         if any(
             edge >= width
             and re.fullmatch(r"%[0-9a-fA-F]{2}", target[edge - width : edge - width + 3])
@@ -94,7 +102,7 @@ def mask_target(target, member, identifier, repeats, veiler):
             for width in (1, 2)
         ):
             raise ValueError("Cannot mask part of a percent escape in an external link target")
-        replacement = quote(veiler.token(original), safe="")
+        replacement = quote(issue(original), safe="")
         edits.append((left, right, replacement))
         spelling.append((left + shift, left + shift + len(replacement), target[left:right]))
         shift += len(replacement) - (right - left)

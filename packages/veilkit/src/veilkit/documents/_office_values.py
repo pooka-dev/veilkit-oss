@@ -469,17 +469,16 @@ def protect(
 
     additional = set()
 
+    def issue(value):
+        if value not in originals:
+            additional.add(value)
+        return veiler.token(value)
+
     def replace(text: str, _: bool) -> list[TextEdit]:
-        edits = []
-        for start, end in repeats(text):
-            value = text[start:end]
-            if value not in originals:
-                additional.add(value)
-            edits.append((start, end, veiler.token(value)))
-        return edits
+        return [(start, end, issue(text[start:end])) for start, end in repeats(text)]
 
     def mask_link(target, member, identifier):
-        return _office_links.mask_target(target, member, identifier, repeats, veiler)
+        return _office_links.mask_target(target, member, identifier, repeats, issue, veiler)
 
     candidate = visit(candidate, kind, replace, edit_target=mask_link)
     if additional:
