@@ -2,7 +2,9 @@
 
 import re
 from collections.abc import Callable
+from functools import lru_cache
 from io import BytesIO
+from itertools import chain
 from typing import TYPE_CHECKING
 from urllib.parse import unquote
 from zipfile import ZipFile
@@ -98,7 +100,7 @@ _REFERENCE_ATTRIBUTES = {
     (_W + "fldSimple", _W + "instr"),
     (_CUSTOM + "property", "name"),
 }
-_HEADER_CODE = re.compile(r'&(?:"[^"]*"|K[0-9a-fA-F]{6}|[0-9]+|[A-Za-z&])')
+_HEADER_CODE = re.compile(r'&(?:"[^"]*"|K[0-9a-fA-F]{6}|[0-9]+|[A-Za-z&])?')
 
 
 def _replace(text: str, edit: EditText) -> str:
@@ -120,6 +122,18 @@ def _word(root, edit, grouped):
 
     changed = False
     for paragraph in root.iter(_W + "p"):
+        if (
+            len(paragraph) == 1
+            and paragraph[0].tag == _W + "r"
+            and len(paragraph[0]) == 1
+            and paragraph[0][0].tag == _W + "t"
+        ):
+            node = paragraph[0][0]
+            grouped.add(node)
+            if node.text and (edits := edit(node.text, False)):
+                _write_group([node], [node], node.text, edits)
+                changed = True
+            continue
         for nodes in text_groups(inline(paragraph)):
             grouped.update(nodes)
             runs = _read_runs(nodes)
@@ -134,7 +148,10 @@ def _rich_strings(root, edit, grouped):
     changed = False
     for node in root.iter(_S + "si", _S + "is", _S + "text"):
         # Phonetic annotations have their own text and coordinate system.
-        nodes = node.xpath("./s:t|./s:r/s:t", namespaces={"s": _S[1:-1]})
+        if len(node) == 1 and node[0].tag == _S + "t":
+            nodes = [node[0]]
+        else:
+            nodes = node.xpath("./s:t|./s:r/s:t", namespaces={"s": _S[1:-1]})
         grouped.update(nodes)
         if nodes and rewrite_text_nodes(nodes, edit):
             if len("".join(child.text or "" for child in nodes).encode("utf-16-le")) > 65534:
@@ -178,22 +195,33 @@ def _header_footer(text, edit):
         piece = Segment(text[offset : code.start()])
         output.append(piece)
         group.append(piece)
-        if code[0] == "&&":
-            literal = Segment("&", "&&")
+        if code[0] in {"&", "&&"}:
+            literal = Segment("&", code[0])
             group.append(literal)
             output.append(literal)
         else:
             output.append(code[0])
-        if code[0][1] in "LCRPNDTAZF":
+        if code[0] in {"&L", "&C", "&R", "&P", "&N", "&D", "&T", "&A", "&Z", "&F"}:
             rewrite_text_nodes(group, edit)
             group = []
         offset = code.end()
     piece = Segment(text[offset:])
     output.append(piece)
     rewrite_text_nodes([*group, piece], edit)
-    return "".join(
-        piece if isinstance(piece, str) else piece.encoded() for piece in output
-    )
+    return "".join(piece if isinstance(piece, str) else piece.encoded() for piece in output)
+
+
+_ATTRIBUTE_OWNERS = etree.XPath(
+    "//*[@w:author or @w:initials or @w:tooltip]",
+    namespaces={"w": _W[1:-1]},
+)
+_SCALARS = (
+    _USER_TEXT
+    | _HEADER_FOOTER
+    | _REFERENCE_TEXT
+    | {tag for tag, _ in _REFERENCE_ATTRIBUTES}
+    | {_S + "v", _C + "v", _S + "hyperlink", _S + "dataValidation", _HH + "trackChangeAuthor"}
+)
 
 
 def _edit_xml(root, kind, edit, check_reference, custom_data):
@@ -205,7 +233,17 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
         ):
             grouped.update(nodes)
             changed |= rewrite_text_nodes(nodes, edit)
-    for node in root.iter():
+    if custom_data and check_reference:
+        nodes = root.iter()
+    else:
+        # The parsers have already handled grouped runs. Select scalar user
+        # text and attribute owners without walking every style and row in Python.
+        attribute_owners = chain(_ATTRIBUTE_OWNERS(root), root.iter("{*}docPr", "{*}cNvPr"))
+        nodes = chain(
+            (node for node in root.iter(*_SCALARS) if node not in grouped),
+            (node for node in attribute_owners if node.tag not in _SCALARS or node in grouped),
+        )
+    for node in nodes:
         tag = node.tag
         if not isinstance(tag, str):
             continue
@@ -222,9 +260,11 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
             )
         )
         if node.text:
-            if check_reference and (tag in _REFERENCE_TEXT or custom_data or (
-                tag == _S + "v" and parent is not None and parent.get("t", "n") == "n"
-            )):
+            if check_reference and (
+                tag in _REFERENCE_TEXT
+                or custom_data
+                or (tag == _S + "v" and parent is not None and parent.get("t", "n") == "n")
+            ):
                 check_reference(node.text)
             if tag in _HEADER_FOOTER:
                 updated = _header_footer(node.text, edit)
@@ -281,7 +321,9 @@ def visit(
             if root.getroottree().docinfo.doctype:
                 raise ValueError("Cannot inspect Office text with a DTD")
             if relationship:
-                for rel in root.iter("{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"):
+                for rel in root.iter(
+                    "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
+                ):
                     if rel.get("TargetMode") == "External":
                         target = rel.get("Target", "")
                         check_reference(target)
@@ -326,9 +368,18 @@ def protect(
         return candidate
     matcher = KnownValueMatcher(originals)
 
+    # Prefixes, labels and token gaps recur across thousands of rows. Bound
+    # both retained text size and lifetime to this one document.
+    @lru_cache(maxsize=512)
+    def short_matches(text):
+        return matcher.spans(text)
+
+    def matches(text):
+        return short_matches(text) if len(text) <= 256 else matcher.spans(text)
+
     def repeats(text):
         for offset, limit in _untokenized_ranges(text):
-            for start, end in matcher.spans(text[offset:limit]):
+            for start, end in matches(text[offset:limit]):
                 yield offset + start, offset + end
 
     # Expand a direct detection only when an overlapping known value reaches
@@ -337,7 +388,13 @@ def protect(
     effective = set()
     for text, direct in detected.items():
         expanded = sorted(direct)
-        if len(expanded) != 1 or expanded[0] != (0, len(text)):
+        # A space-free original cannot overlap across whitespace on either
+        # side. In that common case the initial writer already has full spans.
+        if any(
+            (start and (matcher._has_space_key or not text[start - 1].isspace()))
+            or (end < len(text) and (matcher._has_space_key or not text[end].isspace()))
+            for start, end in expanded
+        ):
             found = iter(repeats(text))
             repeat = next(found, None)
             for index, (start, end) in enumerate(expanded):
@@ -356,8 +413,11 @@ def protect(
                 merged[-1] = (merged[-1][0], max(merged[-1][1], end))
             else:
                 merged.append((start, end))
-        effective.update(text[start:end] for start, end in merged
-                         if (start, end) not in direct or text[start:end] in originals)
+        effective.update(
+            text[start:end]
+            for start, end in merged
+            if (start, end) not in direct or text[start:end] in originals
+        )
         if set(merged) != direct:
             replay_needed = True
             detected[text] = set(merged)
@@ -365,24 +425,38 @@ def protect(
     if replay_needed:
         originals = effective
         matcher = KnownValueMatcher(originals)
+        short_matches.cache_clear()
         veiler.ordinals.clear()
 
         def replay(text: str, _: bool) -> list[TextEdit]:
-            return [(start, end, veiler.token(text[start:end]))
-                    for start, end in sorted(detected.get(text, ()))]
+            return [
+                (start, end, veiler.token(text[start:end]))
+                for start, end in sorted(detected.get(text, ()))
+            ]
 
         candidate = rewrite(source, replay)
 
+    additional = set()
+
     def replace(text: str, _: bool) -> list[TextEdit]:
-        return [(start, end, veiler.token(text[start:end])) for start, end in repeats(text)]
+        edits = []
+        for start, end in repeats(text):
+            value = text[start:end]
+            if value not in originals:
+                additional.add(value)
+            edits.append((start, end, veiler.token(value)))
+        return edits
 
     candidate = visit(candidate, kind, replace)
-    final_matcher = KnownValueMatcher(originals)
+    if additional:
+        matcher = KnownValueMatcher(originals | additional)
+        short_matches.cache_clear()
 
     def verify(text: str, _: bool) -> list[TextEdit]:
         for start, end in _untokenized_ranges(text):
-            final_matcher.reject_residue(text[start:end])
+            if matches(text[start:end]):
+                raise ValueError("Document contains a residual original value")
         return []
 
-    visit(candidate, kind, verify, check_reference=final_matcher.reject_residue)
+    visit(candidate, kind, verify, check_reference=matcher.reject_residue)
     return candidate

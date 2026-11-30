@@ -33,11 +33,14 @@ class RepeatScopeTests(unittest.TestCase):
         for token_mode in ("key", "length"):
             for options in ({"numbers": True}, {"mode": "all_cells"}, {"mode": "all"}):
                 with self.subTest(options=options, token_mode=token_mode):
-                    result = xlsx.veil(data.getvalue(), self.store, sheet="2",
-                                       token_mode=token_mode, **options)
+                    result = xlsx.veil(
+                        data.getvalue(), self.store, sheet="2", token_mode=token_mode, **options
+                    )
                     with BytesIO(result.data) as output:
                         masked = load_workbook(output)
-                        self.assertEqual(tuple(masked.active.values)[0], ("Total amount", "2024 매출", "=1+1"))
+                        self.assertEqual(
+                            next(iter(masked.active.values)), ("Total amount", "2024 매출", "=1+1")
+                        )
                         self.assertEqual(list(masked["Other"].values), [("Total", 2024)])
                         self.assertNotEqual(masked.active["A3"].value, "Item 2")
                         masked.close()
@@ -67,8 +70,14 @@ class RepeatScopeTests(unittest.TestCase):
         buf = BytesIO()
         book.save(buf)
         with self.assertRaisesRegex(ValueError, "residual original"):
-            xlsx.veil(buf.getvalue(), self.store, numbers=True,
-                      detector=lambda text: [PiiMatch(8, 14, "ID")] if text.startswith("private ") else [])
+            xlsx.veil(
+                buf.getvalue(),
+                self.store,
+                numbers=True,
+                detector=lambda text: (
+                    [PiiMatch(8, 14, "ID")] if text.startswith("private ") else []
+                ),
+            )
 
     def test_external_relationship_rejects_literal_and_uri_encoded_residue(self):
         from docx import Document
@@ -104,9 +113,9 @@ class RepeatScopeTests(unittest.TestCase):
         from test_hwpx import _make_hwpx, _section
         from veilkit.documents import hwpx
 
-        source = _make_hwpx(_section(
-            "<hp:p><hp:run><hp:t>jane@example.test</hp:t></hp:run></hp:p>"
-        ))
+        source = _make_hwpx(
+            _section("<hp:p><hp:run><hp:t>jane@example.test</hp:t></hp:run></hp:p>")
+        )
         rewrite = hwpx._rewrite
 
         def stale(data, edit):
@@ -115,5 +124,8 @@ class RepeatScopeTests(unittest.TestCase):
                 archive.writestr("Preview/PrvText.txt", "jane@example.test")
             return output.getvalue()
 
-        with patch.object(hwpx, "_rewrite", stale), self.assertRaisesRegex(ValueError, "Stale HWPX preview"):
+        with (
+            patch.object(hwpx, "_rewrite", stale),
+            self.assertRaisesRegex(ValueError, "Stale HWPX preview"),
+        ):
             hwpx.veil(source, self.store)

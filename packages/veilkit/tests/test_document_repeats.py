@@ -80,6 +80,9 @@ class MatcherTests(unittest.TestCase):
             self.assertEqual(text[start:end], original)
             self.assertEqual(matcher.residues(text), ((start, end),))
         self.assertEqual(KnownValueMatcher(["정김수"]).spans("정김숙"), ())
+        self.assertEqual(KnownValueMatcher(["정하늘f"]).spans("정하늘ﬃ"), ())
+        for spaced in ("John  Smith", "John\nSmith", "John\u00a0Smith"):
+            self.assertEqual(KnownValueMatcher(["John Smith"]).spans(spaced), ((0, len(spaced)),))
         short = KnownValueMatcher(["김수", "이사", "Li"])
         for text in ("김수현", "이사회", "김숙", "Linden"):
             self.assertEqual(short.spans(text), (), text)
@@ -284,7 +287,8 @@ class OfficeRepeatTests(unittest.TestCase):
             self.exercise(context_detector, mode)
 
     @unittest.skipUnless(
-        os.getenv("VEILKIT_NER_MANIFEST") and all(find_spec(p) for p in ("numpy", "onnxruntime", "tokenizers")),
+        os.getenv("VEILKIT_NER_MANIFEST")
+        and all(find_spec(p) for p in ("numpy", "onnxruntime", "tokenizers")),
         "local pinned CPU NER fixture, numpy, onnxruntime and tokenizers required",
     )
     def test_pinned_cpu_ner(self):

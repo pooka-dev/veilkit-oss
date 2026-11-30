@@ -9,13 +9,14 @@ from unicodedata import category, combining, name, normalize
 
 from ._detection import _NUMBER
 
-
 # A two-syllable key can be a common stem. Permit standalone uses and
 # attached titles/particles without matching an unrelated compound.
-_SUFFIX = re.compile(normalize("NFKD",
+_SUFFIX = re.compile(
     r"(?:님|씨)?(?:에게서|에게|한테|께서|께|으로|에서|까지|부터|처럼|보다|하고|이며|이랑|"
     r"이|가|은|는|을|를|의|에|와|과|도|만|로|랑)?(?:도|는|만)?"
-))
+)
+_REGULAR = re.compile(r"[\x00-\x7f가-힣]*")
+_CLUSTER = re.compile(r"[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|\s+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,26 +53,45 @@ def _fold(char: str) -> str:
     return normalize("NFKD", normalize("NFKD", char).casefold())
 
 
-def _view(text: str, ignored: frozenset[str]) -> tuple[str, list[int] | range]:
-    if text.isascii() and not ignored:
-        return text.casefold(), range(len(text))
+def _view(text: str, ignored: frozenset[str]):
+    # Most Office units already use composed Hangul and ordinary spaces.
+    if not ignored and (text.isascii() or _REGULAR.fullmatch(text)):
+        folded = text.casefold()
+        if not re.search(r"[^\S ]|  ", folded):
+            offsets = range(len(text))
+            return folded, offsets, offsets
     units = [
-        (part, offset)
-        for offset, char in enumerate(text)
+        (part, index, index)
+        for index, char in enumerate(text)
         if char not in ignored
         for part in _fold(char)
     ]
-    # Reorder marks across source characters just as normalization of a whole
-    # string would, carrying each mark's original offset along.
     start = 0
-    for index, (part, _) in enumerate(units):
+    for index, (part, _, _) in enumerate(units):
         if not combining(part):
             if index - start > 1:
                 units[start:index] = sorted(units[start:index], key=lambda item: combining(item[0]))
             start = index + 1
     if len(units) - start > 1:
         units[start:] = sorted(units[start:], key=lambda item: combining(item[0]))
-    return "".join(part for part, _ in units), [offset for _, offset in units]
+
+    # Compose Korean syllables and collapse whitespace runs while retaining
+    # the first and last source offsets of each resulting code point.
+    result = []
+    offset = 0
+    decomposed = "".join(part for part, _, _ in units)
+    for match in _CLUSTER.finditer(decomposed):
+        left, right = match.span()
+        result.extend(units[offset:left])
+        char = " " if match[0][0].isspace() else normalize("NFC", match[0])
+        result.append((char, units[left][1], units[right - 1][2]))
+        offset = right
+    result.extend(units[offset:])
+    return (
+        "".join(part for part, _, _ in result),
+        [left for _, left, _ in result],
+        [right for _, _, right in result],
+    )
 
 
 def _word(char: str) -> bool:
@@ -89,6 +109,7 @@ class KnownValueMatcher:
     ) -> None:
         if isinstance(values, (str, bytes)):
             raise TypeError("values must be an iterable of strings")
+        self._has_space_key = False
         self._ignored = frozenset(normalization.ignored_characters)
         # A trie with failure and output links shares prefixes and scans each
         # text unit once, independently of the number of distinct originals.
@@ -99,9 +120,10 @@ class KnownValueMatcher:
                 raise TypeError("Original values must be strings")
             if not value:
                 raise ValueError("Original values must be nonempty strings")
-            key, _ = _view(value, self._ignored)
+            key, _, _ = _view(value, self._ignored)
             if not key.strip():
                 continue
+            self._has_space_key |= " " in key
             composed = normalize("NFC", key)
             syllables = sum("가" <= char <= "힣" for char in composed)
             if syllables >= 2:
@@ -145,7 +167,7 @@ class KnownValueMatcher:
         """Return half-open source ranges eligible for replacement."""
         if not self._end:
             return ()
-        view, offsets = _view(text, self._ignored)
+        view, offsets, ends = _view(text, self._ignored)
         numeric_interiors = None
         ranges: list[tuple[int, int]] = []
         state = 0
@@ -156,8 +178,8 @@ class KnownValueMatcher:
                 size, kind = self._end[hit]
                 hit = self._output[hit]
                 start = end - size
-                if (start and offsets[start] == offsets[start - 1]) or (
-                    end < len(view) and offsets[end - 1] == offsets[end]
+                if (start and offsets[start] == ends[start - 1]) or (
+                    end < len(view) and ends[end - 1] == offsets[end]
                 ):
                     continue
                 if kind == "korean_word":
@@ -183,8 +205,7 @@ class KnownValueMatcher:
                 if isinstance(offsets, range):
                     ranges.append((start, end))
                 else:
-                    positions = offsets[start:end]
-                    ranges.append((min(positions), max(positions) + 1))
+                    ranges.append((min(offsets[start:end]), max(ends[start:end]) + 1))
                 break  # Other hits at this end are wholly contained suffixes.
         merged: list[tuple[int, int]] = []
         for left, right in sorted(ranges):

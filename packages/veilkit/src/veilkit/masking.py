@@ -94,7 +94,7 @@ class _Pseudonymizer:
         )
         if self.document_values is not None:
             custom = []
-            if self.detector is not None:
+            if self.detector is not None and not (self.policy and self.policy.kinds == frozenset()):
                 custom = _detect_custom(text, self.detector, self.policy.kinds if self.policy else None)
                 matches = _merge_matches([*matches, *custom])
             # Scoped numeric selection has no identity semantics. A custom
