@@ -93,6 +93,12 @@ _NON_ACCOUNT_SUFFIX = re.compile(
 )
 _ORDER_CONTEXT = re.compile(r"주문|예약|운송장|송장")
 _EXTRA_CARD_GROUP = re.compile(r"[- ][0-9]")
+_ENGLISH_FINANCIAL_REGIONS = frozenset({"AU", "CA", "EU", "UK", "US"})
+_ENGLISH_ACCOUNT = re.compile(
+    r"(?<![\w.])(?<![0-9]-)(?:[0-9]{10,14}|[0-9]{2,8}(?:-[0-9]{2,8}){1,4}"
+    r"|[0-9]{2,8}(?:[ \t]+[0-9]{2,8}){1,4})(?!\w|[.:-][0-9])"
+)
+_ENGLISH_ORDER = re.compile(r"\b(?:order|invoice|tracking|quantity)\b", re.IGNORECASE)
 _PASSPORT = re.compile(
     r"(?<![A-Z0-9])[MSROD](?:[0-9]{8}|[0-9]{3}[A-Z][0-9]{4})(?![A-Z0-9])"
 )
@@ -190,6 +196,64 @@ def _account_candidate(
     ):
         return None
     return PiiMatch(*_extend(text, start, end, cues), "ACCOUNT")
+
+
+def _english_account(
+    text: str,
+    match: re.Match[str],
+    regions: tuple[str, ...],
+) -> PiiMatch | None:
+    start, end = match.span()
+    if (
+        not 10 <= sum(char.isdigit() for char in match[0]) <= 14
+        or (text[end : end + 1] == "-" and text[end + 1 : end + 2].isdigit())
+        or _ENGLISH_ORDER.search(text, max(0, start - 12), min(len(text), end + 12))
+    ):
+        return None
+    bank_cues = []
+    hint = institution_hint = False
+    for region in regions:
+        for category, cue in near(
+            text,
+            start,
+            end,
+            ("bank", "account_hint", "institution_hint"),
+            region=region,
+        ):
+            if category == "bank":
+                bank_cues.append(cue)
+            elif category == "account_hint":
+                hint = hint or _attached(text, cue, start, end, " \t-:.")
+            else:
+                institution_hint = institution_hint or _attached(
+                    text, cue, start, end, " \t-:."
+                )
+    if not (
+        hint or (institution_hint and bank_cues) or any(cue.strong for cue in bank_cues)
+    ):
+        return None
+    return PiiMatch(*_extend(text, start, end, bank_cues), "ACCOUNT")
+
+
+def _english_accounts(
+    text: str,
+    regions: tuple[str, ...],
+    existing: list[PiiMatch],
+) -> Iterator[PiiMatch]:
+    occupied = iter(
+        sorted(
+            (hit for hit in existing if hit.kind != "ACCOUNT"),
+            key=lambda hit: hit.start,
+        )
+    )
+    hit = next(occupied, None)
+    for match in _ENGLISH_ACCOUNT.finditer(text):
+        while hit is not None and hit.end <= match.start():
+            hit = next(occupied, None)
+        if hit is not None and hit.start < match.end():
+            continue
+        if (candidate := _english_account(text, match, regions)) is not None:
+            yield candidate
 
 
 def _card_candidate(
@@ -407,7 +471,11 @@ def _detect_unit(
 ) -> list[PiiMatch]:
     rules = _RULES if _ASCII_DIGIT.search(text) else _NONNUMERIC_RULES
     kinds = None if policy is None else policy.kinds
+    english_regions = ()
     if policy is not None:
+        english_regions = tuple(
+            region for region in policy.regions if region in _ENGLISH_FINANCIAL_REGIONS
+        )
         rules = tuple(
             rule
             for rule in rules
@@ -434,6 +502,8 @@ def _detect_unit(
                 text, policy.languages, policy.regions, sensitive_fields, kinds
             )
         )
+        if english_regions and (kinds is None or "ACCOUNT" in kinds):
+            candidates.extend(_english_accounts(text, english_regions, candidates))
         if policy.word_level != "none":
             candidates.extend(
                 PiiMatch(*span)

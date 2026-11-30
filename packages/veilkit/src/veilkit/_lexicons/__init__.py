@@ -35,15 +35,12 @@ def _normalize(value: str) -> str:
 
 @cache
 def _terms(region: str) -> dict[str, dict[str, bool]]:
-    if region != "KR":
-        return {}
+    name = "kr_financial.tsv" if region == "KR" else "en_financial.tsv"
     terms: dict[str, dict[str, bool]] = {}
-    with (
-        files(__package__)
-        .joinpath("kr_financial.tsv")
-        .open(encoding="utf-8", newline="") as data
-    ):
+    with files(__package__).joinpath(name).open(encoding="utf-8", newline="") as data:
         for row in csv.DictReader(data, delimiter="\t"):
+            if row["region"] != region:
+                continue
             terms.setdefault(row["category"], {})[_normalize(row["term"])] = (
                 row["strength"] == "strong"
             )
@@ -69,6 +66,7 @@ def may_contain(normalized: str, category: str, *, region: str) -> bool:
 
 
 _WORD = re.compile(r"[^\W\d_]+")
+_ENGLISH_WORD = re.compile(r"[^\W_]+")
 _PARTICLES = (
     "으로부터",
     "한테서",
@@ -110,15 +108,27 @@ def near(
     *,
     region: str,
 ) -> list[tuple[str, Cue]]:
-    """Find normalized context terms in the 24 characters before and eight after a value."""
+    """Find normalized context terms in a bounded window around a value."""
     lexicon = _terms(region)
     if not lexicon:
         return []
     result = []
-    for left, right in ((max(0, start - 24), start), (end, min(len(text), end + 8))):
+    before, after, word_limit = (24, 8, 3) if region == "KR" else (38, 38, 6)
+    context_left = max(0, start - before)
+    context_right = min(len(text), end + after)
+    word_pattern, joiners = _WORD, _JOIN
+    if region != "KR":
+        word_pattern, joiners = _ENGLISH_WORD, _JOIN + "&-.'’"
+        for separator in ("\n", "\r", ";", "；", "|"):
+            context_left = max(
+                context_left, text.rfind(separator, context_left, start) + 1
+            )
+            if (boundary := text.find(separator, end, context_right)) != -1:
+                context_right = boundary
+    for left, right in ((context_left, start), (end, context_right)):
         # Read a possible particle after the right edge without widening the name window.
-        limit = min(len(text), right + 4) if left == end else right
-        words = list(_WORD.finditer(text, left, limit))
+        limit = min(len(text), right + 4) if left == end and region == "KR" else right
+        words = list(word_pattern.finditer(text, left, limit))
         for index, first in enumerate(words):
             if (
                 first.start() == left
@@ -128,8 +138,8 @@ def near(
                 continue
             term = ""
             previous = first.start()
-            for last in words[index : index + 3]:
-                if text[previous : last.start()].strip(_JOIN):
+            for last in words[index : index + word_limit]:
+                if text[previous : last.start()].strip(joiners):
                     break
                 previous = last.end()
                 # The number edge ends a word even when the institution touches it.
@@ -144,7 +154,7 @@ def near(
                     stem = last[0]
                     cut = 0
                     key = term + _normalize(stem)
-                    if key not in options:
+                    if region == "KR" and key not in options:
                         for particle in _PARTICLES:
                             if (
                                 stem.endswith(particle)

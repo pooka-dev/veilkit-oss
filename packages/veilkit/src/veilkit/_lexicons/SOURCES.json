@@ -23,10 +23,80 @@
       "url": "https://finlife.fss.or.kr/finlife/main/main.do?menuNo=700000",
       "checked_on": "2026-12-01",
       "scope": "Regulator directory used as a reference for institution categories. No FSS database export is bundled."
+    },
+    "fdic": {
+      "region": "US",
+      "file": "fdic.csv",
+      "url": "https://api.fdic.gov/banks/institutions?filters=ACTIVE%3A1&fields=NAME&limit=10000&format=csv",
+      "license": "US-PD",
+      "license_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105",
+      "terms": "https://www.fdic.gov/about/website-policies",
+      "attribution": "Source: FDIC BankFind Suite. Active institution names normalized by VeilKit.",
+      "checked_on": "2026-12-01",
+      "sha256": "90105abd4f3c52fd7c41168485b15eb20683391103203634883c48636b17c395",
+      "rows": 4204
+    },
+    "ncua": {
+      "region": "US",
+      "file": "ncua.zip",
+      "url": "https://ncua.gov/files/publications/analysis/federally-insured-credit-union-list-june-2026.zip",
+      "license": "US-PD",
+      "license_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105",
+      "terms": "https://ncua.gov/news/publication-search/information-resource-management/annual-information-resource-management-strategic-plan",
+      "attribution": "Source: NCUA list of active federally insured credit unions. Names normalized by VeilKit.",
+      "checked_on": "2026-12-01",
+      "sha256": "317ae66d9d3b1f5ffd6e73c6e3683a03424bcf4477b42b7fd9d2180de3b66695",
+      "rows": 4214
+    },
+    "osfi": {
+      "region": "CA",
+      "file": "osfi.csv",
+      "url": "https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5/resource/945045fa-2de0-47d4-aad2-144d69467824/download/who_we_regulate_fi_eng.csv",
+      "license": "OGL-CA-2.0",
+      "license_url": "https://open.canada.ca/en/open-government-licence-canada",
+      "terms": "https://open.canada.ca/en/open-government-licence-canada",
+      "attribution": "Contains information licensed under the Open Government Licence – Canada. Source: OSFI, Who we regulate.",
+      "checked_on": "2026-12-01",
+      "sha256": "b3b921cb79605bc0aee5b207ac9d3033cb1ed0e1b3126f35eaa457c1fbbd0822",
+      "rows": 79
+    },
+    "apra": {
+      "region": "AU",
+      "file": "apra.html",
+      "url": "https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "terms": "https://www.apra.gov.au/copyright",
+      "attribution": "© Australian Prudential Regulation Authority 2024. Institution names normalized by VeilKit.",
+      "checked_on": "2026-12-01",
+      "sha256": "1988ad626ca5c43d7066d9f3b5d3da906b4a4acd762b9093896451866b721cc0",
+      "rows": 124
+    },
+    "boe_pra": {
+      "region": "UK",
+      "url": "https://www.bankofengland.co.uk/prudential-regulation/authorisations/which-firms-does-the-pra-regulate",
+      "terms": "https://www.bankofengland.co.uk/legal/",
+      "disabled_reason": "Bank of England database OGL terms were not established for this separate PRA directory.",
+      "checked_on": "2026-12-01"
+    },
+    "eba": {
+      "region": "EU",
+      "url": "https://www.eba.europa.eu/risk-and-data-analysis/data/registers",
+      "terms": "https://www.eba.europa.eu/find-out-about-us/legal-notice",
+      "disabled_reason": "Commercial redistribution of normalized names from the member authorities was not verified.",
+      "checked_on": "2026-12-01"
+    },
+    "ecb": {
+      "region": "EU",
+      "url": "https://www.ecb.europa.eu/stats/financial_corporations/list_of_financial_institutions/html/index.en.html",
+      "terms": "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
+      "disabled_reason": "Statistics reuse requires unmodified data and excludes third-party data without permission.",
+      "checked_on": "2026-12-01"
     }
   },
   "sha256": {
     "generic.tsv": "5abe01acc326845dd9cf52c90ba3d5b825c0ed9ae9423be23c88bf27f76e1750",
-    "kr_financial.tsv": "3af34d4faffbf2f56734886c66da2ef0fcc78394f03952173b1d32e5f840f7e2"
+    "kr_financial.tsv": "3af34d4faffbf2f56734886c66da2ef0fcc78394f03952173b1d32e5f840f7e2",
+    "en_financial.tsv": "a0dd7ccbd0b10608e37c691f0a89950f1c42ad337b2ac93f976efe8c50e1ea74"
   }
 }

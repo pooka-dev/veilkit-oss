@@ -44,3 +44,11 @@ PY
 ## Benchmark datasets
 
 Veilkit distributions and this repository do not include third-party benchmark data. [`benchmarks/datasets/fetch.py`](benchmarks/datasets/fetch.py) downloads only the approved open datasets listed in [`sources.json`](benchmarks/datasets/sources.json) to a directory outside the repository and writes each dataset's license and required attribution next to the data. The dataset list, licenses and citations are in the [benchmark dataset guide](benchmarks/datasets/README.ko.md#출처-표기-필수).
+
+## English financial institution names
+
+The packaged [regional financial lexicon](packages/veilkit/src/veilkit/_lexicons/en_financial.tsv) contains selected public institution names. VeilKit normalized legal suffixes, capitalization and spacing, and filtered and deduplicated the names. The [source manifest](packages/veilkit/src/veilkit/_lexicons/SOURCES.json) records the exact source snapshots and terms.
+
+- Source [FDIC BankFind Suite](https://api.fdic.gov/banks/docs/) and [NCUA list of active federally insured credit unions](https://ncua.gov/analysis/credit-union-corporate-call-report-data). US federal public data.
+- Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Source [Office of the Superintendent of Financial Institutions, Who we regulate](https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5).
+- © Australian Prudential Regulation Authority 2024. Source [APRA register of authorised deposit-taking institutions](https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
