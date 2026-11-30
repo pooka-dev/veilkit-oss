@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable
 from io import BytesIO
 from typing import TYPE_CHECKING
+from urllib.parse import unquote
 from zipfile import ZipFile
 
 from lxml import etree
@@ -163,8 +164,12 @@ def _header_footer(text, edit):
     # Keep formatting switches in place. A page/date field or a change of
     # header section breaks a visible text unit; a style switch does not.
     class Segment:
-        def __init__(self, text):
-            self.text = text
+        def __init__(self, text, raw=None):
+            self.text = self.original = text
+            self.raw = text if raw is None else raw
+
+        def encoded(self):
+            return self.raw if self.text == self.original else self.text.replace("&", "&&")
 
     output = []
     group = []
@@ -174,7 +179,7 @@ def _header_footer(text, edit):
         output.append(piece)
         group.append(piece)
         if code[0] == "&&":
-            literal = Segment("&")
+            literal = Segment("&", "&&")
             group.append(literal)
             output.append(literal)
         else:
@@ -187,7 +192,7 @@ def _header_footer(text, edit):
     output.append(piece)
     rewrite_text_nodes([*group, piece], edit)
     return "".join(
-        piece if isinstance(piece, str) else piece.text.replace("&", "&&") for piece in output
+        piece if isinstance(piece, str) else piece.encoded() for piece in output
     )
 
 
@@ -266,12 +271,23 @@ def visit(
         for name in source.namelist():
             if kind == "hwpx" and name.casefold().startswith("preview/"):
                 raise ValueError("Stale HWPX preview in candidate copy")
-            if not name.lower().endswith((".xml", ".hpf")):
+            relationship = name.lower().endswith(".rels")
+            if relationship and not check_reference:
+                continue
+            if not relationship and not name.lower().endswith((".xml", ".hpf")):
                 continue
             parser = etree.XMLParser(resolve_entities=False, no_network=True)
             root = etree.fromstring(source.read(name), parser=parser)
             if root.getroottree().docinfo.doctype:
                 raise ValueError("Cannot inspect Office text with a DTD")
+            if relationship:
+                for rel in root.iter("{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"):
+                    if rel.get("TargetMode") == "External":
+                        target = rel.get("Target", "")
+                        check_reference(target)
+                        if "%" in target:
+                            check_reference(unquote(target))
+                continue
             if _edit_xml(root, kind, edit, check_reference, name.startswith("customXml/")):
                 updates[name] = etree.tostring(root, encoding="UTF-8", xml_declaration=True)
         if not updates:

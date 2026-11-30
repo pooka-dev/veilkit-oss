@@ -79,6 +79,7 @@ class MatcherTests(unittest.TestCase):
             ((start, end),) = matcher.spans(text)
             self.assertEqual(text[start:end], original)
             self.assertEqual(matcher.residues(text), ((start, end),))
+        self.assertEqual(KnownValueMatcher(["정김수"]).spans("정김숙"), ())
         short = KnownValueMatcher(["김수", "이사", "Li"])
         for text in ("김수현", "이사회", "김숙", "Linden"):
             self.assertEqual(short.spans(text), (), text)
@@ -137,6 +138,9 @@ class OfficeRepeatTests(unittest.TestCase):
             sheet.active.append([text])
         sheet.active["A3"].comment = Comment(NAME, NAME)
         sheet.properties.subject = NAME
+        sheet.active.oddHeader.center.text = "작성 " + NAME
+        sheet.active.evenFooter.left.text = "A & B"
+        sheet.active.firstFooter.right.text = "결재 " + NAME
         excel = BytesIO()
         sheet.save(excel)
         han = _make_hwpx(
@@ -173,6 +177,10 @@ class OfficeRepeatTests(unittest.TestCase):
                     back = load_workbook(BytesIO(restored))
                     self.assertEqual([row[0] for row in back.active.values], list(rows))
                     self.assertEqual(back.active["A3"].comment.text, NAME)
+                    self.assertEqual(back.properties.subject, NAME)
+                    self.assertEqual(back.active.oddHeader.center.text, "작성 " + NAME)
+                    self.assertEqual(back.active.firstFooter.right.text, "결재 " + NAME)
+                    self.assertEqual(back.active.evenFooter.left.text, "A & B")
                 else:
                     with ZipFile(BytesIO(restored)) as archive:
                         for text in rows:
