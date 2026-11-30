@@ -38,6 +38,10 @@ dist/
 *.sqlite3-shm
 *.sqlite3-wal
 
-# Blind evaluation sets stay local so they remain unseen by detector authors
-benchmarks/ko_prose/blind_holdout/
-benchmarks/ko_prose/blind_holdout_v2/
+# Blind evaluation data stays local so it remains unseen by detector authors
+benchmarks/ko_prose/blind_holdout/*.jsonl
+benchmarks/ko_prose/blind_holdout/results/**/*.json
+benchmarks/ko_prose/blind_holdout/results/**/*.jsonl
+benchmarks/ko_prose/blind_holdout_v2/*.jsonl
+# The v2 generator recreates the labeled set from a fixed seed
+benchmarks/ko_prose/blind_holdout_v2/build_set.py
