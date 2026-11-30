@@ -74,7 +74,9 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
     for view, boundaries in _views(target):
         for start, end in repeats(view):
             left, right = boundaries[start], boundaries[end]
-            if prefix is None or left < prefix.end():
+            if prefix is None:
+                raise ValueError("Unsupported external link scheme or missing HTTP(S) authority")
+            if left < prefix.end():
                 raise ValueError(
                     "Cannot mask a known original in the external link scheme or authority"
                 )
@@ -91,7 +93,13 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
         if merged and left < merged[-1][1]:
             if right > merged[-1][1]:
                 start = merged[-1][0]
-                merged[-1] = (start, right, unquote(target[start:right], errors="strict"))
+                try:
+                    value = unquote(target[start:right], errors="strict")
+                except UnicodeDecodeError:
+                    raise ValueError(
+                        "Cannot decode overlapping values in an external link target"
+                    ) from None
+                merged[-1] = (start, right, value)
         else:
             merged.append((left, right, original))
     for left, right, original in merged:

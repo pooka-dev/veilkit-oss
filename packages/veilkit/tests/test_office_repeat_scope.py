@@ -150,13 +150,16 @@ class RepeatScopeTests(unittest.TestCase):
         from docx.opc.constants import RELATIONSHIP_TYPE
         from veilkit import docx
 
-        for target in ("file:///jane@example.test", "https://jane@example.test/path"):
+        for target, error in (
+            ("file:///jane@example.test", "Unsupported external link scheme"),
+            ("https://jane@example.test/path", "external link scheme or authority"),
+        ):
             doc = Document()
             doc.add_paragraph("jane@example.test")
             doc.part.relate_to(target, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
             data = BytesIO()
             doc.save(data)
-            with self.assertRaisesRegex(ValueError, "external link") as raised:
+            with self.assertRaisesRegex(ValueError, error) as raised:
                 docx.veil(data.getvalue(), self.store)
             self.assertNotIn("jane", str(raised.exception))
 
