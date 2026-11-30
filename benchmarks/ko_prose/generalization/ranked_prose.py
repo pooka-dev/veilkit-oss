@@ -155,7 +155,9 @@ def _score(text, match, margins, designated_public):
     return score
 
 
-def ranked_matches(text, matches, builtins, margins, *, option, seeds=()):
+def ranked_matches(
+    text, matches, builtins, margins, *, option, checked_names, seeds=()
+):
     is_r3 = option in R3_OPTIONS
     ranges = [match.span() for match in _PUBLIC_LIST.finditer(text)]
     starts = [start for start, _ in ranges]
@@ -170,24 +172,27 @@ def ranked_matches(text, matches, builtins, margins, *, option, seeds=()):
     roles = (
         match
         for match in _named_roles(text)
-        if not designated_public(match) and not public_value(text, match)
+        if not designated_public(match)
+        and (match in checked_names or not public_value(text, match))
     )
     matches, explicit = _reconcile(
         text, matches, roles, builtins, allow_compounds=is_r3
     )
     if option != "r3-person":
-        orgs = _org_proposals(text, matches)
-        protected = sorted([*builtins, *explicit], key=lambda match: match.start)
-        matches, _ = _reconcile(text, matches, orgs, protected)
+        orgs = list(_org_proposals(text, matches))
+        if orgs:
+            protected = sorted([*builtins, *explicit], key=lambda match: match.start)
+            matches, _ = _reconcile(text, matches, orgs, protected)
     if seeds:
-        protected = sorted([*builtins, *matches], key=lambda match: match.start)
-        proposals = (
+        proposals = [
             m
             for m in secondary_people(text, seeds)
             if not designated_public(m) and not public_value(text, m)
-        )
-        rescued, _ = _reconcile(text, [], proposals, protected)
-        matches.extend(rescued)
+        ]
+        if proposals:
+            protected = sorted([*builtins, *matches], key=lambda match: match.start)
+            rescued, _ = _reconcile(text, [], proposals, protected)
+            matches.extend(rescued)
     ranked = [
         (
             (

@@ -302,8 +302,15 @@ class Candidate:
             ner = merge_hybrid(ner, rules)
         if self.profile in {"B-public", "C-plus"}:
             ner = [match for match in ner if not public_value(text, match)]
+        checked_names = (
+            {match for match in ner if match.kind == "NAME"}
+            if margins is not None
+            else set()
+        )
         if self.profile == "C-plus" or self.fp_reduction == "agreement":
             rules = [match for match in rules if not public_value(text, match)]
+            if margins is not None:
+                checked_names.update(match for match in rules if match.kind == "NAME")
             ner = _merge_matches(ner)
             shared = set(ner) if self.fp_reduction == "agreement" else None
             ner = merge_improved(ner, rules)
@@ -317,6 +324,7 @@ class Candidate:
                 margins,
                 option=self.fp_reduction,
                 seeds=seeds,
+                checked_names=checked_names,
             )
         elif self.fp_reduction in CONTEXT_OPTIONS:
             ner = reduce_false_positives(text, ner, self.fp_reduction)
