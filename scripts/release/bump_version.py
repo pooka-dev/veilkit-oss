@@ -44,14 +44,28 @@ def edit(text, table, name, version):
     return "".join(sections)
 
 
+def version_order(match):
+    base, rc = match.groups()
+    return tuple(map(int, base.split("."))), rc is None, int(rc or 0)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="proposed stable or rc version")
     parser.add_argument("--dry-run", action="store_true", help="print diff (default)")
+    parser.add_argument("--allow-downgrade", action="store_true", help="allow a lower version")
     args = parser.parse_args()
     match = VERSION.fullmatch(args.version)
     if not match:
         parser.error("Expected X.Y.Z or X.Y.ZrcN without leading zeros")
+    current = tomllib.loads(
+        (ROOT / "packages/veilkit/pyproject.toml").read_text(encoding="utf-8")
+    )["project"]["version"]
+    current_match = VERSION.fullmatch(current)
+    if not current_match:
+        parser.error("Current VeilKit version must use X.Y.Z or X.Y.ZrcN")
+    if not args.allow_downgrade and version_order(match) < version_order(current_match):
+        parser.error(f"{args.version} is lower than {current}; use --allow-downgrade to allow it")
     base, rc = match.groups()
     patch = []
     for path, table, name, version in release_files(

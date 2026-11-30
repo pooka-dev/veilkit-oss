@@ -39,4 +39,9 @@ def normalize(path: Path, epoch: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdist", type=Path)
-    normalize(parser.parse_args().sdist, int(os.environ["SOURCE_DATE_EPOCH"]))
+    args = parser.parse_args()
+    try:
+        epoch = int(os.environ.get("SOURCE_DATE_EPOCH", ""))
+    except ValueError:
+        parser.error("Set SOURCE_DATE_EPOCH to an integer timestamp in seconds")
+    normalize(args.sdist, epoch)
