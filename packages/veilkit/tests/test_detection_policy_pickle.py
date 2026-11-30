@@ -39,6 +39,7 @@ class DetectionPolicyPickleTests(unittest.TestCase):
                 policy = pickle.loads(payload)
                 self.assertEqual(detect(_TEXT, policy=policy), expected_matches)
                 self.assertIs(policy.korean_prose, False)
+                self.assertIs(policy.korean_finance, False)
                 self.assertEqual(policy, expected_policy)
 
     def test_current_policies_round_trip_with_korean_prose_off_and_on(self):
@@ -56,13 +57,14 @@ class DetectionPolicyPickleTests(unittest.TestCase):
         states = DetectionPolicy().__getstate__()
         legacy = states[:6]
         cases = (
-            (legacy[:5], ValueError, "between 6 and 7 fields"),
-            ([], ValueError, "between 6 and 7 fields"),
-            ([*states, None], ValueError, "between 6 and 7 fields"),
+            (legacy[:5], ValueError, "between 6 and 8 fields"),
+            ([], ValueError, "between 6 and 8 fields"),
+            ([*states, None], ValueError, "between 6 and 8 fields"),
             ({}, TypeError, "state must be a list"),
             ([("XX",), *legacy[1:]], ValueError, "regions"),
             (["KR", *legacy[1:]], TypeError, "regions"),
             ([*legacy, 1], TypeError, "korean_prose"),
+            ([*legacy, True, 1], TypeError, "korean_finance"),
         )
         for state, error, message in cases:
             with self.subTest(state=state):
@@ -82,3 +84,13 @@ class DetectionPolicyPickleTests(unittest.TestCase):
             policy = pickle.loads(payload)
 
         self.assertEqual(policy, ExtendedPolicy(korean_prose=True))
+
+    def test_prior_seven_fields_default_to_standard_finance(self):
+        settings = DetectionPolicy(korean_prose=True)
+        with patch.object(
+            DetectionPolicy, "__getstate__", return_value=settings.__getstate__()[:7]
+        ):
+            payload = pickle.dumps(settings)
+        self.assertEqual(pickle.loads(payload), settings)
+        enabled = DetectionPolicy(korean_finance=True)
+        self.assertEqual(pickle.loads(pickle.dumps(enabled)), enabled)

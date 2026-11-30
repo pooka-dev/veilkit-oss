@@ -64,6 +64,9 @@ _PROFILES = {
     "korean-prose": partial(
         detect, policy=DetectionPolicy(regions=("KR",), korean_prose=True)
     ),
+    "kr-finance": partial(
+        detect, policy=DetectionPolicy(regions=("KR",), korean_finance=True)
+    ),
 }
 Detector = Callable[[str], list[PiiMatch]]
 
@@ -207,6 +210,11 @@ def score(dialogues: list[dict], detectors: dict[str, Detector], split: str) -> 
             for name, detector in detectors.items():
                 counter = by_engine[name]
                 predictions = detector(text)
+                counter.update(
+                    ("predictions", span.kind)
+                    for span in predictions
+                    if span.kind in _CORE_KINDS
+                )
                 if not annotations:
                     counter["negative_predictions"] += len(predictions)
                     counter["negative_sentences_with_predictions"] += bool(predictions)
@@ -247,6 +255,12 @@ def score(dialogues: list[dict], detectors: dict[str, Detector], split: str) -> 
             )
             if kind is not None:
                 result[name]["any_kind_overlap"] = counter["any_kind_overlap", label]
+            if kind in _CORE_KINDS:
+                predictions = counter["predictions", kind]
+                result[name]["predicted_spans"] = predictions
+                result[name]["exact_precision"] = (
+                    counter["exact", label] / predictions if predictions else None
+                )
         rows[label] = {
             "kind": kind,
             "spans": total,

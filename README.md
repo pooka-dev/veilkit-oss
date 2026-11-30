@@ -171,6 +171,8 @@ The candidates use half-open offsets into the original Python string and stop at
 
 Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
 
+Use `DetectionPolicy(korean_finance=True)` in the KR region to find more financial masking candidates. It recognizes additional institution and payment network names and can propose certain grouped card-like numbers that fail Luhn. Enable it for review or masking when broader candidate coverage is useful. [KDPII evaluation](benchmarks/kdpii/README.ko.md)
+
 Select `US`, `CA`, or `AU` to use regional bank and credit union names for account detection. `UK` and `EU` use common account and routing cues. English cues are enabled by the selected regions and leave the default Korean profile unchanged. [Lexicon sources and rebuild](scripts/lexicons/README.md)
 
 The shared rules cover email, payment cards, IPv4, IPv6, and MAC addresses. English and Korean form labels cover names, addresses, birth dates and places, account and personal IDs, locations, and online identifiers such as cookies and device IDs. Label values extend to the next field or record separator, so commas inside a postal address stay with that value. Add field separators between phone numbers and nearby quantities, and apply whole-value veiling to selected fields after parsing when the output needs to remain serialized JSON.

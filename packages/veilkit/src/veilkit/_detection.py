@@ -2,6 +2,7 @@
 
 import calendar
 import re
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
@@ -536,19 +537,7 @@ def _untokenized_ranges(text: str) -> Iterator[tuple[int, int]]:
         yield start, len(text)
 
 
-def _detect_with_policy(
-    text: str,
-    dictionary: DictionaryMatcher | None,
-    nouns: bool,
-    numbers: bool,
-    policy: DetectionPolicy,
-) -> list[PiiMatch]:
-    # Keep field context on both sides of existing tokens without analyzing them.
-    source = _TOKEN.sub(lambda match: " " * len(match[0]), text)
-    matches = _detect_unit(source, dictionary, nouns, numbers, policy)
-    if source is text or not matches:
-        return matches
-
+def _clip_token_matches(text: str, matches: list[PiiMatch]) -> list[PiiMatch]:
     clipped = []
     index = 0
     for start, end in _untokenized_ranges(text):
@@ -567,6 +556,50 @@ def _detect_with_policy(
                 break
             index += 1
     return clipped
+
+
+def _with_financial_recall(
+    text: str, matches: list[PiiMatch], kinds: frozenset[str] | None
+) -> list[PiiMatch]:
+    from ._financial_recall import financial_candidates
+
+    starts = [hit.start for hit in matches]
+    ends = [hit.end for hit in matches]
+    extra = []
+    for start, end, kind in financial_candidates(text, kinds):
+        overlaps = matches[bisect_right(ends, start) : bisect_left(starts, end)]
+        if all(hit.kind in (kind, "NUMBER") for hit in overlaps):
+            extra.append(PiiMatch(start, end, kind))
+    return _merge_matches(matches + extra) if extra else matches
+
+
+def _detect_with_policy(
+    text: str,
+    dictionary: DictionaryMatcher | None,
+    nouns: bool,
+    numbers: bool,
+    policy: DetectionPolicy,
+) -> list[PiiMatch]:
+    # Keep field context on both sides of existing tokens without analyzing them.
+    source = _TOKEN.sub(lambda match: " " * len(match[0]), text)
+    matches = _detect_unit(source, dictionary, nouns, numbers, policy)
+    if source is not text and matches:
+        matches = _clip_token_matches(text, matches)
+    kinds = policy.kinds
+    if (
+        policy.korean_finance
+        and "KR" in policy.regions
+        and (kinds is None or not kinds.isdisjoint({"ACCOUNT", "CARD"}))
+        and _ASCII_DIGIT.search(source)
+    ):
+        # Financial number runs must never join across already masked fields.
+        separated = (
+            _TOKEN.sub(lambda match: "|" * len(match[0]), text)
+            if source is not text
+            else text
+        )
+        matches = _with_financial_recall(separated, matches, kinds)
+    return matches
 
 
 def _detect_custom(

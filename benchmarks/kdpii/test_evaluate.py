@@ -52,6 +52,36 @@ class ScoringTest(unittest.TestCase):
         )
         self.assertNotIn("예제", repr(result))
 
+    def test_financial_precision_counts_unmatched_predictions(self):
+        rows = [
+            {
+                "sentence": [
+                    {
+                        "id": "Synthetic.2.1",
+                        "form": "111-11-111111",
+                        "PNE": [
+                            {
+                                "label": "QT_ACCOUNT_NUMBER",
+                                "begin": 0,
+                                "end": 13,
+                                "form": "111-11-111111",
+                            }
+                        ],
+                    },
+                    {"id": "Synthetic.2.2", "form": "222-22-222222", "PNE": []},
+                ]
+            }
+        ]
+        result = score(
+            rows,
+            {"synthetic": lambda text: [PiiMatch(0, len(text), "ACCOUNT")]},
+            "all",
+        )
+        metrics = result["labels"]["QT_ACCOUNT_NUMBER"]["metrics"]["synthetic"]
+        self.assertEqual(metrics["exact"]["recall"], 1)
+        self.assertEqual(metrics["predicted_spans"], 2)
+        self.assertEqual(metrics["exact_precision"], 0.5)
+
     def test_split_is_independent_of_order_and_intervals_handle_extremes(self):
         keys = [f"Synthetic.{i}" for i in range(100)]
         self.assertEqual(

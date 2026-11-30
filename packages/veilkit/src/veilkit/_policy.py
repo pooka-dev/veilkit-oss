@@ -44,6 +44,7 @@ class DetectionPolicy:
     numbers: bool = False
     sensitive_fields: bool | None = None
     korean_prose: bool = False
+    korean_finance: bool = False
 
     def __setstate__(self, state: object) -> None:
         if not isinstance(state, list):
@@ -87,6 +88,8 @@ class DetectionPolicy:
             raise TypeError("numbers must be a boolean")
         if type(self.korean_prose) is not bool:
             raise TypeError("korean_prose must be a boolean")
+        if type(self.korean_finance) is not bool:
+            raise TypeError("korean_finance must be a boolean")
         if (
             self.sensitive_fields is not None
             and type(self.sensitive_fields) is not bool
