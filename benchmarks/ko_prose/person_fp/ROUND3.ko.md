@@ -1,5 +1,7 @@
 # 024 3차 검토 후보 검증
 
+**B-public과 C-plus의 `r3-full`이 개발 단계 세 조건을 충족했다.** B-public을 우선 후보로 제시한다. C-plus는 같은 자격을 충족했으나 021에서 기존 B-public보다 공개 지명·이웃 기관과 주소 앞부분을 더 가렸다. [실행 바이트](LOCK.ko.md#3차-후보)는 공식 검토에 인계할 고정본이다.
+
 ## 판정과 자료 동결
 
 관제가 승인한 개발 단계 기준을 적용한다. 015·CP-04 점검 각각에서 B-public off 대비 PERSON exact recall 차이의 문형 군집 부트스트랩 95% 하한은 −3%p 이상이어야 한다. E0 한국어 템플릿 점검에서 PERSON exact recall 점추정 ≥80%, 모든 유형의 문서당 exact FP 중앙값 ≤2, P90 ≤5를 확인한다. 합성 PB 대조쌍의 공개 구간 적중이 감소해야 한다. 실제 v3의 절대 PERSON 재현율 게이트는 독립 공식 판정이다.
@@ -21,3 +23,68 @@
 - 모델 2순위가 `B-PER`, 상위 두 logit 차이가 `1.0` 이하일 때만 추가 후보를 검토한다. `…에서` 직후, 받침에 맞는 주격·보조사와 사람의 행위가 이어지는 구간이며 기존 후보와 비겹침이어야 한다. 2차와 동일한 4점 하한을 통과하는 추가 후보만 제공한다.
 
 모든 exact P/R/F1, 문서당 FP 중앙값·P90·평균, 공개 종류별 적중률과 금지 연결 비율에 군집 percentile 95% 구간을 붙인다. 문서별 정확 후보는 유형과 위치를 기준으로 계산한다. PERSON 재현율 및 공개 적중의 기준선 차이는 같은 군집을 같은 횟수로 재표집한다. 원점은 해당 분할/군집을 모두 포함한 집계다. `B=10,000`, 시드 `261130`, 끝점 nearest rank 2.5%·97.5%, 분모 없는 draw는 지표별 제외다. 군집이 한 개거나 분모가 없으면 CI 또는 지표를 N/A로 표기한다. 부하가 다른 성능 실행에는 문형 군집 CI를 적용할 표본이 없다.
+
+## 결과
+
+괄호 안은 군집 95% CI이며, Δ는 B-public off와의 PERSON 재현율 차이다. PB는 합성 튜닝 대조쌍의 위치 적중이다. 모든 지표와 분포, 원분모는 [집계 JSON](round3-results.json)에 포함했다.
+
+| 경로 | 015 점검 PERSON, Δ %p | CP-04 점검 PERSON, Δ %p | E0 한국어 PERSON, 문서당 전체 FP 중앙값/P90 | PB 적중 | 개발 단계 |
+| --- | --- | --- | --- | --- | --- |
+| B-public off | 18/36, 0 [0, 0] | 12/14, 0 [0, 0] | 160/192, 3/4 | 24/24 | 비교 기준 |
+| B-public `weighted` | 18/36, 0 [0, 0] | 12/14, 0 [0, 0] | 160/192, 1/3 | 24/24 | PB 미충족 |
+| B-public `r3-person` | 18/36, 0 [0, 0] | 12/14, 0 [0, 0] | 160/192, 3/4 | 0/24 | E0 FP 중앙값 미충족 |
+| B-public `r3-full` | 18/36, 0 [0, 0] | 12/14, 0 [0, 0] | 160/192, 1/3 | 0/24 | 충족 |
+| C-plus `r3-full` | 19/36, +2.8 [0, +5.6] | 12/14, 0 [0, 0] | 160/192, 1/3 | 0/24 | 충족 |
+
+- 015 점검은 123문서, 인명 양성 36개다. 양성이 있는 세 문형 가족과 공개 대조군 한 군집으로 표집했다. PERSON 재현율의 절대 구간은 두 `r3-full` 모두 11.1–88.9%다. 조사 일치를 수정한 파생본에서도 기준선 18/36, B-public 18/36, C-plus 19/36이며 비열등 판정은 같다. CP-04 점검은 57문서, 양성 14개, 두 문체 군집이며 절대 구간은 71.4–100%다.
+- E0 한국어 점검 216문서에는 `prose-1-lines`, `prose-2-lines` 두 군집이 있다. 양성 192개 중 160개를 정확 탐지했다(83.3%, CI 51.6–99.2%). 두 `r3-full`의 전체 FP 중앙값은 1 [1, 2], P90은 3 [1, 4]다. 소수 템플릿의 결과이며 83.3%의 하한이 공식 80%를 보장하지 않는다.
+- E0에서 B-public off → `r3-person`은 PERSON FP 423→327, ORG exact TP 27건과 ORG FP 170건 유지였다. 기관 경계 보정을 켜면 PERSON FP 327→193, ORG exact TP 27→169, ORG FP 170→27로 변했다. PERSON FP 감소 230건 중 134건은 기관 경계 보정을 켠 비교에서 나왔고, 두 단계 모두 PERSON TP는 160건이었다.
+- PB는 `r3-full` 두 경로에서 24/24→0/24(−100%p [−100, −100]), 같은 이름의 보호 위치는 23/24→24/24(+4.2%p [0, +12.5])였다. 각 문형에서 방향은 같았다. 대조쌍 작성에 사용한 문맥 규칙의 확인이며, 다른 공공 기관 문형의 미공개 성능으로 외삽할 수 없다.
+- E0의 두 한국어 슬라이스를 합쳐 각 구조형 네 유형의 정확 탐지 320/320을 유지했다. B-public `r3-full`의 021 주소형 코드 적중은 기준선과 같은 4/5이고 022의 금지 줄 연결도 동일했다. C-plus `r3-full`은 021 개발에서 공개 지명 1→2, 이웃 기관 2→3, 리뷰 세트에서 주소 앞부분 적중 0→5였다. 두 후보의 좌표·기존 토큰 침범과 실행 오류는 0건이다.
+
+## 성능 측정
+
+B-public off와 `r3-full`을 같은 Apple M2 Pro·CPython 3.12.7에서 교대로 실행했다. 10,000자는 PB 대조쌍을 반복해 실제 CPU 추론을 포함했다. 1 MiB는 같은 대조쌍에 중립 영문 줄을 섞고 UTF-8 바이트 크기를 맞췄다. 모델 출력과 두 번째 라벨 자료를 한 번 얻고 재생해 011 후처리의 선택 옵션 비용을 측정했다. 각 부하에서 off와 on의 011 출력 SHA가 달랐다. 018의 1분 load ≤4를 양쪽 호출 시작·종료에 적용해 두 쌍 예열하고 10,000자 20쌍, 1 MiB 30쌍을 채택했다. 같은 호스트에서 부하가 높으면 해당 쌍을 폐기하고 낮아질 때 다시 시작했다.
+
+| 동결 소스·부하 | off → on warm P95 | 벽시계 변화 | CPU P95 변화 | 피크 RSS |
+| --- | ---: | ---: | ---: | ---: |
+| `25a1a65` 1 MiB 재생 | 709.07 → 878.47 ms | +23.89% | +22.33% | 490 MiB |
+| `c514451` 1 MiB 재생 | 696.83 → 836.22 ms | +20.0025% | +19.21% | 504 MiB |
+| `4e8370f` 1 MiB 재생 | 719.64 → 876.33 ms | +21.77% | +18.17% | 452 MiB |
+| **`ef58199` 1 MiB 재생** | **724.25 → 677.36 ms** | **−6.47%** | **−6.77%** | 491 MiB |
+| **`ef58199` 10,000자 추론** | **946.64 → 941.25 ms** | **−0.57%** | **−0.75%** | 220 MiB |
+
+최종 B-public은 1 MiB 후처리 +20% 예산과 10,000자 3초·1.5 GiB 예산을 충족했다. 채택한 1 MiB 쌍의 load는 3.11–3.85, 10,000자 쌍은 2.67–3.27이었다. 1 MiB 최종 실행은 두 쌍을 제외하고 네 차례 대기했다. 모든 소스의 off/on 출력 해시는 부하별로 같은 값을 재현했다. 1 MiB 예산 값은 모델 결과 재생 후 후처리이며, 1 MiB 전체 추론 지연은 여기에 포함되지 않는다. [쌍별 측정과 입출력 SHA](round3-performance.json)
+
+## 실행 기준과 재현
+
+선행 커밋 `1b474f6`은 015 조사 교정과 분할·PB 대조쌍을 기록했다. 후보와 분석기는 `25a1a653876c44c64b4a28b34673b328adc2f7e2`(03:48:47 UTC)에 동결했고, 첫 `--split check`는 03:50:35 UTC에 시작했다. 1 MiB 비용을 줄이기 위해 기관 경계 탐색을 기존 ORG 후보 주변으로 제한하고, 이미 검사한 NAME과 내장 범위를 재사용했다. 보정 결과가 비어 있을 때 정렬을 생략한다. 모델 추가 후보의 검증·토큰 보호·병합에는 기존 VeilKit 함수를 계속 사용한다. 최종 실행 바이트는 `ef581997f2874a23ad5b2b415f7b1dcc63c987ca`(04:03:22 UTC)에 다시 동결했고, 다시 동결한 점검은 04:03:47 UTC에 시작했다. 첫 동결과 최종 동결 사이에서 튜닝 25개, 점검 45개 후보×세트의 문서별 011 계획 다이제스트와 집계가 모두 같았다. 점검 출력은 집계와 계획 다이제스트만 보존했다. 3차부터 `Refs: 261130_024_fp-reduction-and-v3`, `ADR: none`을 사용했다.
+
+PB 48문서의 SHA-256은 `600087eaf4b7b3cbc2a5cb019c64179b515316856c4a86f44118c6d35d6b9d4f`이며 `pb_pairs()`의 레코드를 순서대로 compact UTF-8 JSONL로 만든 값이다. 015 조사 교정 파생본의 SHA-256은 `f0ee5e0a1e9e73a92049ef640beb872262e0567a12fe899c05c69d030093405f`다. 동결한 015 원본의 SHA는 변하지 않았다.
+
+[1차 재현](README.ko.md#재현)의 네트워크 차단·임시 HOME `run_offline`과 입력 변수들을 사용한다. 최신 체크아웃에서 성능 하니스로 재현할 때 후보 코드가 `<freeze>`와 같은지 먼저 대조한다.
+
+```sh
+freeze=$(git rev-parse 'ef58199^{commit}')
+git diff --exit-code "$freeze" -- '*.py' packages/veilkit/src
+run_offline -m benchmarks.ko_prose.generalization.holdout.build --check
+run_offline -m benchmarks.ko_prose.generalization.holdout.build \
+  --correct-particles --output "$out/015-corrected.jsonl"
+for split in tune check; do
+  run_offline -m benchmarks.ko_prose.person_fp.round3_compare \
+    --source "$freeze" --split "$split" --bundle "$ner_bundle" \
+    --e0-corpus "$e0_corpus" --output "$out/r3-$split.json"
+done
+run_offline -m unittest benchmarks.ko_prose.person_fp.test_ranked_prose \
+  benchmarks.ko_prose.person_fp.test_person_fp \
+  benchmarks.ko_prose.line_breaks.test_candidates \
+  benchmarks.ko_prose.line_breaks.test_span_projection
+run_offline -m benchmarks.ko_prose.person_fp.performance --profile B-public \
+  --fp-reduction r3-full --bundle "$ner_bundle" --workload pb_korean_10000_chars \
+  --pairs 20 --wait-seconds 600 --output "$out/r3-perf-10k.json"
+run_offline -m benchmarks.ko_prose.person_fp.performance --profile B-public \
+  --fp-reduction r3-full --bundle "$ner_bundle" --workload pb_korean_mixed_1mib \
+  --replay --pairs 30 --wait-seconds 600 --output "$out/r3-perf-1mib.json"
+```
+
+오프라인 VeilKit 전체 10,263건, cryptography를 제공한 벤치마크 테스트 46건을 통과했다. 선택 의존성을 빼면 암호화 저장소 왕복 1건을 건너뛰어 45건이 통과한다. 별도 위치에 푼 최종 tar에서 검토 계획 5개, 모델 창을 넘는 입력의 기존 argmax 범위, PB 감점에 따른 출력 변화와 토큰 보존을 확인했다.

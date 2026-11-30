@@ -1,6 +1,7 @@
 # 024 한국어 검토 후보 실행 바이트
 
 [2차 후보](#2차-후보)도 같은 정책·모델·격리 명령을 사용한다. 후보 선정 근거는 [2차 점검](ROUND2.ko.md)에 있다.
+[3차 후보](#3차-후보)는 [3차 판정과 수치](ROUND3.ko.md)를 따른다.
 
 ## 후보 목록과 실행 경로
 
@@ -107,3 +108,30 @@ shasum -a 256 candidate-r2.tar
 ```
 
 archive SHA와 `verify_runtime.py`의 import 원점을 먼저 확인한다. `revision`은 `024-r2`와 표의 후보 ID, 관제 LOCK 정책 버전을 포함한다. `run_locked` 명령의 검색 경로를 2차 타르의 `packages/veilkit/src`, 타르 루트와 NER 런타임에 연결한다. [공개 입력 재현](ROUND2.ko.md#재현)은 이 소스의 구현·점검 증거이며 관제의 공식 실행을 대체하지 않는다.
+
+## 3차 후보
+
+공통 VeilKit 정책, `analyze_text` 실행자, CPU 모델과 런타임, `RC2-OFF` wheel과 격리 명령은 위 값을 사용한다. 개발 기준은 `B-public-r3-off`다. 3차 후보 ID 및 정책 결합을 아래처럼 고정한다.
+
+| 후보 ID | 전체 소스 SHA | `Candidate` 정책 | 모델·상한 |
+| --- | --- | --- | --- |
+| `B-public-r3-off` | `ef581997f2874a23ad5b2b415f7b1dcc63c987ca` | `B-public`, 옵션 생략 | 위 NER·공통 상한 |
+| `B-public-r3-weighted` | 같은 SHA | `B-public`, `fp_reduction="weighted"` | 위 NER·공통 상한 |
+| `B-public-r3-person` | 같은 SHA | `B-public`, `fp_reduction="r3-person"` | 위 NER·공통 상한 |
+| `B-public-r3-full` | 같은 SHA | `B-public`, `fp_reduction="r3-full"` | 위 NER·공통 상한 |
+| `C-plus-r3-full` | 같은 SHA | `C-plus`, `fp_reduction="r3-full"` | 위 NER·공통 상한 |
+
+3차 tar SHA-256은 `2431241bd5333c36ff7a2a877bad0ccff28c59fb89e307ac76484d10e29254cb`다. Git 2.50.0에서 아래 순서로 생성했다. Python 검색 경로는 아카이브의 `packages/veilkit/src`, 아카이브 루트, 검증된 NER `site-packages`다. `revision`에 `024-r3`, 후보 ID, 관제 LOCK 정책 버전을 포함한다. 후보 도입 여부와 공식 독립 채점 절차는 관제가 결정한다.
+
+```sh
+source_sha=ef581997f2874a23ad5b2b415f7b1dcc63c987ca
+p=benchmarks/ko_prose
+git archive --format=tar "$source_sha" \
+  packages/veilkit/src "$p/generalization/candidates.py" \
+  "$p/generalization/improved_rules.py" "$p/generalization/fp_reduction.py" \
+  "$p/generalization/ranked_prose.py" "$p/generalization/round3_policy.py" \
+  "$p/person_fp/review.py" "$p/address_start/verify_runtime.py" > candidate-r3.tar
+shasum -a 256 candidate-r3.tar
+```
+
+동일 경로의 이전 타르 SHA-256은 `25a1a65`의 `7fdb0ed569de7807272837d665c7725009af4752a0aa1d72a615aabfd7e2ed13`, `c514451`의 `339ffae45446fd741486a648ae354e8aba332ca911b280f8b46f17779856ac74`, `4e8370f`의 `74dcff84babb14473f8cf1dfb4f18b12cf13bc0158f3e81df99cf5e38db4dfcd`다. [성능 원자료](round3-performance.json)에서 각 시점과 측정을 연결한다.
