@@ -1,0 +1,4413 @@
+{
+  "source": "15f31f7881c127cb1924b29fd815b7ef6b77a6cc",
+  "check": {
+    "source": "15f31f7881c127cb1924b29fd815b7ef6b77a6cc",
+    "split": "check",
+    "started_utc": "2026-11-30T07:28:53.437043+00:00",
+    "replicates": 10000,
+    "seed": 261130,
+    "results": {
+      "expanded-calibration": {
+        "B-public-r3-off": {
+          "plan_sha256": "4da370adaeeffd2512c74557c1d8a4df9ad16cc81ba3007f40762256bdf557e2",
+          "counts": {
+            "documents": 112,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 398,
+              "ADDRESS": 49,
+              "ORG": 41
+            },
+            "fp": {
+              "ORG": 159,
+              "PERSON": 67,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "PERSON": 28,
+              "ORG": 60,
+              "ADDRESS": 8
+            },
+            "public": {
+              "PB": 147,
+              "CODE": 29,
+              "EXISTING_TOKEN": 12
+            },
+            "public_hits": {
+              "PB": 114
+            },
+            "person_fp_by_type": {
+              "other_public": 4,
+              "person_boundary": 20,
+              "unannotated": 29,
+              "protected_org": 14
+            },
+            "document_exact_fp": {
+              "total": 236,
+              "median": 2.0,
+              "p90": 4,
+              "maximum": 9,
+              "histogram": {
+                "0": 14,
+                "1": 37,
+                "2": 21,
+                "3": 21,
+                "4": 8,
+                "5": 8,
+                "6": 1,
+                "7": 1,
+                "9": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 67,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 5,
+              "histogram": {
+                "0": 71,
+                "1": 25,
+                "2": 11,
+                "3": 1,
+                "4": 3,
+                "5": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 12,
+            "any_fp": 11,
+            "exact_fp": 26
+          },
+          "vs_r4": {
+            "lost_exact_tp": {
+              "ORG": 7
+            },
+            "new_public_hits": {
+              "PB": 59
+            },
+            "new_forbidden_joins": 0
+          },
+          "clusters": 9,
+          "metrics": {
+            "ADDRESS/precision": {
+              "estimate": 0.8305084745762712,
+              "ci95": [
+                0.717391304347826,
+                0.9047619047619048
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/recall": {
+              "estimate": 0.8596491228070176,
+              "ci95": [
+                0.7631578947368421,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/f1": {
+              "estimate": 0.8448275862068966,
+              "ci95": [
+                0.74,
+                0.9137931034482759
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/precision": {
+              "estimate": 0.205,
+              "ci95": [
+                0.13861386138613863,
+                0.2737430167597765
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/recall": {
+              "estimate": 0.40594059405940597,
+              "ci95": [
+                0.27472527472527475,
+                0.5189873417721519
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/f1": {
+              "estimate": 0.2724252491694352,
+              "ci95": [
+                0.18947368421052632,
+                0.33986928104575165
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/precision": {
+              "estimate": 0.8559139784946237,
+              "ci95": [
+                0.8,
+                0.896328293736501
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall": {
+              "estimate": 0.9342723004694836,
+              "ci95": [
+                0.8958333333333334,
+                0.9616306954436451
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/f1": {
+              "estimate": 0.8933782267115601,
+              "ci95": [
+                0.8458049886621315,
+                0.9207920792079208
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall_delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/EXISTING_TOKEN": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/EXISTING_TOKEN/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/PB": {
+              "estimate": 0.7755102040816326,
+              "ci95": [
+                0.7032967032967034,
+                0.8515625
+              ],
+              "valid_draws": 10000
+            },
+            "public/PB/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/median": {
+              "estimate": 2.0,
+              "ci95": [
+                1.0,
+                2.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/p90": {
+              "estimate": 4,
+              "ci95": [
+                4,
+                5
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/mean": {
+              "estimate": 2.107142857142857,
+              "ci95": [
+                1.848,
+                2.4105263157894736
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/median": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                1.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/p90": {
+              "estimate": 2,
+              "ci95": [
+                1,
+                2
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/mean": {
+              "estimate": 0.5982142857142857,
+              "ci95": [
+                0.38095238095238093,
+                0.9
+              ],
+              "valid_draws": 10000
+            }
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "e810e3454aba8ae468bb6377f9d279a266d05312ef96f1c4a021acca0703e650",
+          "counts": {
+            "documents": 112,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 398,
+              "ADDRESS": 49,
+              "ORG": 48
+            },
+            "fp": {
+              "ORG": 91,
+              "PERSON": 60,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "PERSON": 28,
+              "ORG": 53,
+              "ADDRESS": 8
+            },
+            "public": {
+              "PB": 147,
+              "CODE": 29,
+              "EXISTING_TOKEN": 12
+            },
+            "public_hits": {
+              "PB": 55
+            },
+            "person_fp_by_type": {
+              "other_public": 4,
+              "person_boundary": 19,
+              "unannotated": 27,
+              "protected_org": 10
+            },
+            "document_exact_fp": {
+              "total": 161,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 6,
+              "histogram": {
+                "0": 33,
+                "1": 36,
+                "2": 21,
+                "3": 12,
+                "4": 5,
+                "5": 3,
+                "6": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 60,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 4,
+              "histogram": {
+                "0": 74,
+                "1": 23,
+                "2": 10,
+                "3": 3,
+                "4": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 12,
+            "any_fp": 8,
+            "exact_fp": 17
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "clusters": 9,
+          "metrics": {
+            "ADDRESS/precision": {
+              "estimate": 0.8305084745762712,
+              "ci95": [
+                0.717391304347826,
+                0.9047619047619048
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/recall": {
+              "estimate": 0.8596491228070176,
+              "ci95": [
+                0.7631578947368421,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/f1": {
+              "estimate": 0.8448275862068966,
+              "ci95": [
+                0.74,
+                0.9137931034482759
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/precision": {
+              "estimate": 0.34532374100719426,
+              "ci95": [
+                0.24812030075187969,
+                0.43448275862068964
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/recall": {
+              "estimate": 0.4752475247524752,
+              "ci95": [
+                0.3274336283185841,
+                0.603448275862069
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/f1": {
+              "estimate": 0.4,
+              "ci95": [
+                0.28846153846153844,
+                0.48507462686567165
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/precision": {
+              "estimate": 0.868995633187773,
+              "ci95": [
+                0.8098434004474273,
+                0.9095022624434389
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall": {
+              "estimate": 0.9342723004694836,
+              "ci95": [
+                0.8958333333333334,
+                0.9616306954436451
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/f1": {
+              "estimate": 0.9004524886877828,
+              "ci95": [
+                0.851764705882353,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall_delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/EXISTING_TOKEN": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/EXISTING_TOKEN/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/PB": {
+              "estimate": 0.3741496598639456,
+              "ci95": [
+                0.3014354066985646,
+                0.4462809917355372
+              ],
+              "valid_draws": 10000
+            },
+            "public/PB/delta": {
+              "estimate": -0.4013605442176871,
+              "ci95": [
+                -0.4883720930232558,
+                -0.30405405405405406
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/median": {
+              "estimate": 1.0,
+              "ci95": [
+                1.0,
+                1.5
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/p90": {
+              "estimate": 3,
+              "ci95": [
+                3,
+                4
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/mean": {
+              "estimate": 1.4375,
+              "ci95": [
+                1.185483870967742,
+                1.74
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/median": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.5
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/p90": {
+              "estimate": 2,
+              "ci95": [
+                1,
+                2
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/mean": {
+              "estimate": 0.5357142857142857,
+              "ci95": [
+                0.3153153153153153,
+                0.8494623655913979
+              ],
+              "valid_draws": 10000
+            }
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "f6bf4f0ef5d592a2e3f870bd3940e395693e8c3ee13faf8dd70b2ebc034206e3",
+          "counts": {
+            "documents": 112,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 398,
+              "ADDRESS": 49,
+              "ORG": 48
+            },
+            "fp": {
+              "ORG": 85,
+              "PERSON": 59,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "PERSON": 28,
+              "ORG": 53,
+              "ADDRESS": 8
+            },
+            "public": {
+              "PB": 147,
+              "CODE": 29,
+              "EXISTING_TOKEN": 12
+            },
+            "public_hits": {
+              "PB": 49
+            },
+            "person_fp_by_type": {
+              "other_public": 4,
+              "person_boundary": 19,
+              "unannotated": 26,
+              "protected_org": 10
+            },
+            "document_exact_fp": {
+              "total": 154,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 6,
+              "histogram": {
+                "0": 36,
+                "1": 34,
+                "2": 22,
+                "3": 10,
+                "4": 6,
+                "5": 2,
+                "6": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 59,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 4,
+              "histogram": {
+                "0": 75,
+                "1": 22,
+                "2": 10,
+                "3": 3,
+                "4": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 12,
+            "any_fp": 7,
+            "exact_fp": 16
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "clusters": 9,
+          "metrics": {
+            "ADDRESS/precision": {
+              "estimate": 0.8305084745762712,
+              "ci95": [
+                0.717391304347826,
+                0.9047619047619048
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/recall": {
+              "estimate": 0.8596491228070176,
+              "ci95": [
+                0.7631578947368421,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/f1": {
+              "estimate": 0.8448275862068966,
+              "ci95": [
+                0.74,
+                0.9137931034482759
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/precision": {
+              "estimate": 0.3609022556390977,
+              "ci95": [
+                0.25925925925925924,
+                0.4513888888888889
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/recall": {
+              "estimate": 0.4752475247524752,
+              "ci95": [
+                0.3274336283185841,
+                0.603448275862069
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/f1": {
+              "estimate": 0.41025641025641024,
+              "ci95": [
+                0.29523809523809524,
+                0.496
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/precision": {
+              "estimate": 0.8708971553610503,
+              "ci95": [
+                0.8105906313645621,
+                0.9117647058823529
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall": {
+              "estimate": 0.9342723004694836,
+              "ci95": [
+                0.8958333333333334,
+                0.9616306954436451
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/f1": {
+              "estimate": 0.9014722536806342,
+              "ci95": [
+                0.8521939953810623,
+                0.9298043728423475
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall_delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/EXISTING_TOKEN": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/EXISTING_TOKEN/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/PB": {
+              "estimate": 0.3333333333333333,
+              "ci95": [
+                0.25675675675675674,
+                0.4067796610169492
+              ],
+              "valid_draws": 10000
+            },
+            "public/PB/delta": {
+              "estimate": -0.4421768707482993,
+              "ci95": [
+                -0.5338345864661654,
+                -0.34591194968553457
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/median": {
+              "estimate": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/p90": {
+              "estimate": 3,
+              "ci95": [
+                3,
+                4
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/mean": {
+              "estimate": 1.375,
+              "ci95": [
+                1.1217391304347826,
+                1.68
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/median": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/p90": {
+              "estimate": 2,
+              "ci95": [
+                1,
+                2
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/mean": {
+              "estimate": 0.5267857142857143,
+              "ci95": [
+                0.31092436974789917,
+                0.8373983739837398
+              ],
+              "valid_draws": 10000
+            }
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "157b80c4fa4e158d35c3528da42f7f8c4818593bae6670fbfe2421d3dbe652f6",
+          "counts": {
+            "documents": 112,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 398,
+              "ADDRESS": 49,
+              "ORG": 48
+            },
+            "fp": {
+              "ORG": 85,
+              "PERSON": 60,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "PERSON": 28,
+              "ORG": 53,
+              "ADDRESS": 8
+            },
+            "public": {
+              "PB": 147,
+              "CODE": 29,
+              "EXISTING_TOKEN": 12
+            },
+            "public_hits": {
+              "PB": 49
+            },
+            "person_fp_by_type": {
+              "other_public": 4,
+              "person_boundary": 19,
+              "unannotated": 27,
+              "protected_org": 10
+            },
+            "document_exact_fp": {
+              "total": 155,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 6,
+              "histogram": {
+                "0": 36,
+                "1": 34,
+                "2": 21,
+                "3": 11,
+                "4": 6,
+                "5": 2,
+                "6": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 60,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 4,
+              "histogram": {
+                "0": 74,
+                "1": 23,
+                "2": 10,
+                "3": 3,
+                "4": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 12,
+            "any_fp": 7,
+            "exact_fp": 16
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "clusters": 9,
+          "metrics": {
+            "ADDRESS/precision": {
+              "estimate": 0.8305084745762712,
+              "ci95": [
+                0.717391304347826,
+                0.9047619047619048
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/recall": {
+              "estimate": 0.8596491228070176,
+              "ci95": [
+                0.7631578947368421,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "ADDRESS/f1": {
+              "estimate": 0.8448275862068966,
+              "ci95": [
+                0.74,
+                0.9137931034482759
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/precision": {
+              "estimate": 0.3609022556390977,
+              "ci95": [
+                0.25925925925925924,
+                0.4513888888888889
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/recall": {
+              "estimate": 0.4752475247524752,
+              "ci95": [
+                0.3274336283185841,
+                0.603448275862069
+              ],
+              "valid_draws": 10000
+            },
+            "ORG/f1": {
+              "estimate": 0.41025641025641024,
+              "ci95": [
+                0.29523809523809524,
+                0.496
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/precision": {
+              "estimate": 0.868995633187773,
+              "ci95": [
+                0.8098434004474273,
+                0.9095022624434389
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall": {
+              "estimate": 0.9342723004694836,
+              "ci95": [
+                0.8958333333333334,
+                0.9616306954436451
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/f1": {
+              "estimate": 0.9004524886877828,
+              "ci95": [
+                0.851764705882353,
+                0.9285714285714286
+              ],
+              "valid_draws": 10000
+            },
+            "PERSON/recall_delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/CODE/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 10000
+            },
+            "public/EXISTING_TOKEN": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/EXISTING_TOKEN/delta": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "valid_draws": 9995
+            },
+            "public/PB": {
+              "estimate": 0.3333333333333333,
+              "ci95": [
+                0.25675675675675674,
+                0.4067796610169492
+              ],
+              "valid_draws": 10000
+            },
+            "public/PB/delta": {
+              "estimate": -0.4421768707482993,
+              "ci95": [
+                -0.5338345864661654,
+                -0.34591194968553457
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/median": {
+              "estimate": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/p90": {
+              "estimate": 3,
+              "ci95": [
+                3,
+                4
+              ],
+              "valid_draws": 10000
+            },
+            "document_fp/mean": {
+              "estimate": 1.3839285714285714,
+              "ci95": [
+                1.124031007751938,
+                1.7019230769230769
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/median": {
+              "estimate": 0.0,
+              "ci95": [
+                0.0,
+                0.5
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/p90": {
+              "estimate": 2,
+              "ci95": [
+                1,
+                2
+              ],
+              "valid_draws": 10000
+            },
+            "document_person_fp/mean": {
+              "estimate": 0.5357142857142857,
+              "ci95": [
+                0.3153153153153153,
+                0.8494623655913979
+              ],
+              "valid_draws": 10000
+            }
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 1,
+              "fp_removed": 1
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 5,
+              "fp_removed": 5
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "legacy": {
+    "source": "15f31f7881c127cb1924b29fd815b7ef6b77a6cc",
+    "split": "check",
+    "started_utc": "2026-11-30T07:28:53.412182+00:00",
+    "replicates": 10000,
+    "seed": 261130,
+    "results": {
+      "E0/ko": {
+        "B-public-r3-off": {
+          "plan_sha256": "0949699a3c73bdead53a66453527d5b6d747a7a091d71c48b215670a8b03c101",
+          "counts": {
+            "documents": 216,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 192,
+              "ADDRESS": 191,
+              "EMAIL": 192,
+              "PERSON": 160,
+              "PHONE": 192,
+              "RRN": 192,
+              "ORG": 27
+            },
+            "fp": {
+              "ORG": 170,
+              "PERSON": 423,
+              "ADDRESS": 38
+            },
+            "fn": {
+              "ORG": 165,
+              "PERSON": 32,
+              "ADDRESS": 1
+            },
+            "public": {
+              "ACCOUNT": 216,
+              "ADDRESS": 216,
+              "EMAIL": 216,
+              "ORG": 216,
+              "PERSON": 216,
+              "PHONE": 216,
+              "RRN": 216
+            },
+            "public_hits": {
+              "ADDRESS": 146
+            },
+            "person_fp_by_type": {
+              "protected_org": 165,
+              "other_public": 146,
+              "unannotated": 104,
+              "person_boundary": 8
+            },
+            "document_exact_fp": {
+              "total": 631,
+              "median": 3.0,
+              "p90": 4,
+              "maximum": 5,
+              "histogram": {
+                "0": 23,
+                "1": 12,
+                "2": 22,
+                "3": 70,
+                "4": 80,
+                "5": 9
+              }
+            },
+            "document_person_fp": {
+              "total": 423,
+              "median": 2.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 23,
+                "1": 25,
+                "2": 106,
+                "3": 62
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 24,
+            "any_fp": 2,
+            "exact_fp": 2
+          },
+          "vs_r4": {
+            "lost_exact_tp": {
+              "ORG": 142
+            },
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "df9d7b6b86aeff7c3d421a7bba00e33799b63ba1ca88244892e80a03652a6bf3",
+          "counts": {
+            "documents": 216,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 192,
+              "ADDRESS": 191,
+              "EMAIL": 192,
+              "ORG": 169,
+              "PERSON": 160,
+              "PHONE": 192,
+              "RRN": 192
+            },
+            "fp": {
+              "PERSON": 193,
+              "ADDRESS": 38,
+              "ORG": 27
+            },
+            "fn": {
+              "PERSON": 32,
+              "ORG": 23,
+              "ADDRESS": 1
+            },
+            "public": {
+              "ACCOUNT": 216,
+              "ADDRESS": 216,
+              "EMAIL": 216,
+              "ORG": 216,
+              "PERSON": 216,
+              "PHONE": 216,
+              "RRN": 216
+            },
+            "public_hits": {
+              "ADDRESS": 146
+            },
+            "person_fp_by_type": {
+              "other_public": 146,
+              "person_boundary": 7,
+              "unannotated": 17,
+              "protected_org": 23
+            },
+            "document_exact_fp": {
+              "total": 258,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 4,
+              "histogram": {
+                "0": 57,
+                "1": 102,
+                "2": 27,
+                "3": 18,
+                "4": 12
+              }
+            },
+            "document_person_fp": {
+              "total": 193,
+              "median": 1.0,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 58,
+                "1": 123,
+                "2": 35
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 24,
+            "any_fp": 2,
+            "exact_fp": 2
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "df9d7b6b86aeff7c3d421a7bba00e33799b63ba1ca88244892e80a03652a6bf3",
+          "counts": {
+            "documents": 216,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 192,
+              "ADDRESS": 191,
+              "EMAIL": 192,
+              "ORG": 169,
+              "PERSON": 160,
+              "PHONE": 192,
+              "RRN": 192
+            },
+            "fp": {
+              "PERSON": 193,
+              "ADDRESS": 38,
+              "ORG": 27
+            },
+            "fn": {
+              "PERSON": 32,
+              "ORG": 23,
+              "ADDRESS": 1
+            },
+            "public": {
+              "ACCOUNT": 216,
+              "ADDRESS": 216,
+              "EMAIL": 216,
+              "ORG": 216,
+              "PERSON": 216,
+              "PHONE": 216,
+              "RRN": 216
+            },
+            "public_hits": {
+              "ADDRESS": 146
+            },
+            "person_fp_by_type": {
+              "other_public": 146,
+              "person_boundary": 7,
+              "unannotated": 17,
+              "protected_org": 23
+            },
+            "document_exact_fp": {
+              "total": 258,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 4,
+              "histogram": {
+                "0": 57,
+                "1": 102,
+                "2": 27,
+                "3": 18,
+                "4": 12
+              }
+            },
+            "document_person_fp": {
+              "total": 193,
+              "median": 1.0,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 58,
+                "1": 123,
+                "2": 35
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 24,
+            "any_fp": 2,
+            "exact_fp": 2
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "df9d7b6b86aeff7c3d421a7bba00e33799b63ba1ca88244892e80a03652a6bf3",
+          "counts": {
+            "documents": 216,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 192,
+              "ADDRESS": 191,
+              "EMAIL": 192,
+              "ORG": 169,
+              "PERSON": 160,
+              "PHONE": 192,
+              "RRN": 192
+            },
+            "fp": {
+              "PERSON": 193,
+              "ADDRESS": 38,
+              "ORG": 27
+            },
+            "fn": {
+              "PERSON": 32,
+              "ORG": 23,
+              "ADDRESS": 1
+            },
+            "public": {
+              "ACCOUNT": 216,
+              "ADDRESS": 216,
+              "EMAIL": 216,
+              "ORG": 216,
+              "PERSON": 216,
+              "PHONE": 216,
+              "RRN": 216
+            },
+            "public_hits": {
+              "ADDRESS": 146
+            },
+            "person_fp_by_type": {
+              "other_public": 146,
+              "person_boundary": 7,
+              "unannotated": 17,
+              "protected_org": 23
+            },
+            "document_exact_fp": {
+              "total": 258,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 4,
+              "histogram": {
+                "0": 57,
+                "1": 102,
+                "2": 27,
+                "3": 18,
+                "4": 12
+              }
+            },
+            "document_person_fp": {
+              "total": 193,
+              "median": 1.0,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 58,
+                "1": 123,
+                "2": 35
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 24,
+            "any_fp": 2,
+            "exact_fp": 2
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "E0/ko-form-regression": {
+        "B-public-r3-off": {
+          "plan_sha256": "d7e073cdbea8e21308ff359a1f8d0bb0ef4855ccd59fe897c4fda3764f2dc710",
+          "counts": {
+            "documents": 144,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 128,
+              "ADDRESS": 128,
+              "EMAIL": 128,
+              "PERSON": 113,
+              "PHONE": 128,
+              "RRN": 128,
+              "ORG": 30
+            },
+            "fp": {
+              "ORG": 98,
+              "PERSON": 241,
+              "ADDRESS": 4
+            },
+            "fn": {
+              "ORG": 98,
+              "PERSON": 15
+            },
+            "public": {
+              "ACCOUNT": 144,
+              "ADDRESS": 144,
+              "EMAIL": 144,
+              "ORG": 144,
+              "PERSON": 144,
+              "PHONE": 144,
+              "RRN": 144
+            },
+            "public_hits": {
+              "ADDRESS": 7
+            },
+            "person_fp_by_type": {
+              "unannotated": 122,
+              "protected_org": 98,
+              "person_boundary": 14,
+              "other_public": 7
+            },
+            "document_exact_fp": {
+              "total": 343,
+              "median": 3.0,
+              "p90": 4,
+              "maximum": 5,
+              "histogram": {
+                "0": 15,
+                "1": 26,
+                "2": 10,
+                "3": 76,
+                "4": 16,
+                "5": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 241,
+              "median": 2.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 15,
+                "1": 33,
+                "2": 80,
+                "3": 16
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 16,
+            "any_fp": 1,
+            "exact_fp": 1
+          },
+          "vs_r4": {
+            "lost_exact_tp": {
+              "ORG": 97
+            },
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "7a97de7bbfd77f4f0f876726e310f51cb2407bc2bc931c3247f27db6e8c6bc49",
+          "counts": {
+            "documents": 144,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 128,
+              "ADDRESS": 128,
+              "EMAIL": 128,
+              "ORG": 127,
+              "PERSON": 113,
+              "PHONE": 128,
+              "RRN": 128
+            },
+            "fp": {
+              "PERSON": 31,
+              "ADDRESS": 4,
+              "ORG": 1
+            },
+            "fn": {
+              "PERSON": 15,
+              "ORG": 1
+            },
+            "public": {
+              "ACCOUNT": 144,
+              "ADDRESS": 144,
+              "EMAIL": 144,
+              "ORG": 144,
+              "PERSON": 144,
+              "PHONE": 144,
+              "RRN": 144
+            },
+            "public_hits": {
+              "ADDRESS": 7
+            },
+            "person_fp_by_type": {
+              "person_boundary": 14,
+              "unannotated": 9,
+              "other_public": 7,
+              "protected_org": 1
+            },
+            "document_exact_fp": {
+              "total": 36,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 111,
+                "1": 30,
+                "2": 3
+              }
+            },
+            "document_person_fp": {
+              "total": 31,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 114,
+                "1": 29,
+                "2": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 16,
+            "any_fp": 1,
+            "exact_fp": 1
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "7a97de7bbfd77f4f0f876726e310f51cb2407bc2bc931c3247f27db6e8c6bc49",
+          "counts": {
+            "documents": 144,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 128,
+              "ADDRESS": 128,
+              "EMAIL": 128,
+              "ORG": 127,
+              "PERSON": 113,
+              "PHONE": 128,
+              "RRN": 128
+            },
+            "fp": {
+              "PERSON": 31,
+              "ADDRESS": 4,
+              "ORG": 1
+            },
+            "fn": {
+              "PERSON": 15,
+              "ORG": 1
+            },
+            "public": {
+              "ACCOUNT": 144,
+              "ADDRESS": 144,
+              "EMAIL": 144,
+              "ORG": 144,
+              "PERSON": 144,
+              "PHONE": 144,
+              "RRN": 144
+            },
+            "public_hits": {
+              "ADDRESS": 7
+            },
+            "person_fp_by_type": {
+              "person_boundary": 14,
+              "unannotated": 9,
+              "other_public": 7,
+              "protected_org": 1
+            },
+            "document_exact_fp": {
+              "total": 36,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 111,
+                "1": 30,
+                "2": 3
+              }
+            },
+            "document_person_fp": {
+              "total": 31,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 114,
+                "1": 29,
+                "2": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 16,
+            "any_fp": 1,
+            "exact_fp": 1
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "7a97de7bbfd77f4f0f876726e310f51cb2407bc2bc931c3247f27db6e8c6bc49",
+          "counts": {
+            "documents": 144,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ACCOUNT": 128,
+              "ADDRESS": 128,
+              "EMAIL": 128,
+              "ORG": 127,
+              "PERSON": 113,
+              "PHONE": 128,
+              "RRN": 128
+            },
+            "fp": {
+              "PERSON": 31,
+              "ADDRESS": 4,
+              "ORG": 1
+            },
+            "fn": {
+              "PERSON": 15,
+              "ORG": 1
+            },
+            "public": {
+              "ACCOUNT": 144,
+              "ADDRESS": 144,
+              "EMAIL": 144,
+              "ORG": 144,
+              "PERSON": 144,
+              "PHONE": 144,
+              "RRN": 144
+            },
+            "public_hits": {
+              "ADDRESS": 7
+            },
+            "person_fp_by_type": {
+              "person_boundary": 14,
+              "unannotated": 9,
+              "other_public": 7,
+              "protected_org": 1
+            },
+            "document_exact_fp": {
+              "total": 36,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 111,
+                "1": 30,
+                "2": 3
+              }
+            },
+            "document_person_fp": {
+              "total": 31,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 114,
+                "1": 29,
+                "2": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 16,
+            "any_fp": 1,
+            "exact_fp": 1
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "CP04": {
+        "B-public-r3-off": {
+          "plan_sha256": "7c6b2b8a265472fb4059dbe6b335599276d52d7dffb52641efd2488212761d0e",
+          "counts": {
+            "documents": 57,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 12,
+              "ADDRESS": 8,
+              "ORG": 9
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 3,
+              "ORG": 4
+            },
+            "fn": {
+              "PERSON": 2,
+              "ADDRESS": 6,
+              "ORG": 6
+            },
+            "public": {
+              "PUBLIC_CODE": 5,
+              "PUBLIC_TITLE": 4,
+              "PUBLIC_PLACE": 7,
+              "COMMON": 4,
+              "NONPERSON": 2
+            },
+            "public_hits": {
+              "PUBLIC_PLACE": 1,
+              "COMMON": 3,
+              "NONPERSON": 2
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "nonperson": 2
+            },
+            "document_exact_fp": {
+              "total": 14,
+              "median": 0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 45,
+                "1": 10,
+                "2": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 3,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 54,
+                "1": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 17,
+            "any_fp": 5,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "7c6b2b8a265472fb4059dbe6b335599276d52d7dffb52641efd2488212761d0e",
+          "counts": {
+            "documents": 57,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 12,
+              "ADDRESS": 8,
+              "ORG": 9
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 3,
+              "ORG": 4
+            },
+            "fn": {
+              "PERSON": 2,
+              "ADDRESS": 6,
+              "ORG": 6
+            },
+            "public": {
+              "PUBLIC_CODE": 5,
+              "PUBLIC_TITLE": 4,
+              "PUBLIC_PLACE": 7,
+              "COMMON": 4,
+              "NONPERSON": 2
+            },
+            "public_hits": {
+              "PUBLIC_PLACE": 1,
+              "COMMON": 3,
+              "NONPERSON": 2
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "nonperson": 2
+            },
+            "document_exact_fp": {
+              "total": 14,
+              "median": 0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 45,
+                "1": 10,
+                "2": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 3,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 54,
+                "1": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 17,
+            "any_fp": 5,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "7c6b2b8a265472fb4059dbe6b335599276d52d7dffb52641efd2488212761d0e",
+          "counts": {
+            "documents": 57,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 12,
+              "ADDRESS": 8,
+              "ORG": 9
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 3,
+              "ORG": 4
+            },
+            "fn": {
+              "PERSON": 2,
+              "ADDRESS": 6,
+              "ORG": 6
+            },
+            "public": {
+              "PUBLIC_CODE": 5,
+              "PUBLIC_TITLE": 4,
+              "PUBLIC_PLACE": 7,
+              "COMMON": 4,
+              "NONPERSON": 2
+            },
+            "public_hits": {
+              "PUBLIC_PLACE": 1,
+              "COMMON": 3,
+              "NONPERSON": 2
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "nonperson": 2
+            },
+            "document_exact_fp": {
+              "total": 14,
+              "median": 0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 45,
+                "1": 10,
+                "2": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 3,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 54,
+                "1": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 17,
+            "any_fp": 5,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "7c6b2b8a265472fb4059dbe6b335599276d52d7dffb52641efd2488212761d0e",
+          "counts": {
+            "documents": 57,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 12,
+              "ADDRESS": 8,
+              "ORG": 9
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 3,
+              "ORG": 4
+            },
+            "fn": {
+              "PERSON": 2,
+              "ADDRESS": 6,
+              "ORG": 6
+            },
+            "public": {
+              "PUBLIC_CODE": 5,
+              "PUBLIC_TITLE": 4,
+              "PUBLIC_PLACE": 7,
+              "COMMON": 4,
+              "NONPERSON": 2
+            },
+            "public_hits": {
+              "PUBLIC_PLACE": 1,
+              "COMMON": 3,
+              "NONPERSON": 2
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "nonperson": 2
+            },
+            "document_exact_fp": {
+              "total": 14,
+              "median": 0,
+              "p90": 1,
+              "maximum": 2,
+              "histogram": {
+                "0": 45,
+                "1": 10,
+                "2": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 3,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 54,
+                "1": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 17,
+            "any_fp": 5,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "015": {
+        "B-public-r3-off": {
+          "plan_sha256": "4ceb184a2fb80a6b1df47828910b52519203e76d1f5f53597299f3a892c22bf6",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "PERSON": 7,
+              "ORG": 5,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 4
+            },
+            "person_fp_by_type": {
+              "person_boundary": 2,
+              "protected_org": 1,
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 22,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 71,
+                "1": 11,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 7,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 80,
+                "1": 7
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "cab52daa91165bfa780f1cfbc5ecbd780668a60277a73c367834f7a182b21da3",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 5,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 4
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 19,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 74,
+                "1": 8,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "cab52daa91165bfa780f1cfbc5ecbd780668a60277a73c367834f7a182b21da3",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 5,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 4
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 19,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 74,
+                "1": 8,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "cab52daa91165bfa780f1cfbc5ecbd780668a60277a73c367834f7a182b21da3",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 5,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 4
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 19,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 74,
+                "1": 8,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "015/corrected": {
+        "B-public-r3-off": {
+          "plan_sha256": "463e6376d0a35c557ed1fe1e517c40fe320026b18483005fd74da8e17aecfe2e",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "PERSON": 7,
+              "ORG": 6,
+              "ADDRESS": 10
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 5
+            },
+            "person_fp_by_type": {
+              "person_boundary": 2,
+              "protected_org": 1,
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 23,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 70,
+                "1": 12,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 7,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 80,
+                "1": 7
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 5,
+            "exact_fp": 5
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "4ec989c30bfc11d87581a1570d64ec5efe402183503d9519176bc8c5167e29ea",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 6,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 5
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 73,
+                "1": 9,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 5,
+            "exact_fp": 5
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "4ec989c30bfc11d87581a1570d64ec5efe402183503d9519176bc8c5167e29ea",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 6,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 5
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 73,
+                "1": 9,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 5,
+            "exact_fp": 5
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "4ec989c30bfc11d87581a1570d64ec5efe402183503d9519176bc8c5167e29ea",
+          "counts": {
+            "documents": 87,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ORG": 7,
+              "PERSON": 9,
+              "ADDRESS": 12
+            },
+            "fp": {
+              "ORG": 6,
+              "ADDRESS": 10,
+              "PERSON": 4
+            },
+            "fn": {
+              "ORG": 11,
+              "PERSON": 9,
+              "ADDRESS": 6
+            },
+            "public": {
+              "COMMON": 60,
+              "PUBLIC_CODE": 60,
+              "PUBLIC_PLACE": 60,
+              "PUBLIC_TITLE": 60
+            },
+            "public_hits": {
+              "PUBLIC_TITLE": 5
+            },
+            "person_fp_by_type": {
+              "title": 4
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 73,
+                "1": 9,
+                "2": 4,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 83,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 60,
+            "any_fp": 5,
+            "exact_fp": 5
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "021/development": {
+        "B-public-r3-off": {
+          "plan_sha256": "8e09a04bea9e1a2409421488250138b8ade1256ff49af6b5b3316f46d72e3470",
+          "counts": {
+            "documents": 52,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 35
+            },
+            "fp": {
+              "ADDRESS": 14,
+              "ORG": 2,
+              "PERSON": 2,
+              "EMAIL": 1,
+              "PHONE": 1
+            },
+            "fn": {
+              "ADDRESS": 10
+            },
+            "public": {
+              "public_place": 10,
+              "neighbor_org": 3,
+              "address_like_code": 5
+            },
+            "public_hits": {
+              "public_place": 1,
+              "neighbor_org": 2,
+              "address_like_code": 4
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "code": 1
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 37,
+                "1": 11,
+                "2": 3,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 2,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 50,
+                "1": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "8e09a04bea9e1a2409421488250138b8ade1256ff49af6b5b3316f46d72e3470",
+          "counts": {
+            "documents": 52,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 35
+            },
+            "fp": {
+              "ADDRESS": 14,
+              "ORG": 2,
+              "PERSON": 2,
+              "EMAIL": 1,
+              "PHONE": 1
+            },
+            "fn": {
+              "ADDRESS": 10
+            },
+            "public": {
+              "public_place": 10,
+              "neighbor_org": 3,
+              "address_like_code": 5
+            },
+            "public_hits": {
+              "public_place": 1,
+              "neighbor_org": 2,
+              "address_like_code": 4
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "code": 1
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 37,
+                "1": 11,
+                "2": 3,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 2,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 50,
+                "1": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "8e09a04bea9e1a2409421488250138b8ade1256ff49af6b5b3316f46d72e3470",
+          "counts": {
+            "documents": 52,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 35
+            },
+            "fp": {
+              "ADDRESS": 14,
+              "ORG": 2,
+              "PERSON": 2,
+              "EMAIL": 1,
+              "PHONE": 1
+            },
+            "fn": {
+              "ADDRESS": 10
+            },
+            "public": {
+              "public_place": 10,
+              "neighbor_org": 3,
+              "address_like_code": 5
+            },
+            "public_hits": {
+              "public_place": 1,
+              "neighbor_org": 2,
+              "address_like_code": 4
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "code": 1
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 37,
+                "1": 11,
+                "2": 3,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 2,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 50,
+                "1": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "8e09a04bea9e1a2409421488250138b8ade1256ff49af6b5b3316f46d72e3470",
+          "counts": {
+            "documents": 52,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 35
+            },
+            "fp": {
+              "ADDRESS": 14,
+              "ORG": 2,
+              "PERSON": 2,
+              "EMAIL": 1,
+              "PHONE": 1
+            },
+            "fn": {
+              "ADDRESS": 10
+            },
+            "public": {
+              "public_place": 10,
+              "neighbor_org": 3,
+              "address_like_code": 5
+            },
+            "public_hits": {
+              "public_place": 1,
+              "neighbor_org": 2,
+              "address_like_code": 4
+            },
+            "person_fp_by_type": {
+              "protected_address": 1,
+              "code": 1
+            },
+            "document_exact_fp": {
+              "total": 20,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 3,
+              "histogram": {
+                "0": 37,
+                "1": 11,
+                "2": 3,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 2,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 50,
+                "1": 2
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 4,
+            "exact_fp": 4
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "021/reviewer": {
+        "B-public-r3-off": {
+          "plan_sha256": "2d6738ee612220d3058a9cdee0367d61ba9cddb1b0f28cf4f7316ad985896579",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 14
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 1,
+              "ORG": 1
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {
+              "non_address_prefix": 6,
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "public_hits": {
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "person_fp_by_type": {
+              "other_public": 1
+            },
+            "document_exact_fp": {
+              "total": 9,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 3,
+              "histogram": {
+                "0": 12,
+                "1": 4,
+                "2": 1,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 1,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 17,
+                "1": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "2d6738ee612220d3058a9cdee0367d61ba9cddb1b0f28cf4f7316ad985896579",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 14
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 1,
+              "ORG": 1
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {
+              "non_address_prefix": 6,
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "public_hits": {
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "person_fp_by_type": {
+              "other_public": 1
+            },
+            "document_exact_fp": {
+              "total": 9,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 3,
+              "histogram": {
+                "0": 12,
+                "1": 4,
+                "2": 1,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 1,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 17,
+                "1": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "2d6738ee612220d3058a9cdee0367d61ba9cddb1b0f28cf4f7316ad985896579",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 14
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 1,
+              "ORG": 1
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {
+              "non_address_prefix": 6,
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "public_hits": {
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "person_fp_by_type": {
+              "other_public": 1
+            },
+            "document_exact_fp": {
+              "total": 9,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 3,
+              "histogram": {
+                "0": 12,
+                "1": 4,
+                "2": 1,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 1,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 17,
+                "1": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "2d6738ee612220d3058a9cdee0367d61ba9cddb1b0f28cf4f7316ad985896579",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "ADDRESS": 14
+            },
+            "fp": {
+              "ADDRESS": 7,
+              "PERSON": 1,
+              "ORG": 1
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {
+              "non_address_prefix": 6,
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "public_hits": {
+              "neighbor_name": 1,
+              "public_place": 1,
+              "neighbor_org": 1
+            },
+            "person_fp_by_type": {
+              "other_public": 1
+            },
+            "document_exact_fp": {
+              "total": 9,
+              "median": 0.0,
+              "p90": 2,
+              "maximum": 3,
+              "histogram": {
+                "0": 12,
+                "1": 4,
+                "2": 1,
+                "3": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 1,
+              "median": 0.0,
+              "p90": 0,
+              "maximum": 1,
+              "histogram": {
+                "0": 17,
+                "1": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "022/corpus.jsonl": {
+        "B-public-r3-off": {
+          "plan_sha256": "f0655979d5465f377cc7d74f64d22c0910dcd92c8eeb3515a3b7f6ee70be7947",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 8,
+            "crossed_forbidden_joins": 2,
+            "tp": {
+              "ADDRESS": 2
+            },
+            "fp": {
+              "ADDRESS": 6,
+              "PERSON": 6,
+              "ORG": 12
+            },
+            "fn": {
+              "ADDRESS": 3,
+              "ORG": 5
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "unannotated": 4,
+              "protected_org": 2
+            },
+            "document_exact_fp": {
+              "total": 24,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 3,
+                "1": 8,
+                "2": 5,
+                "3": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 6,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 12,
+                "1": 6
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 8,
+            "exact_fp": 8
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "f0655979d5465f377cc7d74f64d22c0910dcd92c8eeb3515a3b7f6ee70be7947",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 8,
+            "crossed_forbidden_joins": 2,
+            "tp": {
+              "ADDRESS": 2
+            },
+            "fp": {
+              "ADDRESS": 6,
+              "PERSON": 6,
+              "ORG": 12
+            },
+            "fn": {
+              "ADDRESS": 3,
+              "ORG": 5
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "unannotated": 4,
+              "protected_org": 2
+            },
+            "document_exact_fp": {
+              "total": 24,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 3,
+                "1": 8,
+                "2": 5,
+                "3": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 6,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 12,
+                "1": 6
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 8,
+            "exact_fp": 8
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "f0655979d5465f377cc7d74f64d22c0910dcd92c8eeb3515a3b7f6ee70be7947",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 8,
+            "crossed_forbidden_joins": 2,
+            "tp": {
+              "ADDRESS": 2
+            },
+            "fp": {
+              "ADDRESS": 6,
+              "PERSON": 6,
+              "ORG": 12
+            },
+            "fn": {
+              "ADDRESS": 3,
+              "ORG": 5
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "unannotated": 4,
+              "protected_org": 2
+            },
+            "document_exact_fp": {
+              "total": 24,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 3,
+                "1": 8,
+                "2": 5,
+                "3": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 6,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 12,
+                "1": 6
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 8,
+            "exact_fp": 8
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "f0655979d5465f377cc7d74f64d22c0910dcd92c8eeb3515a3b7f6ee70be7947",
+          "counts": {
+            "documents": 18,
+            "forbidden_joins": 8,
+            "crossed_forbidden_joins": 2,
+            "tp": {
+              "ADDRESS": 2
+            },
+            "fp": {
+              "ADDRESS": 6,
+              "PERSON": 6,
+              "ORG": 12
+            },
+            "fn": {
+              "ADDRESS": 3,
+              "ORG": 5
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "unannotated": 4,
+              "protected_org": 2
+            },
+            "document_exact_fp": {
+              "total": 24,
+              "median": 1.0,
+              "p90": 3,
+              "maximum": 3,
+              "histogram": {
+                "0": 3,
+                "1": 8,
+                "2": 5,
+                "3": 2
+              }
+            },
+            "document_person_fp": {
+              "total": 6,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 12,
+                "1": 6
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 8,
+            "any_fp": 8,
+            "exact_fp": 8
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "022/corpus.v2.jsonl": {
+        "B-public-r3-off": {
+          "plan_sha256": "19fdbe06dd95f35f63f8abcf4eed3aa87824cda1d9340e3bfa49fa5bac0eaa65",
+          "counts": {
+            "documents": 24,
+            "forbidden_joins": 14,
+            "crossed_forbidden_joins": 4,
+            "tp": {
+              "ADDRESS": 10,
+              "ORG": 2
+            },
+            "fp": {
+              "ADDRESS": 8,
+              "PERSON": 4,
+              "ORG": 4
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "protected_address": 2,
+              "unannotated": 2
+            },
+            "document_exact_fp": {
+              "total": 16,
+              "median": 0.5,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 12,
+                "1": 8,
+                "2": 4
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 20,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 10,
+            "any_fp": 6,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "55970f3d67618e06d4464f459d70372e9190a518068fbcf8a3cdd94438132877",
+          "counts": {
+            "documents": 24,
+            "forbidden_joins": 14,
+            "crossed_forbidden_joins": 4,
+            "tp": {
+              "ADDRESS": 10,
+              "ORG": 2
+            },
+            "fp": {
+              "ADDRESS": 8,
+              "PERSON": 4,
+              "ORG": 4
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "protected_address": 2,
+              "unannotated": 2
+            },
+            "document_exact_fp": {
+              "total": 16,
+              "median": 0.5,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 12,
+                "1": 8,
+                "2": 4
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 20,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 10,
+            "any_fp": 6,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "55970f3d67618e06d4464f459d70372e9190a518068fbcf8a3cdd94438132877",
+          "counts": {
+            "documents": 24,
+            "forbidden_joins": 14,
+            "crossed_forbidden_joins": 4,
+            "tp": {
+              "ADDRESS": 10,
+              "ORG": 2
+            },
+            "fp": {
+              "ADDRESS": 8,
+              "PERSON": 4,
+              "ORG": 4
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "protected_address": 2,
+              "unannotated": 2
+            },
+            "document_exact_fp": {
+              "total": 16,
+              "median": 0.5,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 12,
+                "1": 8,
+                "2": 4
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 20,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 10,
+            "any_fp": 6,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "55970f3d67618e06d4464f459d70372e9190a518068fbcf8a3cdd94438132877",
+          "counts": {
+            "documents": 24,
+            "forbidden_joins": 14,
+            "crossed_forbidden_joins": 4,
+            "tp": {
+              "ADDRESS": 10,
+              "ORG": 2
+            },
+            "fp": {
+              "ADDRESS": 8,
+              "PERSON": 4,
+              "ORG": 4
+            },
+            "fn": {
+              "ADDRESS": 4
+            },
+            "public": {},
+            "public_hits": {},
+            "person_fp_by_type": {
+              "protected_address": 2,
+              "unannotated": 2
+            },
+            "document_exact_fp": {
+              "total": 16,
+              "median": 0.5,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "0": 12,
+                "1": 8,
+                "2": 4
+              }
+            },
+            "document_person_fp": {
+              "total": 4,
+              "median": 0.0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 20,
+                "1": 4
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 10,
+            "any_fp": 6,
+            "exact_fp": 6
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      },
+      "review/public-body": {
+        "B-public-r3-off": {
+          "plan_sha256": "d491778a8de3d00dab216723c06cce64b2a9ac0e41981ead0e08603a133e0f58",
+          "counts": {
+            "documents": 3,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 2,
+              "EMAIL": 1
+            },
+            "fp": {
+              "ORG": 3,
+              "PERSON": 1
+            },
+            "fn": {
+              "ORG": 1
+            },
+            "public": {
+              "PB": 3
+            },
+            "public_hits": {
+              "PB": 3
+            },
+            "person_fp_by_type": {
+              "unannotated": 1
+            },
+            "document_exact_fp": {
+              "total": 4,
+              "median": 1,
+              "p90": 2,
+              "maximum": 2,
+              "histogram": {
+                "1": 2,
+                "2": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 1,
+              "median": 0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 2,
+                "1": 1
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {
+              "PB": 2
+            },
+            "new_forbidden_joins": 0
+          }
+        },
+        "r4-public-body": {
+          "plan_sha256": "ca604fa8a7d7c821d5f0310525782efba395c0539790e571ccbb37ae81e34c48",
+          "counts": {
+            "documents": 3,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 2,
+              "EMAIL": 1
+            },
+            "fp": {
+              "ORG": 1
+            },
+            "fn": {
+              "ORG": 1
+            },
+            "public": {
+              "PB": 3
+            },
+            "public_hits": {
+              "PB": 1
+            },
+            "person_fp_by_type": {},
+            "document_exact_fp": {
+              "total": 1,
+              "median": 0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 2,
+                "1": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 0,
+              "median": 0,
+              "p90": 0,
+              "maximum": 0,
+              "histogram": {
+                "0": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r5-public-context": {
+          "plan_sha256": "ca604fa8a7d7c821d5f0310525782efba395c0539790e571ccbb37ae81e34c48",
+          "counts": {
+            "documents": 3,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 2,
+              "EMAIL": 1
+            },
+            "fp": {
+              "ORG": 1
+            },
+            "fn": {
+              "ORG": 1
+            },
+            "public": {
+              "PB": 3
+            },
+            "public_hits": {
+              "PB": 1
+            },
+            "person_fp_by_type": {},
+            "document_exact_fp": {
+              "total": 1,
+              "median": 0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 2,
+                "1": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 0,
+              "median": 0,
+              "p90": 0,
+              "maximum": 0,
+              "histogram": {
+                "0": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          }
+        },
+        "r6-public-institution": {
+          "plan_sha256": "ca604fa8a7d7c821d5f0310525782efba395c0539790e571ccbb37ae81e34c48",
+          "counts": {
+            "documents": 3,
+            "forbidden_joins": 0,
+            "crossed_forbidden_joins": 0,
+            "tp": {
+              "PERSON": 2,
+              "EMAIL": 1
+            },
+            "fp": {
+              "ORG": 1
+            },
+            "fn": {
+              "ORG": 1
+            },
+            "public": {
+              "PB": 3
+            },
+            "public_hits": {
+              "PB": 1
+            },
+            "person_fp_by_type": {},
+            "document_exact_fp": {
+              "total": 1,
+              "median": 0,
+              "p90": 1,
+              "maximum": 1,
+              "histogram": {
+                "0": 2,
+                "1": 1
+              }
+            },
+            "document_person_fp": {
+              "total": 0,
+              "median": 0,
+              "p90": 0,
+              "maximum": 0,
+              "histogram": {
+                "0": 3
+              }
+            }
+          },
+          "negative_only": {
+            "documents": 0,
+            "any_fp": 0,
+            "exact_fp": 0
+          },
+          "vs_r4": {
+            "lost_exact_tp": {},
+            "new_public_hits": {},
+            "new_forbidden_joins": 0
+          },
+          "rule_contributions": {
+            "notice": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "school": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "department": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "district": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "branch": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            },
+            "trim": {
+              "proposal_changes": 0,
+              "fp_removed": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "archive_check_started_utc": "2026-11-30T07:29:09.379152+00:00",
+  "smoke": {
+    "candidate": "r6-public-institution",
+    "changed_plans": 2,
+    "inputs_sha256": "75f3d5f676560e0d2723c229e891bbc060292471585caf106fab868eac3b6f1d",
+    "plans_sha256": "f8e6e374ab73c99b4b5f3b11818d35b5eb9616057df88fc089cd00a5154c88b1"
+  },
+  "dense_policy": [
+    {
+      "chars": 11000,
+      "proposals": 2000,
+      "r5": {
+        "samples_ms": [
+          66.3375,
+          65.887833,
+          63.800958,
+          62.829875,
+          63.377291
+        ],
+        "median_ms": 63.800958
+      },
+      "r6": {
+        "samples_ms": [
+          4.41375,
+          4.173959,
+          4.307916,
+          4.150542,
+          4.219208
+        ],
+        "median_ms": 4.219208
+      }
+    },
+    {
+      "chars": 22000,
+      "proposals": 4000,
+      "r5": {
+        "samples_ms": [
+          248.904583,
+          316.21075,
+          244.041417,
+          250.268625,
+          288.427791
+        ],
+        "median_ms": 250.268625
+      },
+      "r6": {
+        "samples_ms": [
+          8.814458,
+          8.941625,
+          8.917291,
+          8.7175,
+          8.67575
+        ],
+        "median_ms": 8.814458
+      }
+    },
+    {
+      "chars": 44000,
+      "proposals": 8000,
+      "r5": {
+        "samples_ms": [
+          1004.382667,
+          938.0945,
+          942.795667,
+          943.065125,
+          993.066417
+        ],
+        "median_ms": 943.065125
+      },
+      "r6": {
+        "samples_ms": [
+          17.8355,
+          18.103083,
+          20.378417,
+          17.864584,
+          18.009625
+        ],
+        "median_ms": 18.009625
+      }
+    }
+  ],
+  "performance": {
+    "profile": "B-public",
+    "option": "r6-public-institution",
+    "workload": "pb_korean_10000_chars",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python": "3.12.7",
+    "input_sha256": "57d5af22d9a0653e62c44aedca3e8a869cfb960698cd15d9da9e04710298b97a",
+    "mode": "full",
+    "preparation_inference_ms": null,
+    "output_sha256": {
+      "off": "a92886b530e1d66dbd5f037380b0f747fd22e3ad843049c03fbd38a5d91b4a44",
+      "on": "db9e516b916663cf70d07444065503cc9bfd83c82c9b0e5e9208f837ebf506b5"
+    },
+    "warmup_pairs": 2,
+    "pairs": 20,
+    "samples": {
+      "off": {
+        "wall_ms": [
+          634.2844580067322,
+          650.8649999741465,
+          638.9055830077268,
+          634.0766670182347,
+          650.458374992013,
+          748.6813750001602,
+          711.7720000096597,
+          709.9821250303648,
+          780.8440829976462,
+          707.0467079756781,
+          644.6565419901162,
+          652.0182500244118,
+          679.9633330083452,
+          644.0505419741385,
+          713.7434590258636,
+          638.2327500032261,
+          665.8675000071526,
+          651.3792079640552,
+          644.1103750257753,
+          650.9673330001533
+        ],
+        "cpu_ms": [
+          634.125,
+          650.4129999999994,
+          638.7680000000007,
+          633.6560000000002,
+          646.8819999999997,
+          688.6380000000009,
+          682.6720000000001,
+          673.857,
+          697.1150000000001,
+          674.4210000000006,
+          643.2670000000016,
+          649.9200000000017,
+          667.2790000000007,
+          642.3570000000005,
+          653.7380000000006,
+          636.8250000000018,
+          653.4069999999979,
+          648.7960000000008,
+          642.5389999999993,
+          647.9949999999981
+        ]
+      },
+      "on": {
+        "wall_ms": [
+          643.4235000051558,
+          688.1576669984497,
+          639.0837910003029,
+          640.5542499851435,
+          663.9497089781798,
+          674.6622500359081,
+          871.6786250006407,
+          660.5184170184657,
+          789.8798329988495,
+          647.3270420101471,
+          647.0615839934908,
+          656.4156250096858,
+          880.1201249589212,
+          710.845583002083,
+          666.2917499779724,
+          642.9267089697532,
+          827.8720419621095,
+          660.2863750304095,
+          676.1817910009995,
+          656.4241669839248
+        ],
+        "cpu_ms": [
+          642.2999999999996,
+          655.5999999999997,
+          638.5000000000005,
+          639.4409999999997,
+          658.6680000000005,
+          663.5670000000005,
+          720.8009999999998,
+          656.2490000000007,
+          739.3000000000001,
+          645.783999999999,
+          645.6850000000003,
+          655.1089999999995,
+          734.2610000000001,
+          702.2349999999982,
+          656.9889999999994,
+          640.8480000000019,
+          730.7719999999982,
+          656.3859999999977,
+          664.8630000000004,
+          652.0730000000015
+        ]
+      }
+    },
+    "one_minute_load": [
+      [
+        3.80908203125,
+        3.80908203125,
+        3.80908203125,
+        3.80908203125
+      ],
+      [
+        3.80908203125,
+        3.80908203125,
+        3.80908203125,
+        3.80908203125
+      ],
+      [
+        3.80908203125,
+        3.80908203125,
+        3.80908203125,
+        3.744140625
+      ],
+      [
+        3.744140625,
+        3.744140625,
+        3.744140625,
+        3.744140625
+      ],
+      [
+        3.744140625,
+        3.744140625,
+        3.744140625,
+        3.744140625
+      ],
+      [
+        3.744140625,
+        3.744140625,
+        3.744140625,
+        3.744140625
+      ],
+      [
+        3.744140625,
+        3.744140625,
+        3.744140625,
+        3.92431640625
+      ],
+      [
+        3.92431640625,
+        3.92431640625,
+        3.92431640625,
+        3.92431640625
+      ],
+      [
+        3.92431640625,
+        3.92431640625,
+        3.92431640625,
+        3.92431640625
+      ],
+      [
+        3.92431640625,
+        3.92431640625,
+        3.92431640625,
+        3.92431640625
+      ],
+      [
+        3.92431640625,
+        3.77001953125,
+        3.77001953125,
+        3.77001953125
+      ],
+      [
+        3.77001953125,
+        3.77001953125,
+        3.77001953125,
+        3.77001953125
+      ],
+      [
+        3.77001953125,
+        3.77001953125,
+        3.77001953125,
+        3.77001953125
+      ],
+      [
+        3.86572265625,
+        3.86572265625,
+        3.86572265625,
+        3.86572265625
+      ],
+      [
+        3.86572265625,
+        3.86572265625,
+        3.86572265625,
+        3.86572265625
+      ],
+      [
+        3.86572265625,
+        3.86572265625,
+        3.86572265625,
+        3.86572265625
+      ],
+      [
+        3.86572265625,
+        3.71630859375,
+        3.71630859375,
+        3.71630859375
+      ],
+      [
+        3.71630859375,
+        3.71630859375,
+        3.71630859375,
+        3.71630859375
+      ],
+      [
+        3.71630859375,
+        3.71630859375,
+        3.71630859375,
+        3.71630859375
+      ],
+      [
+        3.71630859375,
+        3.71630859375,
+        3.71630859375,
+        3.71630859375
+      ]
+    ],
+    "load_exclusions": [
+      {
+        "trial": 16,
+        "load": 4.0283203125
+      }
+    ],
+    "load_pauses": [
+      {
+        "start": {
+          "utc": "2026-11-30T07:29:41.927557+00:00",
+          "load_average": [
+            9.64794921875,
+            5.9482421875,
+            4.900390625
+          ]
+        },
+        "end": {
+          "utc": "2026-11-30T07:32:32.069318+00:00",
+          "load_average": [
+            3.8798828125,
+            5.41796875,
+            4.90234375
+          ]
+        },
+        "max_one_minute_load": 10.9658203125
+      },
+      {
+        "start": {
+          "utc": "2026-11-30T07:32:54.937759+00:00",
+          "load_average": [
+            4.0283203125,
+            5.3212890625,
+            4.88134765625
+          ]
+        },
+        "end": {
+          "utc": "2026-11-30T07:32:59.940982+00:00",
+          "load_average": [
+            3.86572265625,
+            5.26611328125,
+            4.8642578125
+          ]
+        },
+        "max_one_minute_load": 4.0283203125
+      }
+    ],
+    "summary": {
+      "off": {
+        "wall_ms": {
+          "min": 634.0766670182347,
+          "p50": 651.1732704821043,
+          "p95": 748.6813750001602,
+          "max": 780.8440829976462
+        },
+        "cpu_ms": {
+          "min": 633.6560000000002,
+          "p50": 649.3580000000013,
+          "p95": 688.6380000000009,
+          "max": 697.1150000000001
+        }
+      },
+      "on": {
+        "wall_ms": {
+          "min": 639.0837910003029,
+          "p50": 662.2340629983228,
+          "p95": 871.6786250006407,
+          "max": 880.1201249589212
+        },
+        "cpu_ms": {
+          "min": 638.5000000000005,
+          "p50": 656.3174999999992,
+          "p95": 734.2610000000001,
+          "max": 739.3000000000001
+        }
+      }
+    },
+    "p95_wall_change_pct": 16.428517405078267,
+    "p95_cpu_change_pct": 6.625106369384071,
+    "peak_rss_bytes": 223281152,
+    "source": "15f31f7881c127cb1924b29fd815b7ef6b77a6cc",
+    "network": "IPv4 loopback connect denied with errno 1",
+    "reference": "r4-public-body"
+  },
+  "verification": {
+    "full_suite": 10263,
+    "public_benchmark_tests": 67,
+    "calibration_tests": 26,
+    "skipped": 0
+  }
+}
