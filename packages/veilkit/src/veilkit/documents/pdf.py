@@ -3,8 +3,9 @@
 from collections.abc import Iterable
 from ctypes import byref, c_size_t, c_void_p, cast
 from dataclasses import dataclass
+from functools import partial
 from io import BytesIO
-from math import ceil, floor, isfinite
+from math import ceil, floor, inf, isfinite, nextafter
 from threading import RLock
 from typing import Literal
 from uuid import uuid4
@@ -12,7 +13,7 @@ from uuid import uuid4
 import pypdfium2 as pdfium
 from pypdfium2 import raw
 
-from .._detection import Detector, detect
+from .._detection import Detector, DictionaryMatcher, detect
 from .._keyset_store import KeysetReader, KeysetWriter, _require_file_snapshot
 from .._length import (
     _DOCUMENT_LIMIT,
@@ -22,8 +23,9 @@ from .._length import (
 )
 from .._policy import DetectionPolicy
 from ..masking import PseudonymizedFile
+from ..ocr import Match, Recognizer, _matches
 
-__all__ = ["Region", "page_kinds", "redact", "unveil", "veil"]
+__all__ = ["Region", "page_kinds", "preview_ocr", "redact", "unveil", "veil"]
 
 _MAX_PAGES = 250
 _MAX_PAGE_PIXELS = 8_000_000
@@ -292,6 +294,124 @@ def _append_page(output, bitmap, width: float, height: float) -> None:
         page.close()
 
 
+def _raster_size(page, remaining: int) -> tuple[float, float, int]:
+    width, height = page.get_size()
+    if not (isfinite(width) and isfinite(height) and width > 0 and height > 0):
+        raise ValueError("Invalid PDF page size")
+    pixels = ceil(width * _SCALE) * ceil(height * _SCALE)
+    if pixels > min(_MAX_PAGE_PIXELS, remaining):
+        raise ValueError("PDF exceeds the raster pixel limit")
+    return width, height, pixels
+
+
+def _pixel_region(
+    left: int,
+    top: int,
+    right: int,
+    bottom: int,
+    *,
+    page: int,
+    width: float,
+    height: float,
+    size: tuple[int, int],
+) -> Region:
+    return Region(
+        page,
+        _page_edge(left, width, size[0], high=False),
+        _page_edge(top, height, size[1], high=False),
+        _page_edge(right, width, size[0], high=True),
+        _page_edge(bottom, height, size[1], high=True),
+    )
+
+
+def _page_edge(pixel: int, extent: float, pixels: int, *, high: bool) -> float:
+    coordinate = extent * (pixel / pixels)
+    # Match the writer's outward rounding at integer pixel edges.
+    if high:
+        while coordinate * pixels / extent > pixel:
+            coordinate = nextafter(coordinate, -inf)
+    else:
+        while coordinate * pixels / extent < pixel:
+            coordinate = nextafter(coordinate, inf)
+    return coordinate
+
+
+def _page_selection(pages: Iterable[int] | None, count: int) -> Iterable[int]:
+    if pages is None:
+        return range(count)
+    selected = {}
+    for index in pages:
+        if type(index) is not int or not 0 <= index < count or index in selected:
+            raise ValueError(
+                "OCR pages must be distinct, valid, zero-based page numbers"
+            )
+        selected[index] = None
+    if not selected:
+        raise ValueError("Supply at least one PDF page for OCR")
+    return selected
+
+
+def preview_ocr(
+    data: bytes,
+    *,
+    recognizer: Recognizer,
+    pages: Iterable[int] | None = None,
+    padding: int = 2,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    detector: Detector | None = None,
+) -> tuple[Match[Region], ...]:
+    """Find PDF candidate regions with OCR, in displayed page coordinates."""
+    from ..image._pixels import _png
+
+    result = []
+    remaining = _MAX_DOCUMENT_PIXELS
+    with _LOCK:
+        source = _open(_input(data))
+    try:
+        with _LOCK:
+            count = len(source)
+        for index in _page_selection(pages, count):
+            with _LOCK:
+                page = source[index]
+                try:
+                    width, height, pixels = _raster_size(page, remaining)
+                    remaining -= pixels
+                    _page_objects(page, automatic=False)
+                    bitmap = page.render(
+                        scale=_SCALE, draw_annots=False, may_draw_forms=False
+                    )
+                    try:
+                        with bitmap.to_pil() as image:
+                            png, size = _png(image), image.size
+                    finally:
+                        bitmap.close()
+                finally:
+                    page.close()
+            result.extend(
+                _matches(
+                    png,
+                    size,
+                    recognizer,
+                    partial(
+                        _pixel_region, page=index, width=width, height=height, size=size
+                    ),
+                    padding=padding,
+                    dictionary=dictionary,
+                    nouns=nouns,
+                    numbers=numbers,
+                    policy=policy,
+                    detector=detector,
+                )
+            )
+    finally:
+        with _LOCK:
+            source.close()
+    return tuple(result)
+
+
 def redact(
     data: bytes,
     *,
@@ -311,14 +431,7 @@ def redact(
         for index in range(len(source)):
             page = source[index]
             try:
-                width, height = page.get_size()
-                if not (
-                    isfinite(width) and isfinite(height) and width > 0 and height > 0
-                ):
-                    raise ValueError("Invalid PDF page size")
-                pixels = ceil(width * _SCALE) * ceil(height * _SCALE)
-                if pixels > min(_MAX_PAGE_PIXELS, remaining_pixels):
-                    raise ValueError("PDF exceeds the raster pixel limit")
+                width, height, pixels = _raster_size(page, remaining_pixels)
                 remaining_pixels -= pixels
                 objects = _page_objects(page, automatic=selected is None)
                 boxes = []

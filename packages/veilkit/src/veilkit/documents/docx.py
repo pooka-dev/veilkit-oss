@@ -1,12 +1,12 @@
 """Veil text runs in a Word document."""
 
 from collections.abc import Iterator
-from functools import partial
 from io import BytesIO
 from typing import Literal
 from zipfile import BadZipFile
 
 from docx import Document
+from docx.document import Document as WordDocument
 from docx.opc.exceptions import OpcError
 from docx.oxml.exceptions import InvalidXmlError
 from docx.parts.hdrftr import FooterPart, HeaderPart
@@ -19,7 +19,8 @@ from .._policy import DetectionPolicy, MaskMode, _whole_mode
 from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
-from ._shared import check_zip, rewrite_text_nodes
+from ._preview import TextMatch, document_detector, preview_units
+from ._shared import apply_text_node_edits, check_zip, text_groups
 
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _P = _W + "p"
@@ -70,16 +71,11 @@ def _inline_text(element: _Element) -> Iterator[_Element | None]:
             yield None
 
 
-def _edit_with_soft_hyphens(
+def _remove_covered_soft_hyphens(
     nodes: list[_Element],
     previous: list[str | None],
-    edit: EditText,
-    text: str,
-    whole: bool,
-) -> list[TextEdit]:
-    edits = edit(text, whole)
-    if not edits:
-        return edits
+    edits: list[TextEdit],
+) -> None:
     offset = 0
     index = 0
     for node, value in zip(nodes, previous, strict=True):
@@ -89,28 +85,29 @@ def _edit_with_soft_hyphens(
             if index < len(edits) and edits[index][0] < offset < edits[index][1]:
                 node.getparent().remove(node)
         offset += len(value or "")
-    return edits
 
 
-def _edit_group(nodes: list[_Element], edit: EditText) -> None:
-    if not nodes:
-        return
+def _read_runs(nodes: list[_Element]) -> list[_Element | _InlineHyphen]:
     editable: list[_Element | _InlineHyphen] = []
-    has_soft_hyphen = False
     for node in nodes:
         if node.tag == _NO_BREAK_HYPHEN:
             editable.append(_InlineHyphen("-"))
         elif node.tag == _SOFT_HYPHEN:
             editable.append(_InlineHyphen(""))
-            has_soft_hyphen = True
         else:
             editable.append(node)
-    previous = [part.text for part in editable]
-    if has_soft_hyphen:
-        edit = partial(_edit_with_soft_hyphens, nodes, previous, edit)
-    if not rewrite_text_nodes(editable, edit):
-        return
+    return editable
 
+
+def _write_group(
+    nodes: list[_Element],
+    editable: list[_Element | _InlineHyphen],
+    text: str,
+    edits: list[TextEdit],
+) -> None:
+    previous = [part.text for part in editable]
+    _remove_covered_soft_hyphens(nodes, previous, edits)
+    apply_text_node_edits(editable, text, edits)
     for node, part, original in zip(nodes, editable, previous, strict=True):
         text = part.text
         if text == original:
@@ -125,28 +122,22 @@ def _edit_group(nodes: list[_Element], edit: EditText) -> None:
             node.set(_XML_SPACE, "preserve")
 
 
-def _edit_story(root: _Element, edit: EditText) -> None:
+def _paragraphs(root: _Element) -> Iterator[tuple[str, list[_Element]]]:
     if root.getroottree().docinfo.doctype:
         raise ValueError("DOCX text parts with DTDs are unsupported")
-    for paragraph in root.iter(_P):
+    for number, paragraph in enumerate(root.iter(_P), 1):
         if any(
             parent.tag in _UNSUPPORTED_ANCESTORS for parent in paragraph.iterancestors()
         ):
             continue
-        group: list[_Element] = []
-        for node in _inline_text(paragraph):
-            if node is None:
-                _edit_group(group, edit)
-                group.clear()
-            else:
-                group.append(node)
-        _edit_group(group, edit)
+        for index, group in enumerate(text_groups(_inline_text(paragraph)), 1):
+            yield f"p{number}.{index}", group
 
 
-def _rewrite(data: bytes, edit: EditText) -> bytes:
+def _load(data: bytes) -> WordDocument:
     check_zip(data)
     try:
-        document = Document(BytesIO(data))
+        return Document(BytesIO(data))
     except (
         BadZipFile,
         InvalidXmlError,
@@ -157,23 +148,70 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
     ):
         raise ValueError("Invalid or unsupported DOCX document") from None
 
+
+def _stories(document: WordDocument) -> Iterator[tuple[str, _Element]]:
     root = document.element
     bodies = root.findall(_W + "body")
     if root.tag != _W + "document" or len(bodies) != 1:
         raise ValueError("DOCX document must contain one body")
-    _edit_story(bodies[0], edit)
+    yield "body", bodies[0]
+    counts = {"header": 0, "footer": 0}
     for part in document.part.package.parts:
         if isinstance(part, (HeaderPart, FooterPart)):
-            expected = _W + ("hdr" if isinstance(part, HeaderPart) else "ftr")
+            role = "header" if isinstance(part, HeaderPart) else "footer"
+            expected = _W + ("hdr" if role == "header" else "ftr")
             if part.element.tag != expected:
                 raise ValueError("Invalid DOCX header or footer")
-            _edit_story(part.element, edit)
+            counts[role] += 1
+            yield f"{role}:{counts[role]}", part.element
 
+
+def _groups(document: WordDocument) -> Iterator[tuple[str, str, list[_Element]]]:
+    for name, story in _stories(document):
+        for unit, nodes in _paragraphs(story):
+            yield name, unit, nodes
+
+
+def _save(document: WordDocument) -> bytes:
     output = BytesIO()
     document.save(output)
     result = output.getvalue()
     check_zip(result)
     return result
+
+
+def _rewrite(data: bytes, edit: EditText) -> bytes:
+    document = _load(data)
+    for _, _, nodes in _groups(document):
+        runs = _read_runs(nodes)
+        text = "".join(run.text or "" for run in runs)
+        if edits := edit(text, False):
+            _write_group(nodes, runs, text, edits)
+    return _save(document)
+
+
+def preview(
+    data: bytes,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    detector: Detector | None = None,
+) -> tuple[TextMatch, ...]:
+    """Find matches in supported Word text units without writing a document."""
+    detect = document_detector(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        detector=detector,
+    )
+    units = (
+        (part, unit, "".join(run.text or "" for run in _read_runs(nodes)))
+        for part, unit, nodes in _groups(_load(data))
+    )
+    return preview_units(units, detect)
 
 
 def veil(

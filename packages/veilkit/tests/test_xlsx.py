@@ -18,9 +18,10 @@ except ModuleNotFoundError as exc:
 
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
+from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Font
 from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
-from veilkit.documents import _xlsx_validation, xlsx, xlsx_bulk
+from veilkit.documents import TextMatch, _xlsx_validation, xlsx, xlsx_bulk
 
 
 def _serialize(workbook):
@@ -39,6 +40,17 @@ def _replace_xml_part(data, part, edit):
 
 
 class XlsxTests(unittest.TestCase):
+    def test_preview_sheet_position_includes_chart_tabs(self):
+        self.sheet["A2"] = "sample@example.org"
+        self.sheet["B2"] = 2
+        chart = BarChart()
+        chart.add_data(Reference(self.sheet, min_col=2, min_row=2, max_row=2))
+        self.workbook.create_chartsheet("Overview", 0).add_chart(chart)
+        self.assertEqual(
+            xlsx.preview(_serialize(self.workbook)),
+            (TextMatch("sheet:2", "A2", 0, 18, "EMAIL"),),
+        )
+
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "keysets.sqlite3"
@@ -47,6 +59,25 @@ class XlsxTests(unittest.TestCase):
         self.addCleanup(self.workbook.close)
         self.sheet = self.workbook.active
         self.sheet.title = "Contacts"
+
+    def test_preview_applies_scope_and_numeric_policy_without_saving(self):
+        self.sheet.append(["header@example.org", "Amount", "Formula"])
+        self.sheet.append(["sample@example.org", -12.5, "=B2*2"])
+        self.sheet.append(["outside@example.org", 99])
+        source = _serialize(self.workbook)
+        with patch("veilkit.documents.xlsx._save", side_effect=AssertionError):
+            self.assertEqual(
+                xlsx.preview(source, rows=(1, 2), numbers=True),
+                (
+                    TextMatch("sheet:1", "A2", 0, 18, "EMAIL"),
+                    TextMatch("sheet:1", "B2", 0, 5, "NUMBER"),
+                ),
+            )
+        self.assertEqual(
+            xlsx.preview(source, rows=(2, 2), numbers=True,
+                         policy=DetectionPolicy(kinds=["EMAIL"])),
+            (TextMatch("sheet:1", "A2", 0, 18, "EMAIL"),),
+        )
 
     def test_length_masks_typed_cells_and_restores_the_original_workbook_bytes(self):
         self.sheet.append(["이름", "금액", "검사", "수식", "배열"])
