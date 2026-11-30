@@ -372,10 +372,10 @@ def protect(
     # both retained text size and lifetime to this one document.
     @lru_cache(maxsize=512)
     def short_matches(text):
-        return matcher.spans(text)
+        return matcher.residues(text)
 
     def matches(text):
-        return short_matches(text) if len(text) <= 256 else matcher.spans(text)
+        return short_matches(text) if len(text) <= 256 else matcher.residues(text)
 
     def repeats(text):
         for offset, limit in _untokenized_ranges(text):

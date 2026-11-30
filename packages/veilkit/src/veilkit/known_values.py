@@ -12,8 +12,9 @@ from ._detection import _NUMBER
 # A two-syllable key can be a common stem. Permit standalone uses and
 # attached titles/particles without matching an unrelated compound.
 _SUFFIX = re.compile(
-    r"(?:님|씨)?(?:에게서|에게|한테|께서|께|으로|에서|까지|부터|처럼|보다|하고|이며|이랑|"
-    r"이|가|은|는|을|를|의|에|와|과|도|만|로|랑)?(?:도|는|만)?"
+    r"(?:님|씨)?(?:에게서|에게|한테서|한테|께서|께|으로|에서|까지|부터|처럼|보다|하고|이며|이랑|"
+    r"이었다|입니다|였다|이다|이라는|라는|조차|마저|더러|뿐|아|야|다|"
+    r"이|가|은|는|을|를|의|에|와|과|도|만|로|랑)?(?:가|의|은|는|를|도|만)?"
 )
 _REGULAR = re.compile(r"[\x00-\x7f가-힣]*")
 _CLUSTER = re.compile(r"[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|\s+")
@@ -163,8 +164,7 @@ class KnownValueMatcher:
             state = self._fail[state]
         return self._edges[state].get(char, 0)
 
-    def spans(self, text: str) -> tuple[tuple[int, int], ...]:
-        """Return half-open source ranges eligible for replacement."""
+    def _ranges(self, text: str, *, conservative: bool) -> tuple[tuple[int, int], ...]:
         if not self._end:
             return ()
         view, offsets, ends = _view(text, self._ignored)
@@ -186,7 +186,10 @@ class KnownValueMatcher:
                     if start and _word(view[start - 1]):
                         continue
                     suffix_end = _SUFFIX.match(view, end).end()
-                    if suffix_end < len(view) and _word(view[suffix_end]):
+                    korean_continuation = end < len(view) and "가" <= view[end] <= "힣"
+                    if suffix_end < len(view) and _word(view[suffix_end]) and not (
+                        conservative and korean_continuation
+                    ):
                         continue
                 if kind == "number":
                     if numeric_interiors is None:
@@ -215,9 +218,13 @@ class KnownValueMatcher:
                 merged.append((left, right))
         return tuple(merged)
 
+    def spans(self, text: str) -> tuple[tuple[int, int], ...]:
+        """Return literal matches using the recognized Korean suffix grammar."""
+        return self._ranges(text, conservative=False)
+
     def residues(self, text: str) -> tuple[tuple[int, int], ...]:
-        """Report the same matches on plain text extracted from a candidate copy."""
-        return self.spans(text)
+        """Also flag a two-syllable original followed by an unrecognized Korean ending."""
+        return self._ranges(text, conservative=True)
 
     def reject_residue(self, text: str) -> None:
         if self.residues(text):

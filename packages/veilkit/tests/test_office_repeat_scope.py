@@ -129,3 +129,64 @@ class RepeatScopeTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "Stale HWPX preview"),
         ):
             hwpx.veil(source, self.store)
+
+    def test_two_syllable_endings_and_compound_tradeoff(self):
+        from docx import Document
+        from veilkit import KnownValueMatcher, docx
+
+        endings = "이가 와의 였다 입니다 야 랑은 조차 마저 뿐 한테서 더러 라는 다 에게 로 까지 도 는 만 께서".split()
+        grammar = KnownValueMatcher(["김구"])
+        for ending in endings:
+            self.assertEqual(grammar.spans("김구" + ending), ((0, 2),), ending)
+        self.assertFalse(grammar.spans("김구미지어미"))
+        self.assertEqual(grammar.residues("김구미지어미"), ((0, 2),))
+        rows = ["성명 김구", "김구미지어미", "박김구", "김구" + endings[0]]
+        document = Document()
+        for text in rows:
+            document.add_paragraph(text)
+        data = BytesIO()
+        document.save(data)
+        result = docx.veil(data.getvalue(), self.store,
+                           detector=lambda t: [PiiMatch(3, 5, "PER")] if t == rows[0] else [])
+        masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
+        token = masked[0][3:]
+        self.assertEqual(masked[1:], [token + "미지어미", "박김구", token + "이가"])
+
+    def test_superseded_three_syllable_seed_does_not_propagate(self):
+        from docx import Document
+        from veilkit import docx
+
+        document = Document()
+        for text in ("담당 남궁하늘", "결재 남궁하늘", "남궁하 선생 별도"):
+            document.add_paragraph(text)
+        data = BytesIO()
+        document.save(data)
+
+        def detector(text):
+            if text.startswith("담당"):
+                return [PiiMatch(3, 7, "PER")]
+            if text.startswith("결재"):
+                return [PiiMatch(3, 6, "PER")]
+            return []
+
+        result = docx.veil(data.getvalue(), self.store, detector=detector)
+        masked = Document(BytesIO(result.data)).paragraphs
+        self.assertEqual(masked[0].text[3:], masked[1].text[3:])
+        self.assertEqual(masked[2].text, "남궁하 선생 별도")
+
+    def test_typed_cell_branch_restores_header(self):
+        from openpyxl import Workbook, load_workbook
+        from veilkit import xlsx
+
+        book = Workbook()
+        book.active.append(["header"])
+        book.active.append(["jane@example.test", 42])
+        book.active.oddHeader.center.text = "작성 jane@example.test"
+        data = BytesIO()
+        book.save(data)
+        result = xlsx.veil(data.getvalue(), self.store, numbers=True)
+        header = load_workbook(BytesIO(result.data)).active.oddHeader.center.text
+        self.assertNotIn("jane@", header)
+        restored = load_workbook(BytesIO(xlsx.unveil(result.data, result.keyset_id, self.store)))
+        self.assertEqual(restored.active["B2"].value, 42)
+        self.assertEqual(restored.active.oddHeader.center.text, "작성 jane@example.test")
