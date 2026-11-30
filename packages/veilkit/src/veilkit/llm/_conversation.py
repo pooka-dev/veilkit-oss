@@ -10,7 +10,7 @@ from threading import RLock
 from typing import Self
 from uuid import uuid4
 
-from .._detection import _TOKEN, Detector, DictionaryMatcher, detect
+from .._detection import _TOKEN, Detector, DictionaryMatcher, _detect_custom, detect
 from .._policy import DetectionPolicy
 from .._tokens import _token_prefix
 from ..keyset_session import KeysetClosedError
@@ -52,26 +52,28 @@ class ConversationVeil:
         self._require_open()
         with self._lock:
             self._require_open()
+            # The implicit-policy and known-value matchers need a token boundary.
+            source = _TOKEN.sub(lambda token: "\0" * len(token[0]), text)
             spans = [
                 (hit.start, hit.end)
                 for hit in detect(
-                    text,
+                    source if self._policy is None else text,
                     policy=self._policy,
                     dictionary=self._dictionary,
-                    detector=self._detector,
                 )
             ]
-            if self._known is not None:
-                tokens = tuple(_TOKEN.finditer(text))
+            kinds = self._policy.kinds if self._policy is not None else None
+            if self._detector is not None and (kinds is None or kinds):
                 spans.extend(
-                    (start, end)
-                    for start, end in self._known.residues(text)
-                    if not any(
-                        start < token.end() and token.start() < end for token in tokens
-                    )
+                    (hit.start, hit.end)
+                    for hit in _detect_custom(text, self._detector, kinds)
                 )
+            if self._known is not None:
+                spans.extend(self._known.residues(source))
             ranges: list[tuple[int, int]] = []
             for start, end in sorted(spans):
+                if source is not text and source[start:end] != text[start:end]:
+                    continue
                 if ranges and start < ranges[-1][1]:
                     ranges[-1] = (ranges[-1][0], max(ranges[-1][1], end))
                 else:

@@ -1,7 +1,10 @@
 import json
+import re
 import unittest
+from unittest.mock import patch
+from uuid import UUID
 
-from veilkit import KeysetClosedError, PiiMatch
+from veilkit import DetectionPolicy, KeysetClosedError, PiiMatch
 from veilkit.llm import (
     ConversationVeil,
     StreamUnveiler,
@@ -50,6 +53,30 @@ class ConversationTests(unittest.TestCase):
                 "", final=True
             )
             self.assertEqual(restored, f"{_PHONE}와 {_EMAIL}")
+
+    def test_custom_detector_cannot_silently_cross_prior_token(self):
+        def detector(text):
+            match = re.search(r"Patient: ([^\n]+)", text)
+            return [PiiMatch(*match.span(1), "NAME")] if match is not None else []
+
+        with ConversationVeil(detector=detector) as room:
+            token = room.veil(_EMAIL)
+            with self.assertRaisesRegex(
+                ValueError, "crosses an existing Veilkit token"
+            ):
+                room.veil(f"Patient: Synthetic Person {token}")
+
+    def test_explicit_policy_keeps_labeled_field_detection_next_to_token(self):
+        policy = DetectionPolicy(languages=("en",), regions=("EU",))
+        with ConversationVeil(policy=policy) as room:
+            token = room.veil(_EMAIL)
+            original = f"Patient name: Synthetic Person {token}"
+            result = room.veil(original)
+            self.assertNotIn("Synthetic Person", result)
+            self.assertTrue(result.endswith(token))
+            self.assertEqual(
+                room.restore(result), f"Patient name: Synthetic Person {_EMAIL}"
+            )
 
 
 class RequestTests(unittest.TestCase):
@@ -147,7 +174,11 @@ class RequestTests(unittest.TestCase):
 
     def test_new_value_is_masked_in_earlier_fields_without_context(self):
         account = "119-77-123456"
-        with ConversationVeil() as room:
+        identifier = UUID("58de9809801948b09cb0c59e00ef638c")
+        with (
+            patch("veilkit.llm._conversation.uuid4", return_value=identifier),
+            ConversationVeil() as room,
+        ):
             result = veil_request(
                 {
                     "messages": [{"role": "user", "content": f"Check {account}."}],
