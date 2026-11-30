@@ -56,7 +56,7 @@ mkdir "$run_dir/home" "$run_dir/tmp"
 run_offline() {
   /usr/bin/env -i PATH=/usr/bin:/bin LANG=en_US.UTF-8 \
     HOME="$run_dir/home" TMPDIR="$run_dir/tmp" ORT_DISABLE_TELEMETRY=1 \
-    PYTHONPATH="$PWD/packages/veilkit/src:$PWD:$LOCK_NER_SITE" \
+    PYTHONPATH="$PWD/packages/veilkit/src:$PWD:$PWD/benchmarks/ko_prose:$LOCK_NER_SITE" \
     /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' \
     "$LOCK_PYTHON" -B -S "$@"
 }
