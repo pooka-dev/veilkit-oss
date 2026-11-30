@@ -1,0 +1,139 @@
+import hashlib
+import json
+import os
+import unittest
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from veilkit import PiiMatch, SQLiteKeysetStore
+
+NAME = "정하늘"
+SEED = "담당자 정하늘에게 연락하세요."
+
+
+def context_detector(text):
+    if text == SEED:
+        yield PiiMatch(4, 7, "PER")
+
+
+def pinned_detector(manifest):
+    import numpy
+    import onnxruntime
+    from tokenizers import Tokenizer
+
+    raw = manifest.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "61b55b92854ab1742bb3770ba47caf073ec20db1e2177020d09e9c809544a2c0":
+        raise ValueError("Unexpected NER manifest")
+    config = json.loads(raw)
+    for file, key in (("model.onnx", "model_sha256"), ("tokenizer.json", "tokenizer_sha256")):
+        with manifest.with_name(file).open("rb") as handle:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != config[key]:
+                raise ValueError("Unexpected NER artifact")
+    session = onnxruntime.InferenceSession(
+        str(manifest.with_name("model.onnx")), providers=["CPUExecutionProvider"]
+    )
+    tokenizer = Tokenizer.from_file(str(manifest.with_name("tokenizer.json")))
+
+    def detect(text):
+        encoding = tokenizer.encode(text)
+        scores, = session.run(None, {
+            "input_ids": numpy.array([encoding.ids], dtype="int64"),
+            "attention_mask": numpy.array([encoding.attention_mask], dtype="int64"),
+        })
+        spans = []
+        for label, (start, end) in zip(scores[0].argmax(-1), encoding.offsets, strict=True):
+            tag = config["labels"][label]
+            if end > start and tag == "B-PER":
+                spans.append([start, end])
+            elif tag == "I-PER" and spans and spans[-1][1] == start:
+                spans[-1][1] = end
+        return [PiiMatch(start, end, "PER") for start, end in spans]
+
+    return detect
+
+
+class MatcherTests(unittest.TestCase):
+    def test_boundaries_normalized_offsets_and_collisions(self):
+        from veilkit import KnownValueMatcher
+
+        matcher = KnownValueMatcher(["하늘", "Ann", "Q", "서", "AB"])
+        for text in ("Annual", "Joanna", "Ann_1", "Q", "서", "AB"):
+            self.assertEqual(matcher.spans(text), (), text)
+        for text, original in (("작성 하\u200b늘님에게", "하\u200b늘"), ("(ＡＮＮ)", "ＡＮＮ")):
+            (start, end), = matcher.spans(text)
+            self.assertEqual(text[start:end], original)
+            self.assertEqual(matcher.residues(text), ((start, end),))
+        # The complete Korean value may coincide with a common noun.
+        self.assertEqual(matcher.spans("하늘이 맑다"), ((0, 2),))
+
+
+class OfficeRepeatTests(unittest.TestCase):
+    def setUp(self):
+        self.store = SQLiteKeysetStore(
+            Path(self.enterContext(TemporaryDirectory())) / "store", plaintext=True
+        )
+
+    def exercise(self, detector, mode="key"):
+        from docx import Document
+        from openpyxl import Workbook, load_workbook
+        from openpyxl.comments import Comment
+        from test_hwpx import _make_hwpx, _section
+        from veilkit import docx, hwpx, xlsx
+
+        rows = ("결재 정하늘", SEED, "작성 정\u200b하늘")
+        document = Document()
+        for text in rows:
+            document.add_paragraph(text)
+        document.sections[0].header.paragraphs[0].text = "작성 정하늘"
+        document.sections[0].footer.paragraphs[0].text = NAME
+        document.core_properties.subject = NAME
+        document.add_comment(document.paragraphs[0].runs, NAME, author=NAME)
+        word = BytesIO()
+        document.save(word)
+        sheet = Workbook()
+        for text in rows:
+            sheet.active.append([text])
+        sheet.active["A3"].comment = Comment(NAME, NAME)
+        sheet.properties.subject = NAME
+        excel = BytesIO()
+        sheet.save(excel)
+        han = _make_hwpx(_section("".join(
+            f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>" for text in rows
+        )), **{"Preview/PrvText.txt": NAME})
+        for adapter, data in ((docx, word.getvalue()), (hwpx, han), (xlsx, excel.getvalue())):
+            with self.subTest(adapter=adapter.__name__, mode=mode):
+                result = adapter.veil(data, self.store, detector=detector, token_mode=mode)
+                with ZipFile(BytesIO(result.data)) as archive:
+                    from lxml import etree
+                    for path in archive.namelist():
+                        if path.endswith((".xml", ".hpf")):
+                            root = etree.fromstring(archive.read(path))
+                            visible = " ".join(root.itertext()) + str(root.xpath("//@*"))
+                            self.assertNotIn(NAME, visible.replace("\u200b", ""), path)
+                    self.assertNotIn("Preview/PrvText.txt", archive.namelist())
+                restored = adapter.unveil(result.data, result.keyset_id, self.store, token_mode=mode)
+                if adapter is docx:
+                    back = Document(BytesIO(restored))
+                    self.assertEqual([p.text for p in back.paragraphs], list(rows))
+                    self.assertEqual(back.comments.get(0).text, NAME)
+                    self.assertEqual(back.core_properties.subject, NAME)
+                elif adapter is xlsx:
+                    back = load_workbook(BytesIO(restored))
+                    self.assertEqual([row[0] for row in back.active.values], list(rows))
+                    self.assertEqual(back.active["A3"].comment.text, NAME)
+                else:
+                    with ZipFile(BytesIO(restored)) as archive:
+                        for text in rows:
+                            self.assertIn(text.encode(), archive.read("Contents/section0.xml"))
+
+    def test_all_adapters(self):
+        for mode in ("key", "length"):
+            self.exercise(context_detector, mode)
+
+    @unittest.skipUnless(os.getenv("VEILKIT_NER_MANIFEST"), "local pinned CPU NER fixture required")
+    def test_pinned_cpu_ner(self):
+        detector = pinned_detector(Path(os.environ["VEILKIT_NER_MANIFEST"]))
+        self.assertEqual(detector(SEED), [PiiMatch(4, 7, "PER")])
+        self.exercise(detector)
