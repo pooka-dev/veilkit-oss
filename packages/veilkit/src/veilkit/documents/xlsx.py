@@ -421,6 +421,7 @@ def unveil(
         if value.startswith(cell_prefix)
     }
     edit = _restoration_edits(keyset_id, originals)
+    data = _office_values.restore_links(data, "xlsx", keyset_id, originals)
     if not cell_originals:
         return _office_values.visit(writer(data, edit), "xlsx", edit)
     if engine == "umya":

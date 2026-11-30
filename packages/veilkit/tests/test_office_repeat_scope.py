@@ -79,20 +79,86 @@ class RepeatScopeTests(unittest.TestCase):
                 ),
             )
 
-    def test_external_relationship_rejects_literal_and_uri_encoded_residue(self):
+    def test_external_relationship_preserves_spelling_and_uses_body_token(self):
+        from urllib.parse import unquote
+        from xml.etree import ElementTree
+        from zipfile import ZipFile
+
+        from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        from openpyxl import Workbook, load_workbook
+        from veilkit import docx, xlsx
+
+        email = "jane@example.test"
+        targets = (
+            "mailto:" + email,
+            "https://sample.test/path/jane%40example.test?copy=jane@example.test&untouched=%2f",
+            "https://sample.test/path/%6aane%40example.test?copy=jane%40example.test&untouched=%2f",
+        )
+
+        def links(data):
+            with ZipFile(BytesIO(data)) as archive:
+                return [
+                    rel.get("Target")
+                    for name in archive.namelist()
+                    if name.endswith(".rels")
+                    for rel in ElementTree.fromstring(archive.read(name))
+                    if rel.get("TargetMode") == "External"
+                ]
+
+        doc = Document()
+        doc.add_paragraph(email)
+        book = Workbook()
+        book.active.append(["header"])
+        for target in targets:
+            link = OxmlElement("w:hyperlink")
+            link.set(
+                qn("r:id"),
+                doc.part.relate_to(target, RELATIONSHIP_TYPE.HYPERLINK, is_external=True),
+            )
+            run = OxmlElement("w:r")
+            text = OxmlElement("w:t")
+            text.text = email
+            run.append(text)
+            link.append(run)
+            doc.add_paragraph()._p.append(link)
+            book.active.append([email])
+            book.active.cell(book.active.max_row, 1).hyperlink = target
+        for adapter, document in ((docx, doc), (xlsx, book)):
+            with self.subTest(adapter=adapter.__name__):
+                source = BytesIO()
+                document.save(source)
+                result = adapter.veil(source.getvalue(), self.store)
+                token = (
+                    Document(BytesIO(result.data)).paragraphs[0].text
+                    if adapter is docx
+                    else load_workbook(BytesIO(result.data)).active["A2"].value
+                )
+                masked = links(result.data)
+                self.assertEqual(
+                    [unquote(t) for t in masked],
+                    [unquote(t).replace(email, token) for t in targets],
+                )
+                self.assertTrue(all(t.endswith("&untouched=%2f") for t in masked[1:]))
+                restored = adapter.unveil(result.data, result.keyset_id, self.store)
+                self.assertEqual(links(restored), list(targets))
+
+    def test_unsupported_external_target_with_identity_fails_without_leaking_value(self):
         from docx import Document
         from docx.opc.constants import RELATIONSHIP_TYPE
         from veilkit import docx
 
-        for target in ("mailto:jane@example.test", "https://example.test/jane%40example.test"):
-            with self.subTest(target=target):
-                document = Document()
-                document.add_paragraph("jane@example.test")
-                document.part.relate_to(target, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
-                buf = BytesIO()
-                document.save(buf)
-                with self.assertRaisesRegex(ValueError, "residual original"):
-                    docx.veil(buf.getvalue(), self.store)
+        for target in ("file:///jane@example.test", "https://jane@example.test/path"):
+            doc = Document()
+            doc.add_paragraph("jane@example.test")
+            doc.part.relate_to(target, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+            data = BytesIO()
+            doc.save(data)
+            with self.assertRaisesRegex(ValueError, "external link") as raised:
+                docx.veil(data.getvalue(), self.store)
+            self.assertNotIn("jane", str(raised.exception))
 
     def test_identifying_value_in_formula_rejects_candidate(self):
         from openpyxl import Workbook
@@ -134,7 +200,28 @@ class RepeatScopeTests(unittest.TestCase):
         from docx import Document
         from veilkit import KnownValueMatcher, docx
 
-        endings = "이가 와의 였다 입니다 야 랑은 조차 마저 뿐 한테서 더러 라는 다 에게 로 까지 도 는 만 께서".split()
+        endings = [
+            "이가",
+            "와의",
+            "였다",
+            "입니다",
+            "야",
+            "랑은",
+            "조차",
+            "마저",
+            "뿐",
+            "한테서",
+            "더러",
+            "라는",
+            "다",
+            "에게",
+            "로",
+            "까지",
+            "도",
+            "는",
+            "만",
+            "께서",
+        ]
         grammar = KnownValueMatcher(["김구"])
         for ending in endings:
             self.assertEqual(grammar.spans("김구" + ending), ((0, 2),), ending)
@@ -146,8 +233,11 @@ class RepeatScopeTests(unittest.TestCase):
             document.add_paragraph(text)
         data = BytesIO()
         document.save(data)
-        result = docx.veil(data.getvalue(), self.store,
-                           detector=lambda t: [PiiMatch(3, 5, "PER")] if t == rows[0] else [])
+        result = docx.veil(
+            data.getvalue(),
+            self.store,
+            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == rows[0] else [],
+        )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
         self.assertEqual(masked[1:], [token + "미지어미", "박김구", token + "이가"])
@@ -190,3 +280,26 @@ class RepeatScopeTests(unittest.TestCase):
         restored = load_workbook(BytesIO(xlsx.unveil(result.data, result.keyset_id, self.store)))
         self.assertEqual(restored.active["B2"].value, 42)
         self.assertEqual(restored.active.oddHeader.center.text, "작성 jane@example.test")
+
+    def test_missed_link_rewrite_is_rejected_on_serialized_candidate(self):
+        from unittest.mock import patch
+
+        from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from veilkit import docx
+        from veilkit.documents import _office_links
+
+        doc = Document()
+        doc.add_paragraph("jane@example.test")
+        doc.part.relate_to(
+            "https://sample.test/jane%40example.test", RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+        )
+        data = BytesIO()
+        doc.save(data)
+        with (
+            patch.object(_office_links, "mask_target", side_effect=lambda target, *args: target),
+            patch.object(self.store, "_save") as save,
+            self.assertRaisesRegex(ValueError, "residual original"),
+        ):
+            docx.veil(data.getvalue(), self.store)
+        save.assert_not_called()

@@ -6,7 +6,6 @@ from functools import lru_cache
 from io import BytesIO
 from itertools import chain
 from typing import TYPE_CHECKING
-from urllib.parse import unquote
 from zipfile import ZipFile
 
 from lxml import etree
@@ -14,6 +13,7 @@ from lxml import etree
 from .._detection import _untokenized_ranges
 from .._edits import EditText, TextEdit, apply_edits
 from ..known_values import KnownValueMatcher
+from . import _office_links
 from ._shared import check_zip, rewrite_text_nodes, text_groups
 
 if TYPE_CHECKING:
@@ -301,8 +301,9 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
 def visit(
     data: bytes,
     kind: str,
-    edit: EditText,
+    edit: EditText | None,
     *,
+    edit_target: Callable[[str, str, str], str] | None = None,
     check_reference: Callable[[str], None] | None = None,
 ) -> bytes:
     check_zip(data)
@@ -312,25 +313,30 @@ def visit(
             if kind == "hwpx" and name.casefold().startswith("preview/"):
                 raise ValueError("Stale HWPX preview in candidate copy")
             relationship = name.lower().endswith(".rels")
-            if relationship and not check_reference:
+            if relationship and edit_target is None:
                 continue
-            if not relationship and not name.lower().endswith((".xml", ".hpf")):
+            if not relationship and (edit is None or not name.lower().endswith((".xml", ".hpf"))):
                 continue
             parser = etree.XMLParser(resolve_entities=False, no_network=True)
             root = etree.fromstring(source.read(name), parser=parser)
             if root.getroottree().docinfo.doctype:
                 raise ValueError("Cannot inspect Office text with a DTD")
             if relationship:
+                changed = False
                 for rel in root.iter(
                     "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
                 ):
                     if rel.get("TargetMode") == "External":
                         target = rel.get("Target", "")
-                        check_reference(target)
-                        if "%" in target:
-                            check_reference(unquote(target))
-                continue
-            if _edit_xml(root, kind, edit, check_reference, name.startswith("customXml/")):
+                        updated = edit_target(target, name, rel.get("Id", ""))
+                        if updated != target:
+                            rel.set("Target", updated)
+                            changed = True
+            else:
+                changed = _edit_xml(
+                    root, kind, edit, check_reference, name.startswith("customXml/")
+                )
+            if changed:
                 updates[name] = etree.tostring(root, encoding="UTF-8", xml_declaration=True)
         if not updates:
             return data
@@ -447,7 +453,10 @@ def protect(
             edits.append((start, end, veiler.token(value)))
         return edits
 
-    candidate = visit(candidate, kind, replace)
+    def mask_link(target, member, identifier):
+        return _office_links.mask_target(target, member, identifier, repeats, veiler)
+
+    candidate = visit(candidate, kind, replace, edit_target=mask_link)
     if additional:
         matcher = KnownValueMatcher(originals | additional)
         short_matches.cache_clear()
@@ -458,5 +467,14 @@ def protect(
                 raise ValueError("Document contains a residual original value")
         return []
 
-    visit(candidate, kind, verify, check_reference=matcher.reject_residue)
+    def verify_link(target, member, identifier):
+        _office_links.check_target(target, verify)
+        return target
+
+    visit(candidate, kind, verify, check_reference=matcher.reject_residue, edit_target=verify_link)
     return candidate
+
+
+def restore_links(data, kind, keyset_id, originals):
+    restore = _office_links.restorer(keyset_id, originals)
+    return visit(data, kind, None, edit_target=restore) if restore else data

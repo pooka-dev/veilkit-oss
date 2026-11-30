@@ -207,7 +207,7 @@ class OfficeRepeatTests(unittest.TestCase):
         visit = _office_values.visit
 
         def missed_write(data, kind, edit, **kwargs):
-            return visit(data, kind, edit, **kwargs) if kwargs else data
+            return visit(data, kind, edit, **kwargs) if "check_reference" in kwargs else data
 
         with (
             patch.object(_office_values, "visit", missed_write),
