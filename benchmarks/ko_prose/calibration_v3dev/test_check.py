@@ -21,7 +21,7 @@ HAS_DATA = (HERE / "corpus.jsonl").exists() and (HERE / "labels.jsonl").exists()
 def make(doc_id, text, spans, split="tune", genre="official", lang="ko", newline="LF"):
     """Build one corpus row and its labels; spans are (type, role, confuses_with, start, end, manual)."""
     cluster = check.DOC_ID_RE.match(doc_id).group(1)
-    doc = {"doc_id": doc_id, "split": split, "cluster": cluster, "genre": genre, "lang": lang,
+    doc = {"doc_id": doc_id, "split": split, "cluster": cluster, "author": "A", "genre": genre, "lang": lang,
            "length_bin": "S", "char_len": len(text), "newline": newline, "text": text}
     raw = [{"type": t, "role": r, "confuses_with": cw, "start": a, "end": b, "reasons": sorted(m)}
            for t, r, cw, a, b, m in sorted(spans, key=lambda x: x[3])]
@@ -114,6 +114,13 @@ class ValidateTest(unittest.TestCase):
         d2["text"] = d2["text"].replace("민원 처리", "민원 결과")
         self.assertError([d1, d2], l1 + l2, "more than one split")
 
+    def test_cluster_with_two_authors(self):
+        d1, l1 = base_doc("V3D-AAA-01")
+        d2, l2 = base_doc("V3D-AAA-02")
+        d2["text"] = d2["text"].replace("민원 처리", "민원 결과")
+        d2["author"] = "B"
+        self.assertError([d1, d2], l1 + l2, "more than one author")
+
     def test_unsafe_pattern(self):
         doc, labels = base_doc()
         doc["text"] = doc["text"].replace("다시 알려", "010-1234-5678로 알려")
@@ -166,6 +173,35 @@ class DiversityTest(unittest.TestCase):
         self.assertEqual((div["sentences"], div["unique_frames"], div["max_frame_repeat"]), (4, 2, 2))
 
 
+class AgreementTest(unittest.TestCase):
+    REF = "=== V3D-AAA-01 official ko LF\n담당 ⟦P|홍길순⟧ 주무관, 주소 ⟦A|마포구 솔내길 41-3⟧\n"
+    OTHER = "=== V3D-AAA-01 official ko LF\n담당 ⟦P|홍길순⟧ 주무관, 주소 마포구 ⟦A|솔내길 41-3⟧\n"
+
+    def setUp(self):
+        try:
+            import agreement
+        except ImportError:
+            self.skipTest("agreement.py not present")
+        self.agreement = agreement
+
+    def test_boundary_difference_is_overlap_not_exact(self):
+        res = self.agreement.compare(self.REF, self.OTHER)
+        self.assertEqual(res["exact"][("PERSON", "protect")], 1)
+        self.assertEqual(res["exact"][("ADDRESS", "protect")], 0)
+        self.assertEqual(res["overlap"][("ADDRESS", "protect")], 1)
+        self.assertEqual(len(res["diffs"]), 2)
+
+    def test_text_change_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.agreement.compare(self.REF, self.OTHER.replace("주무관", "주사"))
+
+    def test_results_md_is_current(self):
+        path = HERE / "agreement" / "RESULTS.md"
+        if not path.exists():
+            self.skipTest("agreement results not present")
+        self.assertEqual(self.agreement.render(self.agreement.run()), path.read_text(encoding="utf-8"))
+
+
 @unittest.skipUnless(HAS_DATA, "committed set not present")
 class CommittedSetTest(unittest.TestCase):
     @classmethod
@@ -191,7 +227,7 @@ class CommittedSetTest(unittest.TestCase):
         if not (HERE / "build.py").exists() or not (HERE / "source.txt").exists():
             self.skipTest("build inputs not present")
         import build
-        corpus, labels = build.render(build.parse((HERE / "source.txt").read_text(encoding="utf-8")))
+        corpus, labels = build.render(build.load_sources(HERE))
         self.assertEqual(corpus, (HERE / "corpus.jsonl").read_text(encoding="utf-8"))
         self.assertEqual(labels, (HERE / "labels.jsonl").read_text(encoding="utf-8"))
 

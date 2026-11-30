@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 SPLITS = ("tune", "check")
+AUTHORS = ("A", "B")
 GENRES = ("official", "minutes", "complaint", "roster", "message", "contract", "press")
 GENRE_KO = {"official": "공문·공고", "minutes": "회의록", "complaint": "민원·상담", "roster": "표·명단",
             "message": "메일·메신저", "contract": "계약·합의", "press": "보도·공시"}
@@ -60,7 +61,7 @@ DOC_ID_RE = re.compile(r"^V3D-([A-Z]{3}\d?)-(\d{2})$")
 NEAR_PB = 20
 NEAR_ADDRESS = 8
 
-DOC_KEYS = {"doc_id": str, "split": str, "cluster": str, "genre": str, "lang": str, "length_bin": str,
+DOC_KEYS = {"doc_id": str, "split": str, "cluster": str, "author": str, "genre": str, "lang": str, "length_bin": str,
             "char_len": int, "newline": str, "text": str}
 LABEL_KEYS = {"doc_id": str, "span_id": str, "type": str, "role": str, "confuses_with": (str, type(None)),
               "reasons": list, "pair_id": (str, type(None)), "line": str, "newline": str,
@@ -194,6 +195,7 @@ def validate(corpus, labels, raw_corpus_lines=None):
     docs = {}
     texts = {}
     cluster_split: dict[str, set] = defaultdict(set)
+    cluster_author: dict[str, set] = defaultdict(set)
     for d in corpus:
         did = d.get("doc_id", "?")
         bad = False
@@ -216,6 +218,9 @@ def validate(corpus, labels, raw_corpus_lines=None):
         if d["split"] not in SPLITS:
             errors.append(f"{did}: bad split {d['split']!r}")
         cluster_split[d["cluster"]].add(d["split"])
+        cluster_author[d["cluster"]].add(d["author"])
+        if d["author"] not in AUTHORS:
+            errors.append(f"{did}: bad author {d['author']!r}")
         if d["genre"] not in GENRES:
             errors.append(f"{did}: bad genre {d['genre']!r}")
         if d["lang"] not in LANGS:
@@ -252,6 +257,8 @@ def validate(corpus, labels, raw_corpus_lines=None):
     for cluster, splits in cluster_split.items():
         if len(splits) != 1:
             errors.append(f"cluster {cluster}: documents in more than one split {sorted(splits)}")
+        if len(cluster_author[cluster]) != 1:
+            errors.append(f"cluster {cluster}: documents by more than one author")
     if raw_corpus_lines is not None:
         for line in raw_corpus_lines:
             if "\r" in line:
@@ -356,7 +363,8 @@ def validate(corpus, labels, raw_corpus_lines=None):
             if s["type"] in ("CODE",) or len(s["text"]) < 2:
                 continue
             for m in re.finditer(re.escape(s["text"]), text):
-                if not any(a <= m.start() and m.end() <= b and t == s["type"] for a, b, t in covered):
+                if not any(a <= m.start() and m.end() <= b and (t == s["type"] or (a, b) != (m.start(), m.end()))
+                           for a, b, t in covered):
                     errors.append(f"{did}: unlabeled repeat of {s['type']} {s['text']!r} at {m.start()}")
     for did, d in docs.items():
         spans = per_doc.get(did, [])
@@ -398,7 +406,7 @@ def _norm_sentence(s: str) -> str:
 
 def sentences(text: str, spans: list[dict]):
     return [n for n in (_norm_sentence(x) for x in SENT_SPLIT_RE.split(masked_text(text, spans)))
-            if len(n) >= 6]
+            if len(n) >= 6 and re.search(r"[가-힣A-Za-z]", n)]
 
 
 def diversity(docs: list[dict], by_doc: dict) -> dict:
@@ -466,6 +474,14 @@ FOCUS_KO = {
 }
 FOCUS_MIN = {"pb": 15, "pb_person": 10, "rare_name": 10, "address_subject": 6, "attached": 20,
              "english": 8, "table_list": 10}
+LENGTH_MIN = {"M": 10, "L": 5}
+AUTHOR_MIN_DOCS = 15
+RARE_SHARE_GAP = 10
+
+
+def _rare_share(focus: Counter, types: Counter) -> float:
+    n = types[("protect", "PERSON")]
+    return 100 * focus["rare_name"] / n if n else 0.0
 
 
 def compute(corpus, labels):
@@ -507,7 +523,15 @@ def compute(corpus, labels):
                     "crlf_docs": sum(d["newline"] == "CRLF" for d in sp_docs),
                     "genres": Counter(d["genre"] for d in sp_docs),
                     "bins": Counter(d["length_bin"] for d in sp_docs),
+                    "authors": Counter(d["author"] for d in sp_docs),
+                    "author_person": Counter(docs[s["doc_id"]]["author"] for s in sp_labels
+                                             if s["type"] == "PERSON" and s["role"] == "protect"),
+                    "rare_share": _rare_share(focus, typ),
                     "diversity": diversity(sp_docs, by_doc)}
+        for b, minimum in LENGTH_MIN.items():
+            need("길이", f"{sp} 길이 {b} 문서", minimum, rows[sp]["bins"][b])
+        for a in AUTHORS:
+            need("작성자", f"{sp} 작성자 {a} 문서", AUTHOR_MIN_DOCS, rows[sp]["authors"][a])
         for f, minimum in FOCUS_MIN.items():
             need("중점 분포", f"{sp} {FOCUS_KO[f]}", minimum, focus[f])
         need("중점 분포", f"{sp} 한·영 혼용 문서", 8, rows[sp]["mixed_docs"])
@@ -519,13 +543,21 @@ def compute(corpus, labels):
         need("유형", f"{sp} EXISTING_TOKEN 보존", 5, typ[("preserve", "EXISTING_TOKEN")])
         need("유형", f"{sp} don't-care", 5, typ[("dont_care", "PERSON")] + typ[("dont_care", "ORG_PUBLIC_CONTEXT")])
         need("다양성", f"{sp} 고유 문장 틀 비율(%)", 90, round(100 * rows[sp]["diversity"]["frame_ratio"]))
+    gap = abs(rows["tune"]["rare_share"] - rows["check"]["rare_share"])
+    req.append(("중점 분포", "tune·check 드문 성 PERSON 비율 차(%p)", f"≤{RARE_SHARE_GAP}", round(gap, 1),
+                gap <= RARE_SHARE_GAP))
     cl_rows = []
     for c in clusters:
         cd = [d for d in corpus if d["cluster"] == c]
-        cl_rows.append((c, split_of[c], Counter(d["genre"] for d in cd).most_common(1)[0][0], len(cd),
-                        sum(len(by_doc.get(d["doc_id"], [])) for d in cd)))
+        cl_rows.append((c, split_of[c], cd[0]["author"], Counter(d["genre"] for d in cd).most_common(1)[0][0],
+                        len(cd), sum(len(by_doc.get(d["doc_id"], [])) for d in cd)))
     overall = diversity(corpus, by_doc)
-    return {"req": req, "rows": rows, "clusters": cl_rows, "overall": overall,
+    by_author = {a: diversity([d for d in corpus if d["author"] == a], by_doc) for a in AUTHORS}
+    author_frames = {a: {f for d in corpus if d["author"] == a for f in sentences(d["text"], by_doc.get(d["doc_id"], []))}
+                     for a in AUTHORS}
+    shared_frames = len(set.intersection(*author_frames.values())) if author_frames else 0
+    return {"req": req, "rows": rows, "clusters": cl_rows, "overall": overall, "by_author": by_author,
+            "shared_frames": shared_frames,
             "n_docs": len(corpus), "n_labels": len(labels)}
 
 
@@ -542,9 +574,10 @@ def render_stats(st, directory: Path) -> str:
     r = st["rows"]
     out = ["<!-- stats:begin (python3 check.py --write-readme 가 생성) -->", "",
            f"문서 {st['n_docs']}건, 구간 {st['n_labels']}개.", "",
-           "### 군집과 분할", "", "| 군집 | 분할 | 문서 유형 | 문서 | 구간 |", "| --- | --- | --- | ---: | ---: |"]
-    for c, sp, g, n, nl in st["clusters"]:
-        out.append(f"| {c} | {sp} | {GENRE_KO[g]} | {n} | {nl} |")
+           "### 군집과 분할", "", "| 군집 | 분할 | 작성자 | 문서 유형 | 문서 | 구간 |",
+           "| --- | --- | --- | --- | ---: | ---: |"]
+    for c, sp, a, g, n, nl in st["clusters"]:
+        out.append(f"| {c} | {sp} | {a} | {GENRE_KO[g]} | {n} | {nl} |")
     out += ["", "### 유형별 분모", "", "| 역할 | 유형 | tune | check | 합계 |", "| --- | --- | ---: | ---: | ---: |"]
     for role, typ in TYPE_ROWS:
         a, b = r["tune"]["types"][(role, typ)], r["check"]["types"][(role, typ)]
@@ -552,6 +585,10 @@ def render_stats(st, directory: Path) -> str:
     out += ["", "### 중점 분포", "", "| 항목 | tune | check |", "| --- | ---: | ---: |"]
     for f, ko in FOCUS_KO.items():
         out.append(f"| {ko} | {r['tune']['focus'][f]} | {r['check']['focus'][f]} |")
+    out.append(f"| 드문 성·복성·외자 PERSON 비율(%) | {r['tune']['rare_share']:.1f} | {r['check']['rare_share']:.1f} |")
+    for a in AUTHORS:
+        out.append(f"| 작성자 {a} 문서 | {r['tune']['authors'][a]} | {r['check']['authors'][a]} |")
+        out.append(f"| 작성자 {a} PERSON 보호 | {r['tune']['author_person'][a]} | {r['check']['author_person'][a]} |")
     for key, ko in (("docs", "문서"), ("mixed_docs", "한·영 혼용 문서"), ("crlf_docs", "CRLF 문서"),
                     ("neg_docs", "보호 구간 없는 문서")):
         out.append(f"| {ko} | {r['tune'][key]} | {r['check'][key]} |")
@@ -568,11 +605,18 @@ def render_stats(st, directory: Path) -> str:
                          ("person_context_ratio", "고유 PERSON 문맥 비율", "{:.3f}")):
         out.append(f"| {ko} | {fmt.format(r['tune']['diversity'][key])} | "
                    f"{fmt.format(r['check']['diversity'][key])} | {fmt.format(o[key])} |")
+    out += ["", "작성자별(분할 합산):", "", "| 지표 | " + " | ".join(f"작성자 {a}" for a in AUTHORS) + " |",
+            "| --- |" + " ---: |" * len(AUTHORS)]
+    for key, ko, fmt in (("sentences", "문장", "{}"), ("frame_ratio", "고유 문장 틀 비율", "{:.3f}"),
+                         ("trigram_ratio", "고유 어절 3-gram 비율", "{:.3f}"),
+                         ("person_context_ratio", "고유 PERSON 문맥 비율", "{:.3f}")):
+        out.append(f"| {ko} | " + " | ".join(fmt.format(st["by_author"][a][key]) for a in AUTHORS) + " |")
+    out.append(f"| 두 작성자가 함께 쓴 문장 틀 | {st['shared_frames']} | |")
     out += ["", "### 최소 요건", "", "| 구분 | 항목 | 기준 | 실제 | 충족 |", "| --- | --- | --- | ---: | --- |"]
     for sec, name, crit, actual, ok in st["req"]:
         out.append(f"| {sec} | {name} | {crit} | {actual} | {'예' if ok else '아니오'} |")
     out += ["", "### SHA-256", "", "| 파일 | SHA-256 |", "| --- | --- |"]
-    for n in ("corpus.jsonl", "labels.jsonl", "source.txt", "build.py"):
+    for n in ("corpus.jsonl", "labels.jsonl", "source.txt", "source_b.txt", "build.py"):
         p = directory / n
         if p.exists():
             out.append(f"| `{n}` | `{sha256(p)}` |")
@@ -627,7 +671,7 @@ def main(argv=None) -> int:
     if build.exists() and (args.dir / "source.txt").exists():
         sys.path.insert(0, str(args.dir))
         import build as builder  # noqa: E402
-        c2, l2 = builder.render(builder.parse((args.dir / "source.txt").read_text(encoding="utf-8")))
+        c2, l2 = builder.render(builder.load_sources(args.dir))
         if c2 != (args.dir / "corpus.jsonl").read_text(encoding="utf-8") or \
                 l2 != (args.dir / "labels.jsonl").read_text(encoding="utf-8"):
             errors.append("corpus.jsonl/labels.jsonl differ from build.py output; rerun build.py")

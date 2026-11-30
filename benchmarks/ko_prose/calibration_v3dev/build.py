@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build corpus.jsonl and labels.jsonl from the hand-written source.txt.
+"""Build corpus.jsonl and labels.jsonl from the hand-written sources.
 
-source.txt holds each document as written, with inline span markup:
+source.txt (author A) and source_b.txt (author B) hold each document as written,
+with inline span markup:
 
     === <doc_id> <genre> <lang> <LF|CRLF>
     <document text with ⟦T|span text⟧ or ⟦T|span text|reason,reason⟧ markup>
@@ -27,7 +28,9 @@ CLUSTERS = {
     "GOV1": "tune", "MIN1": "tune", "CMP1": "tune", "LST1": "tune", "MIX1": "tune",
     "GOV2": "check", "MIN2": "check", "CMP2": "check", "LST2": "check", "MIX2": "check",
     "CON": "check", "PRS": "check",
+    "BGV1": "tune", "BMX1": "tune", "BMN2": "check", "BCT2": "check",
 }
+SOURCES = {"A": "source.txt", "B": "source_b.txt"}
 CODES = {
     "P": ("PERSON", "protect", None), "O": ("ORG", "protect", None), "A": ("ADDRESS", "protect", None),
     "B": ("PB", "preserve", "ORG"), "C": ("CODE", "preserve", "ADDRESS"), "E": ("EXISTING_TOKEN", "preserve", None),
@@ -37,7 +40,7 @@ HEADER_RE = re.compile(r"^=== (\S+) (\S+) (\S+) (LF|CRLF)$")
 MARK_RE = re.compile(r"⟦([A-Za-z])(?:>([A-Z]+))?\|(.*?)(?:\|([a-z_,]+))?⟧", re.S)
 
 
-def parse(source: str):
+def parse(source: str, author: str = "A"):
     docs = []
     current = None
     for line in source.split("\n"):
@@ -75,8 +78,17 @@ def parse(source: str):
         text = "".join(text_parts)
         if "⟦" in text or "⟧" in text:
             raise ValueError(f"{d['doc_id']}: unbalanced markup")
-        out.append({**d, "text": text, "spans": spans})
+        out.append({**d, "author": author, "text": text, "spans": spans})
     return out
+
+
+def load_sources(directory: Path = HERE):
+    docs = []
+    for author, name in SOURCES.items():
+        path = directory / name
+        if path.exists():
+            docs += parse(path.read_text(encoding="utf-8"), author)
+    return docs
 
 
 def _bin(n: int) -> str:
@@ -97,7 +109,8 @@ def render(docs):
         cluster = check.DOC_ID_RE.match(d["doc_id"]).group(1)
         text = d["text"]
         corpus_lines.append(json.dumps({
-            "doc_id": d["doc_id"], "split": CLUSTERS[cluster], "cluster": cluster, "genre": d["genre"],
+            "doc_id": d["doc_id"], "split": CLUSTERS[cluster], "cluster": cluster, "author": d["author"],
+            "genre": d["genre"],
             "lang": d["lang"], "length_bin": _bin(len(text)), "char_len": len(text), "newline": d["newline"],
             "text": text}, ensure_ascii=False))
         spans = sorted(d["spans"], key=lambda s: s["start"])
@@ -115,7 +128,7 @@ def render(docs):
 
 
 def main() -> None:
-    corpus, labels = render(parse((HERE / "source.txt").read_text(encoding="utf-8")))
+    corpus, labels = render(load_sources(HERE))
     (HERE / "corpus.jsonl").write_text(corpus, encoding="utf-8")
     (HERE / "labels.jsonl").write_text(labels, encoding="utf-8")
 
