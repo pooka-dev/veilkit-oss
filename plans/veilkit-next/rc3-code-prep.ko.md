@@ -110,7 +110,8 @@ r2 보고서의 일곱 범주를 따라 합성 링크 24개를 각각 DOCX에 �
 
 ## 남은 검증과 발행 판단
 
-- r3는 `6eeb199`의 develop 병합이 가능하다고 판정했다. 관제가 같은 리뷰어에게 Latin-1·Windows-1252 링크와 R13 회귀 시험 두 항목만 마지막으로 확인받는다.
+- 최종 확인에서 리뷰어는 `6eaf261`의 develop 병합이 가능하다고 판정했다. blocking·major는 0건이었다.
+- 후속 시험은 세 인코딩 해석이 동시에 일치할 때 입력 순서와 무관하게 UTF-8 토큰을 사용하는지, 미정의 Windows-1252 바이트가 C1 제어 문자로 해석될 때 키셋 저장 전에 거절하는지 확인했다. W6·W12 변이를 각각 검출했고, 설치본 전체 시험 308개가 고정 NER과 합성 코퍼스 10,000건을 포함해 통과했다. [외부 링크 회귀 시험](../../packages/veilkit/tests/test_external_link_views.py)
 - 릴리스 CI의 Linux Python 3.13과 OS별 Python 3.14 `core-smoke`를 확인한다. Python 3.13 로컬 인터프리터가 없었고, 3.14는 위 macOS 설치 검사까지 완료했다. Linux와 Windows에서 같은 sdist에 같은 epoch로 정규화를 적용해 SHA-256을 비교한다. 로컬 Seatbelt는 Docker 소켓 연결도 차단했다.
 - 최종 번호를 승인하면 버전과 lock 8개를 대조하고 실제 버전 커밋의 코어 재현 빌드, native 포함 3플랫폼 자산 8개, 새 canary·리허설 및 018 정식 계측을 검증한다. 018은 1분 load ≤ 4에서 30쌍을 측정해 1 MiB warm P95 증가율 ≤ +20%를 판정한다.
 - D2에는 [r3 보고서의 D2 주의사항 요약](#pooka-d2-주의사항-r3-요약)을 전달한다. 버전·채널·발행은 관제와 사용자가 결정한다.
@@ -120,5 +121,6 @@ r2 보고서의 일곱 범주를 따라 합성 링크 24개를 각각 DOCX에 �
 `review-followup-r3.md`의 “POOKA D2 주의사항 (병합과 분리)”를 요약했다. 보고서의 판정은 당시 검토한 `6eeb199` 기준이다.
 
 - 레거시 링크의 미지원 표기나 안전하지 않은 치환은 `ValueError`가 될 수 있다. D2에선 링크를 UTF-8로 변환하는 안내를 연결한다. 이번 후속으로 Latin-1·Windows-1252도 확인하며, 다른 인코딩으로 우연히 해석된 문자가 알려진 원문과 일치하면 추가 가림이 생길 수 있다. 가려진 링크는 원래 표기로 복원한다. [Office 반복 원문 계약](../../README.md#repeated-originals-in-office-documents)
+- 최종 확인에서 Shift_JIS·GBK·Big5·KOI8-R·Latin-1 이외의 ISO-8859로 쓴 이름이 경고 없이 링크에 남을 수 있음을 확인했다. 리뷰 표본에서 ISO-8859-7만 `6eeb199`의 거절에서 `6eaf261`의 통과로 바뀌었다. [지원 인코딩과 잔류 위험](../../README.md#repeated-originals-in-office-documents)
 - 두 음절 원문은 `이사`가 `이사회`에 포함된 경우처럼 탐지 유형 전반에서 과가림이 가능하다. PPTX와 XLSX bulk는 문서 전체 일관 치환 범위 밖이다. 내장 객체를 확인하는 범위는 `embeddings/`의 한 단계 `.xlsx`이며, 다른 내장 문서와 OLE·미리보기 이미지는 평문을 포함할 수 있다. [반복 원문 대조 결과](../../benchmarks/office_repeats/README.ko.md)
 - 실제 릴리스 CI에서 `checked: 10000`, Python 3.13과 Linux·Windows 경로, OS별 sdist 바이트를 확인한다. D2는 `8dd79a7` wheel 핀으로 진행 중이며 병합 후 실제 병합본 wheel SHA-256으로 재고정한다. [POOKA pin 갱신 절차](rc3-release.ko.md#pooka-010--rc3-pin-pr)
