@@ -5,6 +5,7 @@ from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from veilkit import DetectionPolicy, SQLiteKeysetStore
@@ -18,6 +19,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from veilkit import docx
+from veilkit.documents import TextMatch
 
 
 def _serialize(document):
@@ -43,6 +45,34 @@ class DocxTests(unittest.TestCase):
         self.path = directory / "keysets.sqlite3"
         self.store = SQLiteKeysetStore(self.path, plaintext=True)
         self.document = Document()
+
+    def test_preview_reads_shared_runs_and_parts_without_saving(self):
+        paragraph = self.document.add_paragraph("Contact ")
+        paragraph.add_run("sample@").bold = True
+        paragraph.add_run("example.org")
+        self.document.sections[0].header.paragraphs[0].text = "help@example.org"
+        source = _serialize(self.document)
+        with patch("veilkit.documents.docx._save", side_effect=AssertionError):
+            matches = docx.preview(source)
+        self.assertEqual(
+            matches,
+            (
+                TextMatch("body", "p1.1", 8, 26, "EMAIL"),
+                TextMatch("header:1", "p1.1", 0, 16, "EMAIL"),
+            ),
+        )
+        self.assertNotIn("example.org", repr(matches))
+
+    def test_output_failure_does_not_persist_a_document_keyset(self):
+        self.document.add_paragraph("sample@example.org")
+        source = _serialize(self.document)
+        with (
+            patch("veilkit.documents.docx._save", side_effect=OSError("write failed")),
+            patch.object(self.store, "_save") as persist,
+            self.assertRaisesRegex(OSError, "write failed"),
+        ):
+            docx.veil(source, self.store)
+        persist.assert_not_called()
 
     def test_unicode_mailbox_across_runs_with_korean_prose(self):
         original = "연락 e\u0301lise@bücher.de로 보냈습니다"

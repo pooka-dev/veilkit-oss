@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from io import BytesIO
 from posixpath import join, normpath
@@ -18,7 +19,8 @@ from .._policy import DetectionPolicy, MaskMode, _whole_mode
 from .._tokens import TokenMode
 from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
 from ..restoration import _unveil_file
-from ._shared import check_zip, rewrite_text_nodes
+from ._preview import TextMatch, document_detector, preview_units
+from ._shared import check_zip, rewrite_text_nodes, text_groups
 
 _HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 _SEC = "{http://www.hancom.co.kr/hwpml/2011/section}sec"
@@ -88,19 +90,17 @@ def _text_slots(paragraph: etree._Element) -> Iterator[_TextSlot | None]:
                     yield _TextSlot(control, tail=True)
 
 
-def _rewrite_section(raw: bytes, edit: EditText) -> bytes:
-    root = _parse(raw, _SEC)
-    for paragraph in root.iter(_HP + "p"):
-        group: list[_TextSlot] = []
+def _paragraphs(
+    root: etree._Element,
+) -> Iterator[tuple[int, etree._Element, Iterator[list[_TextSlot]]]]:
+    for number, paragraph in enumerate(root.iter(_HP + "p"), 1):
+        yield number, paragraph, text_groups(_text_slots(paragraph))
+
+
+def _write_section(root: etree._Element, edit: EditText) -> bytes:
+    for _, paragraph, groups in _paragraphs(root):
         changed = False
-        for slot in _text_slots(paragraph):
-            if slot is None:
-                if group:
-                    changed = rewrite_text_nodes(group, edit) or changed
-                    group.clear()
-            else:
-                group.append(slot)
-        if group:
+        for group in groups:
             changed = rewrite_text_nodes(group, edit) or changed
         if changed:
             for cache in paragraph.findall(_HP + "linesegarray"):
@@ -121,19 +121,14 @@ def _preview_reference(value: str, base: str = "") -> bool:
     return _preview_member(path) or _preview_member(join(base, path))
 
 
-def _rewrite_container(raw: bytes) -> bytes:
-    root = _parse(raw, _OCF + "container")
-    rootfiles = list(root.iter(_OCF + "rootfile"))
-    if not any(part.get("full-path") == _PACKAGE for part in rootfiles):
-        raise ValueError("Missing HWPX package root reference")
-    for part in rootfiles:
+def _write_container(root: etree._Element) -> bytes:
+    for part in list(root.iter(_OCF + "rootfile")):
         if _preview_reference(part.get("full-path", "")):
             part.getparent().remove(part)
     return _serialize(root)
 
 
-def _rewrite_package(raw: bytes) -> bytes:
-    root = _parse(raw, _OPF + "package")
+def _write_package(root: etree._Element) -> bytes:
     removed_ids: set[str] = set()
     for item in list(root.iter(_OPF + "item")):
         if _preview_reference(item.get("href", ""), "Contents"):
@@ -146,24 +141,22 @@ def _rewrite_package(raw: bytes) -> bytes:
     return _serialize(root)
 
 
-def _rewrite_file_manifest(raw: bytes) -> bytes:
-    root = _parse(raw, _MANIFEST + "manifest")
-    if next(root.iter(_MANIFEST + "encryption-data"), None) is not None:
-        raise ValueError("Encrypted HWPX content is unsupported")
+def _write_file_manifest(root: etree._Element) -> bytes:
     for entry in list(root.iter(_MANIFEST + "file-entry")):
         if _preview_reference(entry.get(_MANIFEST + "full-path", "")):
             entry.getparent().remove(entry)
     return _serialize(root)
 
 
-def _rewrite(data: bytes, edit: EditText) -> bytes:
+@contextmanager
+def _load_package(
+    data: bytes,
+) -> Iterator[
+    tuple[ZipFile, list[str], etree._Element, etree._Element, etree._Element | None]
+]:
     check_zip(data)
-    output = BytesIO()
     try:
-        with (
-            ZipFile(BytesIO(data)) as source,
-            ZipFile(output, "w", compression=ZIP_DEFLATED) as target,
-        ):
+        with ZipFile(BytesIO(data)) as source:
             names = source.namelist()
             if not {"mimetype", _PACKAGE, _CONTAINER}.issubset(names) or not any(
                 _SECTION_PART.fullmatch(name) for name in names
@@ -174,35 +167,80 @@ def _rewrite(data: bytes, edit: EditText) -> bytes:
             if source.read("mimetype") != _MIMETYPE:
                 raise ValueError("Invalid HWPX media type")
 
-            container = _rewrite_container(source.read(_CONTAINER))
-            package = _rewrite_package(source.read(_PACKAGE))
+            container = _parse(source.read(_CONTAINER), _OCF + "container")
+            if not any(
+                part.get("full-path") == _PACKAGE
+                for part in container.iter(_OCF + "rootfile")
+            ):
+                raise ValueError("Missing HWPX package root reference")
+            package = _parse(source.read(_PACKAGE), _OPF + "package")
             manifest = (
-                _rewrite_file_manifest(source.read(_FILE_MANIFEST))
+                _parse(source.read(_FILE_MANIFEST), _MANIFEST + "manifest")
                 if _FILE_MANIFEST in names
                 else None
             )
+            if (
+                manifest is not None
+                and next(manifest.iter(_MANIFEST + "encryption-data"), None) is not None
+            ):
+                raise ValueError("Encrypted HWPX content is unsupported")
+            yield source, names, container, package, manifest
+    except (BadZipFile, ZlibError):
+        raise ValueError("Invalid or unsupported HWPX package") from None
 
+
+def _rewrite(data: bytes, edit: EditText) -> bytes:
+    output = BytesIO()
+    with _load_package(data) as (source, names, container, package, manifest):
+        metadata = {
+            _CONTAINER: _write_container(container),
+            _PACKAGE: _write_package(package),
+        }
+        if manifest is not None:
+            metadata[_FILE_MANIFEST] = _write_file_manifest(manifest)
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as target:
             target.writestr("mimetype", _MIMETYPE, compress_type=ZIP_STORED)
             for name in names:
                 if name == "mimetype" or _preview_member(name):
                     continue
                 if _SECTION_PART.fullmatch(name):
-                    raw = _rewrite_section(source.read(name), edit)
-                elif name == _CONTAINER:
-                    raw = container
-                elif name == _PACKAGE:
-                    raw = package
-                elif name == _FILE_MANIFEST and manifest is not None:
-                    raw = manifest
+                    raw = _write_section(_parse(source.read(name), _SEC), edit)
+                elif name in metadata:
+                    raw = metadata[name]
                 else:
                     raw = source.read(name)
                 target.writestr(name, raw)
-    except (BadZipFile, ZlibError):
-        raise ValueError("Invalid or unsupported HWPX package") from None
-
     result = output.getvalue()
     check_zip(result)
     return result
+
+
+def preview(
+    data: bytes,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: DetectionPolicy | None = None,
+    detector: Detector | None = None,
+) -> tuple[TextMatch, ...]:
+    """Find matches in OWPML text units without writing a document."""
+    detect = document_detector(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        detector=detector,
+    )
+    with _load_package(data) as (source, names, _, _, _):
+        units = (
+            (name, f"p{number}.{index}", "".join(slot.text or "" for slot in group))
+            for name in names
+            if _SECTION_PART.fullmatch(name)
+            for number, _, groups in _paragraphs(_parse(source.read(name), _SEC))
+            for index, group in enumerate(groups, 1)
+        )
+        return preview_units(units, detect)
 
 
 def veil(

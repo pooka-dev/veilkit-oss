@@ -49,7 +49,7 @@ with TemporaryDirectory() as directory:
 ```
 
 ```sh
-python quickstart.py
+python -X utf8 quickstart.py
 ```
 
 SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 32-byte random key. For later restoration, retain the masked text, keyset ID, and database. Keep the key separately in an OS keychain or secrets manager.
@@ -237,7 +237,7 @@ To migrate an adapter that issues its own tokens, pass its token issuer as `repl
 | CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
 | Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
-Korean grammar repair also uses Kiwi. Automatic OCR is in development. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
+Korean grammar repair also uses Kiwi. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)
 
 Import a format adapter from `veilkit.documents`. For DOCX, call `docx.veil(path.read_bytes(), store)`, write `result.data`, and retain `result.keyset_id`. Call `docx.unveil(result.data, result.keyset_id, store)` with the same store. Existing imports such as `from veilkit import docx` continue to work.
 
@@ -247,6 +247,12 @@ For PowerPoint, import `pptx` from `veilkit.documents` and use `pptx.veil(data, 
 
 Markdown policies require the current native formats wheel to detect through inline emphasis. [Native build instructions](native/formats/README.md)
 
+### Preview editable document matches
+
+`docx.preview(data)`, `hwpx.preview(data)`, and `xlsx.preview(data)` use the format's text reader and support the same detection options as `veil(..., mode="pii")`. They return `TextMatch(part, unit, start, end, kind)` records with half-open Python string offsets within the reported unit. Preview leaves file output and keyset creation to `veil`. Use fixed categories in custom detectors because previews report the detector's `kind` value.
+
+DOCX uses `body`, `header:N` or `footer:N` parts. HWPX reports the section member path. In both formats, a unit like `p2.1` means the first editable text group in the second paragraph of that part. XLSX uses the default openpyxl reader, reports the one-based sheet position (`sheet:1`) and cell address (`A2`), and accepts the same sheet, row, column and header selection as the default writer.
+
 ### Redact a PDF
 
 Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.documents`. Call `pdf.page_kinds(data)` for one `"text"` or `"no-text"` classification per page. Use `pdf.redact(data)` for text detection with an optional `policy` or `detector`. Automatic mode requires supported text-only page content. It can call a custom detector again after removing matched text objects. Use explicit regions for scans and pages with images, vector graphics, marked content, or unsupported fonts. For example, pass `regions=[pdf.Region(0, 40, 80, 240, 105)]`. Regions use zero-based page numbers and displayed page coordinates in PDF units (normally points), measured from the top left.
@@ -254,6 +260,12 @@ Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.docu
 `pdf.redact` returns a fresh image-only PDF at a scale of two pixels per page unit (normally 144 DPI). It drops searchable text, source metadata, interactive forms, annotations, and attachments. Automatic mode relies on extracted text matching what the page shows. Use explicit regions when a font's Unicode mapping differs from the visible glyphs or the layout splits identifiers in the extracted text. Automatic mode removes entire matched PDF text objects before rendering, so nearby public text can also disappear when it shares the same object. Review the masked pages before sharing.
 
 `pdf.veil(data, store, ...)` produces the same protected artifact and saves the complete original to a store that permits file snapshots. Call `pdf.unveil(result.data, result.keyset_id, store)` to recover the exact original. Encrypted PDFs are unsupported. Input and output are limited to 16 MiB each, with additional page, text, and raster limits.
+
+### Review OCR regions
+
+Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. To recognize Korean alongside English, install both language models and select `ocr.Tesseract(languages="eng+kor")`. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
+
+Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. The preview adds two rendered pixels of padding by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
 
 ### Veil XLSX data rows
 
@@ -300,6 +312,8 @@ The test command installs the locked development dependencies, including Kiwi, N
 The [synthetic English and Korean test set](packages/veilkit/tests/fixtures/detection_policy.json) records text, policy options, and expected spans. It covers regional formats, label and level selection, invalid identifiers, and preservation of ordinary values. The tests verify the exact veil and unveil round trip for each case. Cases marked `requires_models` use the installed English and Korean taggers.
 
 Run `uv run --locked --package veilkit --all-extras python scripts/review_pdf_corpus.py experiments/pdf-corpus` to generate and verify 50 text PDFs and 50 image-only PDFs.
+
+With Tesseract installed, run `uv run --locked --package veilkit --all-extras python scripts/review_ocr_corpus.py experiments/pdf-corpus --output experiments/pdf-corpus/ocr-review.json` to measure remaining sensitive pixels and changes to public text across the 50 image-only samples.
 
 ### Code layout
 
