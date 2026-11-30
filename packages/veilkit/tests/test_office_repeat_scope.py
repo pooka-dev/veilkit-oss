@@ -303,3 +303,54 @@ class RepeatScopeTests(unittest.TestCase):
         ):
             docx.veil(data.getvalue(), self.store)
         save.assert_not_called()
+
+    def test_direct_chart_workbook_rejects_known_values_in_cells(self):
+        from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from docx.opc.packuri import PackURI
+        from docx.opc.part import Part
+        from openpyxl import Workbook
+        from veilkit import docx
+
+        for embedded_value in ("일반", "jane@example.test"):
+            with self.subTest(embedded_value=embedded_value):
+                book = Workbook()
+                book.active["C1"] = embedded_value
+                xbuf = BytesIO()
+                book.save(xbuf)
+                doc = Document()
+                doc.add_paragraph("jane@example.test")
+                part = Part(
+                    PackURI("/word/embeddings/chart-data.xlsx"),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    xbuf.getvalue(),
+                    doc.part.package,
+                )
+                doc.part.relate_to(part, RELATIONSHIP_TYPE.PACKAGE)
+                data = BytesIO()
+                doc.save(data)
+                if embedded_value == "일반":
+                    self.assertTrue(docx.veil(data.getvalue(), self.store).data)
+                else:
+                    with self.assertRaisesRegex(ValueError, "residual original"):
+                        docx.veil(data.getvalue(), self.store)
+
+    def test_merged_new_original_cannot_remain_in_sheet_reference(self):
+        from openpyxl import Workbook
+        from veilkit import xlsx
+
+        book = Workbook()
+        # The two shorter keys cannot match inside this compound. Their
+        # union has three syllables and becomes an independently stored key.
+        book.active.title = "앞가나 A 다중"
+        for text in ("가나 A", "A 다", "가나 A 다"):
+            book.active.append([text])
+        data = BytesIO()
+        book.save(data)
+        with self.assertRaisesRegex(ValueError, "residual original"):
+            xlsx.veil(
+                data.getvalue(),
+                self.store,
+                header_rows=0,
+                detector=lambda t: [PiiMatch(0, len(t), "PER")] if t in {"가나 A", "A 다"} else [],
+            )

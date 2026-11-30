@@ -14,7 +14,13 @@ from .._detection import _untokenized_ranges
 from .._edits import EditText, TextEdit, apply_edits
 from ..known_values import KnownValueMatcher
 from . import _office_links
-from ._shared import check_zip, rewrite_text_nodes, text_groups
+from ._shared import (
+    MAX_EXPANDED_BYTES,
+    MAX_ZIP_ENTRIES,
+    check_zip,
+    rewrite_text_nodes,
+    text_groups,
+)
 
 if TYPE_CHECKING:
     from ..masking import _Pseudonymizer
@@ -305,14 +311,33 @@ def visit(
     *,
     edit_target: Callable[[str, str, str], str] | None = None,
     check_reference: Callable[[str], None] | None = None,
+    inspect_embeddings: bool = False,
 ) -> bytes:
-    check_zip(data)
+    entries, expanded = check_zip(data)
     updates = {}
     with ZipFile(BytesIO(data)) as source:
         for name in source.namelist():
             if kind == "hwpx" and name.casefold().startswith("preview/"):
                 raise ValueError("Stale HWPX preview in candidate copy")
-            relationship = name.lower().endswith(".rels")
+            lower = name.lower()
+            if (
+                inspect_embeddings
+                and lower.endswith(".xlsx")
+                and "embeddings" in lower.split("/")[:-1]
+            ):
+                # Nested XML inspection is read-only, one level deep, with
+                # the same total inflation budget as a single Office package.
+                workbook = source.read(name)
+                inner_entries, inner_size = check_zip(workbook)
+                entries += inner_entries
+                expanded += inner_size
+                if entries > MAX_ZIP_ENTRIES or expanded > MAX_EXPANDED_BYTES:
+                    raise ValueError("Embedded workbooks exceed Office package expansion limits")
+                visit(
+                    workbook, "xlsx", edit, edit_target=edit_target, check_reference=check_reference
+                )
+                continue
+            relationship = lower.endswith(".rels")
             if relationship and edit_target is None:
                 continue
             if not relationship and (edit is None or not name.lower().endswith((".xml", ".hpf"))):
@@ -471,7 +496,14 @@ def protect(
         _office_links.check_target(target, verify)
         return target
 
-    visit(candidate, kind, verify, check_reference=matcher.reject_residue, edit_target=verify_link)
+    visit(
+        candidate,
+        kind,
+        verify,
+        check_reference=matcher.reject_residue,
+        edit_target=verify_link,
+        inspect_embeddings=True,
+    )
     return candidate
 
 

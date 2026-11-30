@@ -12,7 +12,11 @@ from .._edits import EditText, TextEdit
 _T = TypeVar("_T")
 
 
-def check_zip(data: bytes) -> None:
+MAX_ZIP_ENTRIES = 2048
+MAX_EXPANDED_BYTES = 64 * 1024 * 1024
+
+
+def check_zip(data: bytes) -> tuple[int, int]:
     """Reject ambiguous or oversized Office ZIP packages before parsing."""
     if len(data) > 16 * 1024 * 1024:
         raise ValueError("Office package exceeds the 16 MiB input limit")
@@ -23,7 +27,8 @@ def check_zip(data: bytes) -> None:
     except BadZipFile:
         raise ValueError("Invalid Office ZIP package") from None
 
-    if len(items) > 2048 or sum(item.file_size for item in items) > 64 * 1024 * 1024:
+    expanded = sum(item.file_size for item in items)
+    if len(items) > MAX_ZIP_ENTRIES or expanded > MAX_EXPANDED_BYTES:
         raise ValueError("Office package exceeds expansion limits")
     if len({item.filename for item in items}) != len(items):
         raise ValueError("Duplicate ZIP member")
@@ -39,6 +44,7 @@ def check_zip(data: bytes) -> None:
             or "\\" in name
         ):
             raise ValueError("Unsupported Office ZIP member")
+    return len(items), expanded
 
 
 class _TextNode(Protocol):
