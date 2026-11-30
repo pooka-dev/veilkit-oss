@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from ._fields import FIELD_KINDS, field_matches
 from ._internet import ipv6_addresses, mailboxes
 from ._korean import tokenize as _tokenize_korean
+from ._lexicons import legacy_context_patterns
 from ._policy import (
     _KOREAN_PROSE_KINDS,
     DetectionPolicy,
@@ -87,10 +88,9 @@ _IPV4 = re.compile(
     r"(?<![\d.])(?<!::)(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}"
     r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?!\d|\.[0-9])"
 )
-_ACCOUNT_KEYWORDS = re.compile(
-    r"계좌|입금|송금|이체|은행|뱅크|account|acct|iban", re.IGNORECASE
-)
-_PASSPORT_KEYWORDS = re.compile(r"여권|passport", re.IGNORECASE)
+_CONTEXT_PATTERNS = legacy_context_patterns()
+_ACCOUNT_KEYWORDS = _CONTEXT_PATTERNS["account_hint"]
+_PASSPORT_KEYWORDS = _CONTEXT_PATTERNS["passport_hint"]
 _KEYWORD_WINDOW = 24
 
 
