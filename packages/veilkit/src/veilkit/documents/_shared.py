@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from io import BytesIO
 from pathlib import PurePosixPath
 from stat import S_ISLNK
+from struct import unpack_from
 from typing import Protocol, TypeVar
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
@@ -14,7 +15,19 @@ _T = TypeVar("_T")
 
 
 MAX_ZIP_ENTRIES = 2048
+_UNSAFE_NAME_BYTES = (b"\\", b"\x00")
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
+
+
+def _unicode_path(extra: bytes) -> bytes:
+    """Return the raw Info-ZIP Unicode Path name, which zipfile may rewrite."""
+    offset = 0
+    while offset + 4 <= len(extra):
+        tag, size = unpack_from("<HH", extra, offset)
+        if tag == 0x7075:
+            return extra[offset + 9 : offset + 4 + size]
+        offset += 4 + size
+    return b""
 
 
 @contextmanager
@@ -48,6 +61,7 @@ def open_checked_zip(data: bytes) -> Iterator[tuple[ZipFile, tuple[int, int]]]:
                 # zipfile turns backslashes into slashes on Windows and cuts names at NUL.
                 or "\\" in item.orig_filename
                 or "\x00" in item.orig_filename
+                or any(byte in _unicode_path(item.extra) for byte in _UNSAFE_NAME_BYTES)
             ):
                 raise ValueError("Unsupported Office ZIP member")
         yield archive, (len(items), expanded)

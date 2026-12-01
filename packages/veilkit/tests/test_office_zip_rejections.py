@@ -1,7 +1,6 @@
 """Ensure Office adapters reject unsafe ZIP containers before rewriting."""
 
 import struct
-import sys
 import unittest
 import zlib
 from importlib import import_module
@@ -88,7 +87,6 @@ class OfficeZipRejectionTests(unittest.TestCase):
                             adapter.veil(data, store, **options)
                         store._save.assert_not_called()
 
-    @unittest.skipIf(sys.version_info < (3, 12), "zipfile reads Unicode Path fields from 3.12")
     def test_unicode_path_names_are_checked(self):
         from veilkit.documents._shared import check_zip
 
@@ -102,9 +100,12 @@ class OfficeZipRejectionTests(unittest.TestCase):
                 archive.writestr(member, b"")
             return buffer.getvalue()
 
-        self.assertEqual(check_zip(package("BinData/한글.png")), (1, 0))
-        with self.assertRaisesRegex(ValueError, "Unsupported Office ZIP member"):
-            check_zip(package(r"BinData\a.png"))
+        for separator in ("/", "\\"):
+            with self.subTest(os_sep=separator), patch("os.sep", separator):
+                self.assertEqual(check_zip(package("BinData/한글.png")), (1, 0))
+                for name in (r"BinData\a.png", "BinData/a\0.png"):
+                    with self.assertRaisesRegex(ValueError, "Unsupported Office ZIP member"):
+                        check_zip(package(name))
 
     def test_names_normalized_by_windows_zipfile_are_rejected(self):
         from veilkit.documents._shared import check_zip
