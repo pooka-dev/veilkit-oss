@@ -186,7 +186,7 @@ Both XLSX comparisons used `mode="all"` below the header. The scoped edit target
 | Rotated 1080p image | Pillow decode, orient, redact explicit regions, and encode PNG | 19.69 ms | 20 |
 | Rotated 1080p image | Rust decode, orient, redact explicit regions, and encode PNG | 12.69 ms | 20 |
 
-The text workloads timed detection on Python strings already in memory and used ten warmups per fixture. The image workloads used two warmups per engine and received the redaction coordinates as input.
+The text workloads timed detection on Python strings already in memory and used ten warmups per fixture. These text rows predate later detector changes. The December 1 recheck measured a 5.36 ms p95 for 1 MiB with no matches. [Default detection follow-up](#default-detection-follow-up) The image workloads used two warmups per engine and received the redaction coordinates as input.
 
 ### Encrypted local keysets
 

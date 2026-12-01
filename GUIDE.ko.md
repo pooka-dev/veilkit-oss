@@ -261,7 +261,7 @@ restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 
 ### 이미지 가리고 복원하기
 
-`veilkit[image,encryption]`을 설치하고 실행 예시의 암호화 저장소를 사용합니다. 원본 이미지 바이트와 가릴 영역의 좌표를 전달합니다.
+`veilkit[image,encryption]`을 설치하고 [실행 예시](README.ko.md#실행)의 암호화 저장소를 사용합니다. 원본 이미지 바이트와 가릴 영역의 좌표를 전달합니다.
 
 ```python
 from veilkit import image

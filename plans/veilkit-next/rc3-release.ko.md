@@ -32,7 +32,7 @@
 | 파일 처리 | DOCX·HWPX·XLSX의 키셋 없는 preview, PDF·이미지의 OCR 영역 preview, 선택적 PDF 어댑터를 포함한다. OCR에는 별도 엔진·언어 자료가 필요하다. 실험적 `veilkit.acceleration` 장치 점검은 명시 호출로만 실행한다. |
 | 017 정책 호환 | 신뢰된 0.1.0의 6필드 `DetectionPolicy` pickle과 기존 6개 위치 인수를 지원한다. 구형 pickle을 읽으면 여섯 값과 해시가 유지되고 추가 필드는 False다. 현행 7필드 왕복은 저장한 off/on을 보존한다. 지원 방향은 이전 정책을 rc3에서 읽는 경우다. |
 
-[공개 API와 예제](../../README.md#review-text-before-veiling) · [변경 내역](../../CHANGELOG.md) · [017 호환 검증](../../packages/veilkit/tests/test_detection_policy_pickle.py)
+[공개 API와 예제](../../GUIDE.md#review-text-before-veiling) · [변경 내역](../../CHANGELOG.md) · [017 호환 검증](../../packages/veilkit/tests/test_detection_policy_pickle.py)
 
 **블라인드 판정(관제 집계)**. 공식 v2·v3·v4 모두 자동 적용 게이트와 011 검토 후보 게이트를 통과한 후보가 0개다. r4-public-body의 공개 기관명 오탐 감소는 v3에서도 확인됐다. r4-public-body와 r5-public-context는 명시 실행하는 벤치마크 후보로 둔다. 021 주소 경계·줄바꿈 022 보정, 024의 나머지 후보와 보정 세트도 제품 기본 경로에서 제외한다. NER extra·런타임·가중치 번들, HWPX strict 인수는 이번 승격 범위 밖이다. v4는 소진됐으며 rc3 발행의 필수 조건에 포함되지 않는다. 024 r7 공개 개발은 rc3 검증과 병행한다. [v4 공식 집계와 r7 계획](v4-next-phase.ko.md)
 

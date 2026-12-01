@@ -6,7 +6,6 @@ Detailed options and behavior. Start with the [README](README.md) for installati
 
 ## Keysets
 
-
 SQLite keysets use AES-256-GCM by default. Install `[encryption]` and supply a 32-byte random key. For later restoration, retain the masked text, keyset ID, and database. Keep the key separately in an OS keychain or secrets manager.
 
 `SQLiteKeysetStore(path, plaintext=True)` explicitly opts into plaintext and can reopen legacy plaintext files. Use `migrate_keyset_store(old_path, new_path, key=key)` to copy a legacy database to a new encrypted file while preserving keyset IDs.
@@ -312,7 +311,7 @@ With the default openpyxl engine, `mode="all_cells"` veils every populated cell 
 
 ### Veil and restore an image
 
-Install `veilkit[image,encryption]` and use an encrypted store as in the quickstart. Supply the source image bytes and bounding boxes you want to cover.
+Install `veilkit[image,encryption]` and use an encrypted store as in the [quickstart](README.md#run-the-quickstart). Supply the source image bytes and bounding boxes you want to cover.
 
 ```python
 from veilkit import image

@@ -8,7 +8,7 @@ Veilkit은 GPU 없이 CPU만으로 텍스트·문서·이미지의 민감한 값
 
 ## 설치
 
-Python 3.11 이상을 사용합니다.
+Python 3.11 이상을 사용합니다. 저장소를 체크아웃했다면 루트에서 다음 명령을 실행합니다.
 
 ```sh
 python -m venv .venv
@@ -16,7 +16,9 @@ source .venv/bin/activate
 python -m pip install './packages/veilkit[encryption]'
 ```
 
-필요한 포맷의 옵션을 추가합니다. 예: `'./packages/veilkit[encryption,docx,image]'`, 전체는 `[all]`. [버전별 설치](RELEASING.md)
+Windows PowerShell에서는 `.\.venv\Scripts\Activate.ps1`로 환경을 활성화합니다.
+
+필요한 포맷의 옵션을 추가합니다. 예: `'./packages/veilkit[encryption,docx,image]'`, 전체는 `[all]`. [버전별 설치](RELEASING.md#build-and-release-on-github)
 
 ## 성능
 
@@ -24,14 +26,14 @@ macOS ARM64(Apple M2 Pro), CPython 3.12.7, CPU만 사용해 측정한 P95입니�
 
 | 작업 | P95 |
 | --- | ---: |
-| 탐지, 약 1 MiB 텍스트(탐지 대상 없음) | 3.0 ms |
+| 탐지, 약 1 MiB 텍스트(탐지 대상 없음) | 5.4 ms |
 | DOCX 왕복, 200문단 | 31.8 ms |
 | PPTX 왕복, 25슬라이드 | 35.1 ms |
-| XLSX 왕복, 20,000행(Rust) | 1.38 s |
+| XLSX 값 전용 내보내기, 20,000행(Rust) | 1.38 s |
 | CSV 왕복, 20,000행(Rust) | 77.4 ms |
-| 이미지 가림, 1080p(Rust) | 12.7 ms |
+| 이미지 영구 가림, 1080p(Rust) | 12.7 ms |
 
-GPU 없는 1 GB·2코어 컨테이너에서 100,000행 XLSX 작업 1건의 최대 메모리는 242 MB(Rust)입니다. [전체 성능 보고서](PERFORMANCE.md)
+GPU 없는 1 GB·2코어 컨테이너에서 100,000행 XLSX 값 전용 내보내기 1건의 최대 메모리는 242 MB(Rust)입니다. [전체 성능 보고서](PERFORMANCE.md)
 
 ## 실행
 

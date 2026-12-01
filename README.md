@@ -8,7 +8,7 @@ Veilkit is in early development (`0.x`). Public APIs may change.
 
 ## Install
 
-Python 3.11 or later.
+Python 3.11 or later. From a repository checkout, run:
 
 ```sh
 python -m venv .venv
@@ -16,7 +16,9 @@ source .venv/bin/activate
 python -m pip install './packages/veilkit[encryption]'
 ```
 
-Add extras for the formats you need, for example `'./packages/veilkit[encryption,docx,image]'`, or use `[all]`. [Versioned installs](RELEASING.md)
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
+
+Add extras for the formats you need, for example `'./packages/veilkit[encryption,docx,image]'`, or use `[all]`. [Versioned installs](RELEASING.md#build-and-release-on-github)
 
 ## Performance
 
@@ -24,14 +26,14 @@ Measured on macOS ARM64 (Apple M2 Pro), CPython 3.12.7, CPU only. P95 latency, r
 
 | Workload | P95 |
 | --- | ---: |
-| Detection, ~1 MiB text with no matches | 3.0 ms |
+| Detection, ~1 MiB text with no matches | 5.4 ms |
 | DOCX round trip, 200 paragraphs | 31.8 ms |
 | PPTX round trip, 25 slides | 35.1 ms |
-| XLSX round trip, 20,000 rows (Rust) | 1.38 s |
+| XLSX values-only export, 20,000 rows (Rust) | 1.38 s |
 | CSV round trip, 20,000 rows (Rust) | 77.4 ms |
 | Image redaction, 1080p (Rust) | 12.7 ms |
 
-One 100,000-row XLSX job peaks at 242 MB (Rust) in a 1 GB, two-core container with no GPU. [Full performance report](PERFORMANCE.md)
+One 100,000-row XLSX values-only export peaks at 242 MB (Rust) in a 1 GB, two-core container with no GPU. [Full performance report](PERFORMANCE.md)
 
 ## Run the quickstart
 
