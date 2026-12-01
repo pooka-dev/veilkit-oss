@@ -5,15 +5,45 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from functools import cache
 
-from veilkit import PiiMatch
+from veilkit import DetectionPolicy, PiiMatch
 from veilkit import _financial_recall as rules
-from veilkit._detection import _untokenized_ranges
+from veilkit._detection import (
+    _TOKEN,
+    _detect_with_policy,
+    _merge_matches,
+    _non_geographic_phones,
+    _untokenized_ranges,
+)
 from veilkit._lexicons import _terms
 
 from benchmarks.kdpii.candidate_recall import _DIGITS, _MAX_GROUPS, _RUN
-from benchmarks.kdpii.evaluate import _PROFILES, numeric_core
+from benchmarks.kdpii.evaluate import numeric_core
 
-frozen = _PROFILES["kr-finance"]
+_REFERENCE_POLICY = DetectionPolicy(regions=("KR",))
+
+
+def frozen(text: str) -> list[PiiMatch]:
+    """Run the archived opt-in financial rule independently of the live profile."""
+    matches = _detect_with_policy(text, None, False, False, _REFERENCE_POLICY)
+    starts, ends = [hit.start for hit in matches], [hit.end for hit in matches]
+    source = _TOKEN.sub(lambda hit: "|" * len(hit[0]), text)
+    extra = [
+        PiiMatch(start, end, kind)
+        for start, end, kind in rules.financial_candidates(source, None)
+        if all(
+            hit.kind in (kind, "NUMBER")
+            for hit in matches[bisect_right(ends, start) : bisect_left(starts, end)]
+        )
+    ]
+    merged = _merge_matches(matches + extra) if extra else matches
+    if not (
+        "070" in text or "+82" in text or "15" in text or "16" in text or "18" in text
+    ):
+        return merged
+    phones = list(_non_geographic_phones(text, merged))
+    return _merge_matches(merged + phones) if phones else merged
+
+
 _CARD_PHRASE = re.compile(r"카드[ \t]*번호")
 _CARD_NEGATED = re.compile(
     r"카드[ \t]*번호(?:는|가|은|이)?[ \t]*(?:아니|아님|아닌|무관)"

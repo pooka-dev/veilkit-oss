@@ -121,7 +121,7 @@ async def complete_turn(prompt, ask_model):
 
 정책을 생략하면 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4·IPv6 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
 
-한국 전화 규칙은 `070` 인터넷전화와 하이픈을 넣은 `15xx·16xx·18xx` 전국 대표번호도 탐지합니다. `KR`을 포함한 정책에도 적용됩니다. [유선전화 KDPII 측정](benchmarks/kdpii/README.ko.md#한국-유선전화-탐지-개선)
+한국 전화 규칙은 `070` 인터넷전화와 하이픈을 넣은 `15xx·16xx·18xx` 전국 대표번호도 탐지합니다. `KR`을 포함한 정책에도 적용됩니다. [한국 번호 탐지 측정](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -173,7 +173,7 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 
 한국 금융기관과 카드사 이름은 번호 앞과 뒤에서 문맥 단서로 쓸 수 있습니다. 강한 은행명이나 계좌 필드 라벨이 있으면 공백 구분 계좌도 탐지합니다. 번호와 붙은 기관명은 같은 구간에 넣고 조사는 남깁니다. Luhn 검증에 실패한 16자리는 강한 카드 단서가 번호에 붙어 있을 때 탐지합니다. [KDPII 기준선과 평가](benchmarks/kdpii/README.ko.md)
 
-KR 정책에서 `DetectionPolicy(korean_finance=True)`를 지정하면 가리기 후보를 더 찾습니다. 기관명과 결제망 이름의 조합, Luhn 검증에 실패한 일부 카드 번호 묶음도 검토 대상으로 포함합니다. [KDPII 평가](benchmarks/kdpii/README.ko.md)
+KR 정책에서 `DetectionPolicy(korean_finance=True)`를 지정하면 텍스트와 문서에 확장 계좌·카드 탐지를 적용합니다. 숫자 묶음과 인접 금융기관·결제망을 확인하고 명시된 계좌 필드를 보존합니다. 완전한 카드 번호 뒤에 명시된 유효기간이나 수량이 있고 전체 숫자열이 Luhn을 통과하지 않으면 뒤쪽 표기를 남길 수 있습니다. 이 옵션은 기본값이 `False`이며 별도 의존성 없이 동작합니다. [공개 API 정확도와 처리 시간](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 정책 지역에서 `US`·`CA`·`AU`를 선택하면 해당 지역의 은행·신용협동조합 이름을 계좌 탐지에 사용합니다. `UK`·`EU`에서는 공통 계좌·라우팅 단서를 사용합니다. 기본 KR 탐지는 유지합니다. [어휘 출처와 재현](scripts/lexicons/README.md)
 

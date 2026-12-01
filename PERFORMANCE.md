@@ -2,7 +2,34 @@
 
 [English README](README.md) · [한국어 README](README.ko.md)
 
-These synthetic benchmarks were run on November 27–28, 2026. The tables cover paths available in the open-source build. The timings describe the measured fixtures and machine.
+The document fixtures were measured on November 27–28, 2026. The Korean detection results below were measured on December 1, 2026. The tables describe the tested inputs and environment.
+
+## Korean phone and financial detection
+
+These results use the public Python detector on the pinned KDPII test split. An exact match requires the correct type and both original boundaries. The expanded account and card rules use `DetectionPolicy(regions=("KR",), korean_finance=True)`. Phone coverage applies to both default and opt-in detection.
+
+| Type | Previous KR finance recall | Current KR finance recall | Current exact precision |
+| --- | ---: | ---: | ---: |
+| Bank account | 591/654 (90.37%) | 653/654 (99.85%) | 97.46% |
+| Payment card | 608/671 (90.61%) | 665/671 (99.11%) | 99.55% |
+| Fixed, internet and national service phone | 577/581 (99.31%) | 577/581 (99.31%) | — |
+| Mobile phone | 506/506 (100%) | 506/506 (100%) | — |
+
+The default profile produced the same original spans as before the financial change on all 43,442 test sentences. The expanded profile added 119 exact matches and preserved existing exact matches and non-financial spans. E0, CP-04 and the 22 synthetic confounders produced the same outputs. KDPII was also used during development. [Korean results and reproduction](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+On macOS ARM64, Apple M2 Pro and CPython 3.12.7, the detection comparison alternated the previous and current opt-in paths for 15 pairs after two warmups. Time covers detection on in-memory strings. P95 uses nearest rank.
+
+| Input | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: |
+| KDPII test, 43,442 sentences | 504.91 → 507.61 ms | 552.57 → 541.80 ms |
+| E0 holdout, 2,160 inputs | 417.39 → 457.43 ms | 482.85 → 477.60 ms |
+| CP-04, 120 inputs | 1.55 → 1.51 ms | 1.63 → 1.78 ms |
+| Dense finance text, 84 KB | 97.74 → 113.56 ms | 171.71 → 127.10 ms |
+| Numeric chain, 6,400 groups | 22.06 → 22.17 ms | 22.50 → 22.70 ms |
+
+In separate public API round trips, text took 0.94 ms p50 and 1.14 ms p95. An XLSX with five text cells in one targeted column took 10.49 ms p50 and 11.32 ms p95. Both runs used 20 samples after two warmups. The timer includes masking, writing the encrypted SQLite keyset and restoration. The fixtures cover account and card spans, Korean phone, a visible quantity and preservation of a valid trailing card digit.
+
+The package suite passed 349 of 350 tests with one optional dependency skip. The KDPII harness passed all 23 tests. A wheel installed into an isolated environment without dependencies ran the public detector and text round trip without benchmark code or data.
 
 ## Latency on macOS
 

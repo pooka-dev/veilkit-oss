@@ -176,6 +176,86 @@ class FinancialContextTests(unittest.TestCase):
             ["CARD"],
         )
 
+    def test_opt_in_keeps_declared_account_type_and_whole_value(self):
+        policy = DetectionPolicy(korean_finance=True)
+        for text, value in (
+            ("계좌번호: 119-77-123456 예시수취인", "119-77-123456 예시수취인"),
+            ('"account number": "4000-0000-0000-0000"', UNVERIFIED_CARD),
+            (
+                '"account number":' + " " * 100 + '"4000-0000-0000-0000"',
+                UNVERIFIED_CARD,
+            ),
+            (
+                '"account number"' + " " * 100 + ': "4000-0000-0000-0000"',
+                UNVERIFIED_CARD,
+            ),
+            ("계좌번호: [우리 4000-0000-0000-0000]", "[우리 4000-0000-0000-0000]"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    [
+                        (m.kind, text[m.start : m.end])
+                        for m in detect(text, policy=policy)
+                    ],
+                    [("ACCOUNT", value)],
+                )
+                self.assertEqual(
+                    detect(
+                        text,
+                        policy=DetectionPolicy(korean_finance=True, kinds=("CARD",)),
+                    ),
+                    [],
+                )
+
+    def test_opt_in_handles_card_expiry_quantity_and_unicode_boundaries(self):
+        policy = DetectionPolicy(korean_finance=True)
+        cases = (
+            ("공개 카드 1000 0000 0000 0000", "1000 0000 0000 0000"),
+            ("카드번호: 1000 0000 0000 0000 12/29입니다.", "1000 0000 0000 0000"),
+            ("하나 1000-0000-0000-0000 1자리 메모", "하나 1000-0000-0000-0000"),
+            *(
+                (
+                    f"NH 프라임한국 {CARD}{separator}{digit}입니다.",
+                    f"NH 프라임한국 {CARD}{separator}{digit}",
+                )
+                for separator in (" ", "\t", "\u00a0", "\u2009", "\u202f", "-")
+                for digit in ("9", "９", "٩")
+            ),
+        )
+        for text, value in cases:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    [
+                        (m.kind, text[m.start : m.end])
+                        for m in detect(text, policy=policy)
+                    ],
+                    [("CARD", value)],
+                )
+        for text in (
+            f"Å{CARD}",
+            f"{CARD}Ω",
+            f"９{CARD}",
+            f"SKU {CARD}",
+            "시티은행업 123 456 789012",
+            "119-77-123456 시티은행업",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(detect(text, policy=policy), [])
+
+    def test_opt_in_masks_account_with_a_final_unicode_group(self):
+        policy = DetectionPolicy(korean_finance=True)
+        for digit in ("7", "７", "٧"):
+            value = f"국민은행 119 77 123456\u00a0{digit}"
+            text = f"계좌번호는 {value}입니다."
+            with self.subTest(digit=digit):
+                self.assertEqual(
+                    [
+                        (hit.kind, text[hit.start : hit.end])
+                        for hit in detect(text, policy=policy)
+                    ],
+                    [("ACCOUNT", value)],
+                )
+
     def test_opt_in_finance_masks_and_restores_in_both_token_modes(self):
         temporary = self.enterContext(TemporaryDirectory())
         store = SQLiteKeysetStore(Path(temporary) / "keysets.sqlite", plaintext=True)

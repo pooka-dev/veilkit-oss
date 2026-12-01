@@ -121,7 +121,7 @@ By default, the task stores only selected text or cell values, span offsets for 
 
 Calls without a policy use the built-in rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
 
-The Korean phone rules include `070` internet numbers and hyphenated `15xx`, `16xx`, and `18xx` national service numbers. These formats also apply when the policy includes `KR`. [KDPII phone measurements](benchmarks/kdpii/README.ko.md#한국-유선전화-탐지-개선)
+The Korean phone rules include `070` internet numbers and hyphenated `15xx`, `16xx`, and `18xx` national service numbers. These formats also apply when the policy includes `KR`. [Korean detection measurements](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -173,7 +173,7 @@ The candidates use half-open offsets into the original Python string and stop at
 
 Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
 
-Use `DetectionPolicy(korean_finance=True)` in the KR region to find more financial masking candidates. It recognizes additional institution and payment network names and can propose certain grouped card-like numbers that fail Luhn. Enable it for review or masking when broader candidate coverage is useful. [KDPII evaluation](benchmarks/kdpii/README.ko.md)
+Use `DetectionPolicy(korean_finance=True)` in the KR region to enable the expanded account and card rules in text and document masking. They use number groups, nearby issuers and payment networks, and preserve explicit account fields. An explicit expiration date or quantity can stay visible when it follows a complete card number and the combined digits fail Luhn. The option defaults to `False` and uses built-in rules with no extra dependencies. [Public API accuracy and timing](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 Select `US`, `CA`, or `AU` to use regional bank and credit union names for account detection. `UK` and `EU` use common account and routing cues. English cues are enabled by the selected regions and leave the default Korean profile unchanged. [Lexicon sources and rebuild](scripts/lexicons/README.md)
 

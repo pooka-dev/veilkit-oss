@@ -1,6 +1,19 @@
 # KDPII 외부 기준선
 
-VeilKit의 한국어 대화 개인정보 탐지를 공개 고정 데이터에서 측정한다. 초안 개발은 dev만 사용하고 test는 후보를 동결한 뒤 측정한다. 33개 원본 라벨 중 VeilKit 종류와 의미가 대응하지 않는 항목은 N/A와 분모를 보고한다.
+VeilKit의 한국어 대화 개인정보 탐지를 공개 고정 데이터에서 측정한다. 실제 탐지 경로와 이전 벤치마크 실험을 각각 기록한다. 33개 원본 라벨 중 VeilKit 종류와 의미가 대응하지 않는 항목은 N/A와 분모를 보고한다.
+
+## 실제 탐지 경로
+
+최신 수치는 벤치마크 콜백 없이 공개 Python API로 측정했다. 계좌와 카드는 `DetectionPolicy(regions=("KR",), korean_finance=True)`를 사용했다. 유선전화와 휴대전화는 기본 탐지에서도 같은 수치였다.
+
+| KDPII test 유형 | 이전 KR 금융 옵션 | 현재 KR 금융 옵션 | 현재 정확 정밀도 |
+| --- | ---: | ---: | ---: |
+| 계좌 | 591/654 (90.37%) | 653/654 (99.85%) | 97.46% |
+| 카드 | 608/671 (90.61%) | 665/671 (99.11%) | 99.55% |
+| 유선·인터넷·대표전화 | 577/581 (99.31%) | 577/581 (99.31%) | — |
+| 휴대전화 | 506/506 (100%) | 506/506 (100%) | — |
+
+기존 제품 기준은 `033b4b5`다. 전체 test 43,442문장에서 기본 탐지 구간, KR 금융 옵션의 금융 외 구간, 기존 정확 일치를 유지했다. 금융 옵션에서 정확 일치 119건이 추가됐다. E0 홀드아웃 2,160건, CP-04 120건, 합성 혼동 입력 22건의 결과도 같았다. 같은 KDPII 분할을 개발에도 사용했다. [처리 시간과 문서 검증](../../PERFORMANCE.md#korean-phone-and-financial-detection)
 
 ## 재현
 
@@ -11,6 +24,7 @@ python benchmarks/datasets/fetch.py fetch kdpii
 python benchmarks/kdpii/evaluate.py --profile default --split all --json-out /tmp/kdpii-all.json
 python benchmarks/kdpii/evaluate.py --profile default --split dev --json-out /tmp/kdpii-dev.json
 python benchmarks/kdpii/evaluate.py --profile default --split test --json-out /tmp/kdpii-test.json
+python benchmarks/kdpii/evaluate.py --profile kr-finance --split test --without-ko-pii
 python -m unittest discover -s benchmarks/kdpii
 ```
 
@@ -42,6 +56,9 @@ python -m unittest discover -s benchmarks/kdpii
 ## 데이터 출처
 
 KDPII DATASET REVISED는 Yonsei University HamSaeM Kim's Lab과 TSCIENTIFIC Co.,Ltd 등이 공개했다. Zenodo 16759166, CC BY 4.0. 코퍼스에는 유해 대화가 포함될 수 있다. 재현에는 원본 데이터만 사용하고 원문과 구간 정보는 저장소에 기록하지 않는다. [Zenodo 데이터](https://doi.org/10.5281/zenodo.16759166) · [데이터셋 출처 안내](../datasets/README.ko.md)
+
+<details>
+<summary>이전 금융 탐지 실험과 재현 기록</summary>
 
 ## 한국 금융 문맥 후보 검증
 
@@ -338,6 +355,8 @@ python -m benchmarks.kdpii.finance_v2_card_residual_trials > /tmp/veilkit-financ
 python -m benchmarks.kdpii.finance_v2_card_residual_trials --guarded-replay > /tmp/veilkit-finance-card-guarded.jsonl
 python -m unittest discover -s benchmarks/kdpii
 ```
+
+</details>
 
 ## 한국 유선전화 탐지 개선
 

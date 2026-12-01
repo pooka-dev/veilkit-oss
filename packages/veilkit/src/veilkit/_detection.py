@@ -615,16 +615,75 @@ def _clip_token_matches(text: str, matches: list[PiiMatch]) -> list[PiiMatch]:
 def _with_financial_recall(
     text: str, matches: list[PiiMatch], kinds: frozenset[str] | None
 ) -> list[PiiMatch]:
-    from ._financial_recall import financial_candidates
+    from ._financial_spans import declared_account, number_body, span_candidates
 
     starts = [hit.start for hit in matches]
     ends = [hit.end for hit in matches]
     extra = []
-    for start, end, kind in financial_candidates(text, kinds):
-        overlaps = matches[bisect_right(ends, start) : bisect_left(starts, end)]
-        if all(hit.kind in (kind, "NUMBER") for hit in overlaps):
-            extra.append(PiiMatch(start, end, kind))
-    return _merge_matches(matches + extra) if extra else matches
+    replaced = set()
+    bodies: dict[int, tuple[int, int]] = {}
+    explicit_accounts = set()
+    for proposal in span_candidates(text, kinds):
+        start, end, kind = proposal.start, proposal.end, proposal.kind
+        body_start, body_end = proposal.body
+        first, last = bisect_right(ends, start), bisect_left(starts, end)
+        established = [
+            index for index in range(first, last) if matches[index].kind != "NUMBER"
+        ]
+        if len(established) > 1 or (extra and extra[-1].end > start):
+            continue
+        if established:
+            index = established[0]
+            current = matches[index]
+            if current.kind not in {"ACCOUNT", "CARD"} or index in replaced:
+                continue
+            if (
+                current.kind == "ACCOUNT"
+                and kind != "ACCOUNT"
+                and (
+                    index in explicit_accounts or declared_account(text, current.start)
+                )
+            ):
+                explicit_accounts.add(index)
+                continue
+            if (
+                not proposal.trims_suffix
+                and kind == current.kind
+                and current.start <= start
+                and end <= current.end
+            ):
+                continue
+            if index not in bodies:
+                bodies[index] = number_body(text, current.start, current.end)
+            old_start, old_end = bodies[index]
+            trims_card_suffix = (
+                proposal.trims_suffix
+                and kind == current.kind == "CARD"
+                and current.end == old_end
+            )
+            if old_start != body_start or (
+                old_end > body_end and not trims_card_suffix
+            ):
+                continue
+            if old_end < body_end and not (
+                (kind == current.kind == "CARD" and proposal.extends_card)
+                or kind == current.kind == "ACCOUNT"
+                and (start < body_start or body_end < end)
+            ):
+                continue
+            # Structured fields may already cover more than the numeric value.
+            start = min(start, current.start)
+            if not trims_card_suffix:
+                end = max(end, current.end)
+            if extra and extra[-1].end > start:
+                continue
+            replaced.add(index)
+        extra.append(PiiMatch(start, end, kind))
+    if not extra:
+        return matches
+    return _merge_matches(
+        [match for index, match in enumerate(matches) if index not in replaced] + extra
+    )
 
 
 def _detect_with_policy(

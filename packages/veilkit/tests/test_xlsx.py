@@ -99,6 +99,51 @@ class XlsxTests(unittest.TestCase):
         self.assertEqual(masked.active["B3"].value, self.sheet["B3"].value)
         self.assertEqual(xlsx.unveil(result.data, result.keyset_id, self.store), source)
 
+    def test_opt_in_financial_and_phone_spans_round_trip_without_callback(self):
+        cells = (
+            (
+                "B2",
+                "이체 119-77-123456 국민인가요?",
+                "119-77-123456 국민",
+                "ACCOUNT",
+                "인가요?",
+            ),
+            (
+                "B3",
+                "NH 프라임한국 1000-0000-0000-0000\u00a0９입니다.",
+                "NH 프라임한국 1000-0000-0000-0000\u00a0９",
+                "CARD",
+                "입니다.",
+            ),
+            ("B4", "전화 070-0000-0000으로", "070-0000-0000", "PHONE", "으로"),
+        )
+        for cell, text, _, _, _ in cells:
+            self.sheet[cell] = text
+        self.sheet["C2"] = "범위 밖"
+        source = _serialize(self.workbook)
+        options = {"policy": DetectionPolicy(korean_finance=True), "columns": (2, 2)}
+        self.assertEqual(
+            xlsx.preview(source, **options),
+            tuple(
+                TextMatch(
+                    "sheet:1",
+                    cell,
+                    text.index(value),
+                    text.index(value) + len(value),
+                    kind,
+                )
+                for cell, text, value, kind, _ in cells
+            ),
+        )
+        result = xlsx.veil(source, self.store, **options)
+        masked = load_workbook(BytesIO(result.data))
+        self.addCleanup(masked.close)
+        for cell, _, value, _, visible in cells:
+            self.assertNotIn(value, masked.active[cell].value)
+            self.assertIn(visible, masked.active[cell].value)
+        self.assertEqual(masked.active["C2"].value, "범위 밖")
+        self.assertEqual(xlsx.unveil(result.data, result.keyset_id, self.store), source)
+
     def test_length_masks_typed_cells_and_restores_the_original_workbook_bytes(self):
         self.sheet.append(["이름", "금액", "검사", "수식", "배열"])
         self.sheet.append(["홍예시", -12.5, True, "=B2*2"])
