@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cache
+from itertools import chain
 from unicodedata import decimal
 
 from . import _financial_recall as rules
@@ -355,12 +356,17 @@ def declared_account(text: str, start: int) -> bool:
 
 
 def number_body(text: str, start: int, end: int) -> tuple[int, int]:
-    run = max(
-        _RUN.finditer(text, start, end),
+    runs = _RUN.finditer(text, start, end)
+    first = next(runs, None)
+    if first is None:
+        return start, end
+    second = next(runs, None)
+    if second is None:
+        return first.span()
+    return max(
+        chain((first, second), runs),
         key=lambda part: sum(char.isdigit() for char in part[0]),
-        default=None,
-    )
-    return run.span() if run else (start, end)
+    ).span()
 
 
 def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[FinancialSpan]:
@@ -377,7 +383,10 @@ def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[Financi
             continue
         parts = list(_GROUP.finditer(text, start, full_end))
         widths = tuple(len(part[0]) for part in parts)
-        mixed = "-" in value and _SPACE.search(value) is not None
+        length = sum(widths)
+        can_shorten = card and len(parts) in {4, 5} and widths[:-1] in _PAN_GROUPS
+        if len(widths) > 5 or not (10 <= length <= 19 or can_shorten):
+            continue
         end = full_end
         left, right = _bounds(text, start, end)
         prior = text[max(0, start - 1) : start]
@@ -392,7 +401,7 @@ def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[Financi
 
         # A proven quantity or valid expiry may follow a complete card number.
         shortened = False
-        if card and len(parts) in {4, 5} and widths[:-1] in _PAN_GROUPS:
+        if can_shorten:
             cut = parts[-2].end()
             quantity = _QUANTITY_GROUP.fullmatch(
                 text, cut, full_end
@@ -401,6 +410,7 @@ def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[Financi
             if expiry and _identifier_letter(text[expiry.end() : expiry.end() + 1]):
                 expiry = None
             if (quantity or expiry) and not _pan_is_valid(parts):
+                length -= widths[-1]
                 end, widths, shortened = cut, widths[:-1], True
         following = text[end : end + 1]
         if not shortened and (
@@ -411,8 +421,7 @@ def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[Financi
             or _NON_FINANCIAL_TRAILER.match(text, end, right)
         ):
             continue
-        length = sum(widths)
-        if not 10 <= length <= 19 or len(widths) > 5:
+        if length > 19:
             continue
 
         explicit_card = bool(
@@ -440,7 +449,11 @@ def span_candidates(text: str, kinds: frozenset[str] | None) -> Iterator[Financi
             and (issuer < start or explicit_card)
             and _pan_is_valid(parts)
         )
-        if mixed and not (shortened or attached_long_card):
+        if (
+            not (shortened or attached_long_card)
+            and "-" in value
+            and _SPACE.search(value) is not None
+        ):
             continue
         if (prior and (prior in "_-" or _identifier_letter(prior))) and not (
             bank or issuer < start

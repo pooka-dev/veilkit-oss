@@ -149,12 +149,14 @@ def near(
                     and text[limit].isalpha()
                 ):
                     continue
+                stem = last[0]
+                normalized_term = term + _normalize(stem)
+                has_particle = region == "KR" and stem.endswith(_PARTICLES)
                 for category in categories:
                     options = lexicon.get(category, {})
-                    stem = last[0]
                     cut = 0
-                    key = term + _normalize(stem)
-                    if region == "KR" and key not in options:
+                    key = normalized_term
+                    if has_particle and key not in options:
                         for particle in _PARTICLES:
                             if (
                                 stem.endswith(particle)
@@ -167,5 +169,5 @@ def near(
                         result.append(
                             (category, Cue(first.start(), previous - cut, options[key]))
                         )
-                term += _normalize(last[0])
+                term = normalized_term
     return result

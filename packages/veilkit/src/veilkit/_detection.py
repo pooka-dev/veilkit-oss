@@ -5,6 +5,7 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from itertools import chain
 
 from ._fields import FIELD_KINDS, field_matches
 from ._internet import ipv6_addresses, mailboxes
@@ -79,9 +80,12 @@ _LANDLINE = re.compile(
     rf"|\(0{_AREA_CODE}\)|\+82[-. \t]?\(0?{_AREA_CODE}\))"
     r"[-. \t]?[0-9]{3,4}[-. \t]?[0-9]{4}(?!\d)"
 )
+_PHONE_SUBSCRIBER = r"(?:[-. \t]?[0-9]{4}){2}"
+# Expose the literal starts so the regex engine can skip other characters.
 _NON_GEOGRAPHIC_PHONE = re.compile(
-    r"(?:(?:\+82[-. \t]?0?|0)70|\(070\)|\+82[-. \t]?\(0?70\))"
-    r"(?:[-. \t]?[0-9]{4}){2}|(?P<representative>1[568][0-9]{2}-[0-9]{4})"
+    rf"070{_PHONE_SUBSCRIBER}|\(070\){_PHONE_SUBSCRIBER}"
+    rf"|\+82[-. \t]?(?:0?70|\(0?70\)){_PHONE_SUBSCRIBER}"
+    r"|1(?P<representative>[568][0-9]{2}-[0-9]{4})"
 )
 _PHONE_IDENTIFIER = re.compile(
     r"(?:계좌(?:[ \t]*번호)?|카드[ \t]*번호|"
@@ -617,13 +621,17 @@ def _with_financial_recall(
 ) -> list[PiiMatch]:
     from ._financial_spans import declared_account, number_body, span_candidates
 
+    proposals = span_candidates(text, kinds)
+    first_proposal = next(proposals, None)
+    if first_proposal is None:
+        return matches
     starts = [hit.start for hit in matches]
     ends = [hit.end for hit in matches]
     extra = []
     replaced = set()
     bodies: dict[int, tuple[int, int]] = {}
     explicit_accounts = set()
-    for proposal in span_candidates(text, kinds):
+    for proposal in chain((first_proposal,), proposals):
         start, end, kind = proposal.start, proposal.end, proposal.kind
         body_start, body_end = proposal.body
         first, last = bisect_right(ends, start), bisect_left(starts, end)
