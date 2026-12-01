@@ -120,7 +120,7 @@ r2 보고서의 일곱 범주를 따라 합성 링크 24개를 각각 DOCX에 �
 
 `review-followup-r3.md`의 “POOKA D2 주의사항 (병합과 분리)”를 요약했다. 보고서의 판정은 당시 검토한 `6eeb199` 기준이다.
 
-- 레거시 링크의 미지원 표기나 안전하지 않은 치환은 `ValueError`가 될 수 있다. D2에선 링크를 UTF-8로 변환하는 안내를 연결한다. 이번 후속으로 Latin-1·Windows-1252도 확인하며, 다른 인코딩으로 우연히 해석된 문자가 알려진 원문과 일치하면 추가 가림이 생길 수 있다. 가려진 링크는 원래 표기로 복원한다. [Office 반복 원문 계약](../../README.md#repeated-originals-in-office-documents)
-- 최종 확인에서 Shift_JIS·GBK·Big5·KOI8-R·Latin-1 이외의 ISO-8859로 쓴 이름이 경고 없이 링크에 남을 수 있음을 확인했다. 리뷰 표본에서 ISO-8859-7만 `6eeb199`의 거절에서 `6eaf261`의 통과로 바뀌었다. [지원 인코딩과 잔류 위험](../../README.md#repeated-originals-in-office-documents)
+- 레거시 링크의 미지원 표기나 안전하지 않은 치환은 `ValueError`가 될 수 있다. D2에선 링크를 UTF-8로 변환하는 안내를 연결한다. 이번 후속으로 Latin-1·Windows-1252도 확인하며, 다른 인코딩으로 우연히 해석된 문자가 알려진 원문과 일치하면 추가 가림이 생길 수 있다. 가려진 링크는 원래 표기로 복원한다. [Office 반복 원문 계약](../../GUIDE.md#repeated-originals-in-office-documents)
+- 최종 확인에서 Shift_JIS·GBK·Big5·KOI8-R·Latin-1 이외의 ISO-8859로 쓴 이름이 경고 없이 링크에 남을 수 있음을 확인했다. 리뷰 표본에서 ISO-8859-7만 `6eeb199`의 거절에서 `6eaf261`의 통과로 바뀌었다. [지원 인코딩과 잔류 위험](../../GUIDE.md#repeated-originals-in-office-documents)
 - 두 음절 원문은 `이사`가 `이사회`에 포함된 경우처럼 탐지 유형 전반에서 과가림이 가능하다. PPTX와 XLSX bulk는 문서 전체 일관 치환 범위 밖이다. 내장 객체를 확인하는 범위는 `embeddings/`의 한 단계 `.xlsx`이며, 다른 내장 문서와 OLE·미리보기 이미지는 평문을 포함할 수 있다. [반복 원문 대조 결과](../../benchmarks/office_repeats/README.ko.md)
 - 실제 릴리스 CI에서 `checked: 10000`, Python 3.13과 Linux·Windows 경로, OS별 sdist 바이트를 확인한다. D2는 `8dd79a7` wheel 핀으로 진행 중이며 병합 후 실제 병합본 wheel SHA-256으로 재고정한다. [POOKA pin 갱신 절차](rc3-release.ko.md#pooka-010--rc3-pin-pr)

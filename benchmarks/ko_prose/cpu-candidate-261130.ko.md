@@ -8,7 +8,7 @@
 | 010 한국어 자유문 | `235ec75`, `a35c30a`, `0314ddf`, `ddea9ac`, `26f49b4`, `2494053` | `b23b068`, `fdea649`, `46af2d8`, `3b0eefe`, `898dd0a`, `ab1259b` |
 | 017 정책 pickle | `cc6715b`, `0bdf805`, `19242cd`, `855b43f`, `2a35316` | `6314a9d`, `acc8d0b`, `fb11e95`, `81b13a1`, `769ef1d` |
 
-`235ec75`는 010의 `ddea9ac`가 수정하는 평가 스크립트의 선행 커밋이다. `git cherry-pick -x`로 충돌 없이 적용했다. 독립 리뷰에서 patch-id 13/13 일치와 015 제외를 확인했다. `da40500`은 코어와 두 네이티브 패키지의 버전 매니페스트 및 lockfile을 갱신한다. 라이브러리 코드는 독립 리뷰가 확인한 통합본과 같다. [텍스트 검토 사용법](../../README.md#review-text-before-veiling) · [한국어 평가 계약](README.ko.md) · [017 호환 계약](cp04/README.ko.md#017-detectionpolicy-pickle-호환)
+`235ec75`는 010의 `ddea9ac`가 수정하는 평가 스크립트의 선행 커밋이다. `git cherry-pick -x`로 충돌 없이 적용했다. 독립 리뷰에서 patch-id 13/13 일치와 015 제외를 확인했다. `da40500`은 코어와 두 네이티브 패키지의 버전 매니페스트 및 lockfile을 갱신한다. 라이브러리 코드는 독립 리뷰가 확인한 통합본과 같다. [텍스트 검토 사용법](../../GUIDE.md#review-text-before-veiling) · [한국어 평가 계약](README.ko.md) · [017 호환 계약](cp04/README.ko.md#017-detectionpolicy-pickle-호환)
 
 ## 배포물
 

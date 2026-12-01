@@ -37,7 +37,7 @@ Public API round trips with KR finance enabled used 20 pairs after two warmups. 
 
 ### Regression recheck
 
-The default policies at `033b4b5` and `1dd1053` returned identical spans on KDPII, E0 and CP-04. Both snapshots passed the package suite with one optional NER skip (345 and 349 passed), the full 10,000-case synthetic privacy corpus, and all 23 KDPII harness tests. Package suite runtime was 18.42 → 18.01 s in one run per snapshot. A separate isolated wheel check ran the current public detector and text round trip without benchmark code or data. [Test commands](README.md#develop)
+The default policies at `033b4b5` and `1dd1053` returned identical spans on KDPII, E0 and CP-04. Both snapshots passed the package suite with one optional NER skip (345 and 349 passed), the full 10,000-case synthetic privacy corpus, and all 23 KDPII harness tests. Package suite runtime was 18.42 → 18.01 s in one run per snapshot. A separate isolated wheel check ran the current public detector and text round trip without benchmark code or data. [Test commands](GUIDE.md#develop)
 
 | Default detector input | Pairs | Previous → current p50 | Previous → current p95 |
 | --- | ---: | ---: | ---: |
@@ -101,7 +101,7 @@ In a separate 25-pair comparison with `caecc50` from before the telephone covera
 
 The repeated Office inputs time masking and the plaintext SQLite write. The small finance inputs include encryption and restoration. A separate profile of a 20,000-row openpyxl round trip showed that workbook loading, serialization and XML inspection account for most of the runtime. Gateway pairs alternate a direct and a relayed request within each snapshot and time the difference. The Office and gateway implementations were untouched by this detector change. [Office fixture](benchmarks/office_repeats/measure.py) · [Loopback fixture](benchmarks/llm_gateway/latency.py)
 
-The package suite passed 349 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII harness tests passed. [Test commands](README.md#develop)
+The package suite passed 349 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII harness tests passed. [Test commands](GUIDE.md#develop)
 
 ### Default detection follow-up
 
@@ -122,7 +122,7 @@ Median default latency is still 22.5% higher on KDPII and 23.3% higher on E0 tha
 
 In a 25-round E0 repeat, the default p50 was 248.65 → 244.14 ms and p95 was 261.63 → 271.72 ms from the previous PR head to the update. The local cue check reduced the repeat p50 from 251.26 ms when disabled to 244.14 ms when enabled. E0 p95 increased in both runs.
 
-The updated detector returned identical types and offsets to `ead7ade` under seven policies on KDPII test, E0, CP-04, and 12,000 seeded synthetic inputs plus their long-prefixed variants. A targeted test covers fullwidth institution names, Korean particles, and detection after the candidate budget is exhausted. The package suite passed 350 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus, 41 benchmark tests, and the offline build passed. [Test commands](README.md#develop)
+The updated detector returned identical types and offsets to `ead7ade` under seven policies on KDPII test, E0, CP-04, and 12,000 seeded synthetic inputs plus their long-prefixed variants. A targeted test covers fullwidth institution names, Korean particles, and detection after the candidate budget is exhausted. The package suite passed 350 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus, 41 benchmark tests, and the offline build passed. [Test commands](GUIDE.md#develop)
 
 ### KDPII, E0, and XLSX recheck
 
@@ -150,9 +150,9 @@ On E0, both default profiles found 3,372/12,800 exact spans. The updated explici
 
 XLSX used a synthetic two-sheet workbook with eight labelled spans and six negative controls. With openpyxl and umya, default PII mode masked five exact spans and two shorter spans and missed one. The KR finance policy masked all eight exact spans and left all six negative cells clear. The scoped PII run also masked the same email on a hidden sheet. The run reopened the encrypted SQLite keyset and restored original cell values and types. Checks inspected parsed XML and relationship content for the selected originals.
 
-In `mode="all"`, openpyxl masked the 14 selected text cells. In `mode="all_cells"`, it masked 70 selected cells including numbers, dates, booleans and formulas. Both runs restored the original values and types, and `token_mode="length"` restored the original workbook bytes. Native bulk verified eight token-bearing cells, removal of the corresponding originals from XML, and value restoration. A custom regex was verified on a single selected cell. [XLSX options](README.md#veil-xlsx-data-rows)
+In `mode="all"`, openpyxl masked the 14 selected text cells. In `mode="all_cells"`, it masked 70 selected cells including numbers, dates, booleans and formulas. Both runs restored the original values and types, and `token_mode="length"` restored the original workbook bytes. Native bulk verified eight token-bearing cells, removal of the corresponding originals from XML, and value restoration. A custom regex was verified on a single selected cell. [XLSX options](GUIDE.md#veil-xlsx-data-rows)
 
-On the 20,000-row, eight-column XLSX with one email per row, the openpyxl PII round trip took 7.22 s p50 on `develop` and 7.44 s on the update. Three pairs followed one warmup pair. The timer includes masking the first column, encrypted SQLite writing and reopening, and restoration. Every sample preserved the header and the other seven columns and restored all original cell values. The package suite passed 351 tests, including all 52 XLSX tests, with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII benchmark tests passed. [Test commands](README.md#develop)
+On the 20,000-row, eight-column XLSX with one email per row, the openpyxl PII round trip took 7.22 s p50 on `develop` and 7.44 s on the update. Three pairs followed one warmup pair. The timer includes masking the first column, encrypted SQLite writing and reopening, and restoration. Every sample preserved the header and the other seven columns and restored all original cell values. The package suite passed 351 tests, including all 52 XLSX tests, with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII benchmark tests passed. [Test commands](GUIDE.md#develop)
 
 ## Latency on macOS
 
@@ -186,7 +186,7 @@ Both XLSX comparisons used `mode="all"` below the header. The scoped edit target
 | Rotated 1080p image | Pillow decode, orient, redact explicit regions, and encode PNG | 19.69 ms | 20 |
 | Rotated 1080p image | Rust decode, orient, redact explicit regions, and encode PNG | 12.69 ms | 20 |
 
-The text workloads timed detection on Python strings already in memory and used ten warmups per fixture. The image workloads used two warmups per engine and received the redaction coordinates as input.
+The text workloads timed detection on Python strings already in memory and used ten warmups per fixture. These text rows predate later detector changes. The December 1 recheck measured a 5.36 ms p95 for 1 MiB with no matches. [Default detection follow-up](#default-detection-follow-up) The image workloads used two warmups per engine and received the redaction coordinates as input.
 
 ### Encrypted local keysets
 
@@ -214,7 +214,7 @@ These figures apply to the selected container workloads. The host OS, Docker VM 
 
 ## Verification
 
-The release checkout includes [correctness checks](README.md#develop). The timing and memory tables summarize archived benchmarks.
+The release checkout includes [correctness checks](GUIDE.md#develop). The timing and memory tables summarize archived benchmarks.
 
 ## International detection
 
