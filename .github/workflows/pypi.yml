@@ -67,7 +67,10 @@ jobs:
             if [[ "$project" == veilkit ]]; then
               files=("veilkit-$version-py3-none-any.whl" "veilkit-$version.tar.gz")
             fi
-            (( ${#files[@]} > 0 ))
+            if (( ${#files[@]} == 0 )); then
+              echo "::error::$TAG has no $project wheels. Run again with native cleared."
+              exit 1
+            fi
             status_code=$(curl --silent --show-error --max-time 20 --write-out '%{http_code}' \
               --output registry.json "https://$REGISTRY_HOST/pypi/$project/$version/json")
             if [[ "$status_code" == 404 ]]; then

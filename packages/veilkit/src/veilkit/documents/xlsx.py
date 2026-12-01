@@ -238,7 +238,7 @@ def _rewrite_umya(
         from .._native_formats import install_hint
 
         raise ImportError(
-            "Install the latest veilkit-native-xlsx wheel for umya: "
+            "The umya engine needs the veilkit-native-xlsx wheel released with this Veilkit version: "
             + install_hint("veilkit-native-xlsx")
         ) from None
     from ._xlsx_shared_strings import compact

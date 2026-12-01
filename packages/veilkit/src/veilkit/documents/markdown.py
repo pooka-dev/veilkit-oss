@@ -123,7 +123,7 @@ def _rewrite(
             rewrite_groups = native.rewrite_markdown_groups
         except AttributeError:
             raise ImportError(
-                "Install the latest veilkit-native-formats wheel for Markdown detection policies: "
+                "Markdown detection policies need the veilkit-native-formats wheel released with this Veilkit version: "
                 + _native_formats.install_hint("veilkit-native-formats")
             ) from None
         output = rewrite_groups(source, partial(_veil_group, grouped_veiler)).encode(

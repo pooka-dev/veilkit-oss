@@ -69,7 +69,7 @@ Run the [English](README.md#run-the-quickstart) or [Korean](README.ko.md#%EC%8B%
 
 ## Publish the Python core to a package index
 
-Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher with the settings below for each project: `veilkit`, `veilkit-native-formats` and `veilkit-native-xlsx`. For subsequent uploads, the same configured publishers can publish newer versions.
+Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher with the settings below for each project: `veilkit`, `veilkit-native-formats` and `veilkit-native-xlsx`. Use the same settings for all three. For subsequent uploads, the same configured publishers can publish newer versions.
 
 | Setting | Value |
 | --- | --- |
@@ -78,14 +78,14 @@ Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/man
 | Workflow name | `pypi.yml` |
 | Environment | `testpypi` on TestPyPI, `pypi` on PyPI |
 
-From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist and, with `native` selected, the native wheels from the GitHub Release using a short-lived PyPI credential. Files already on the index with the same SHA-256 are skipped. Clear `native` for a release without native wheels or before the native publishers are configured. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist and, with `native` selected, the native wheels from the GitHub Release using a short-lived PyPI credential. Files already on the index with the same SHA-256 are skipped. Clear `native` for a release without native wheels or before the native publishers are configured. If the first upload creates one project and stops with a 403 for another, run the workflow again. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
-After publishing, install the stable version or pin a specific version. Veilkit is `0.x`, so applications should allow patch releases only with `~=`. Install the native wheels from the same release for CSV, Markdown, the umya XLSX engine, `xlsx_bulk` and the Rust PNG engine. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64.
+After publishing, install the stable version or pin a specific version. Veilkit is `0.x`, so applications should allow patch releases only with `~=`. Install the native wheels from the same release for CSV, Markdown, the umya XLSX engine, `xlsx_bulk` and the Rust PNG engine. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64. Releases built before Linux ARM64 and universal2 support include Linux x64 and macOS ARM64 wheels only. On Intel Macs, cryptography 49 and later publish no wheels, so pin `cryptography<49` or install a Rust toolchain to build it.
 
 ```sh
 python -m pip install 'veilkit[encryption]'
 python -m pip install 'veilkit[encryption]~=0.2.0'
-python -m pip install 'veilkit[encryption]==0.2.0' 'veilkit-native-formats==0.2.0' 'veilkit-native-xlsx==0.2.0'
+python -m pip install 'veilkit[encryption]==X.Y.Z' 'veilkit-native-formats==X.Y.Z' 'veilkit-native-xlsx==X.Y.Z'
 ```
 
 For a TestPyPI smoke check of the dependency-free import:

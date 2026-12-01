@@ -39,6 +39,17 @@ class NativeInstallHintTests(OptionalTests):
         ):
             csv.pseudonymize(b"email\nuser@example.org\n", self.store)
 
+    def test_install_hint_without_distribution_metadata(self):
+        from importlib.metadata import PackageNotFoundError
+
+        from veilkit import _native_formats
+
+        with patch.object(_native_formats, "version", side_effect=PackageNotFoundError):
+            self.assertEqual(
+                _native_formats.install_hint("veilkit-native-xlsx"),
+                "pip install veilkit-native-xlsx",
+            )
+
 
 @unittest.skipUnless(find_spec("ahocorasick"), "Install veilkit[dictionary]")
 class DictionaryTests(OptionalTests):
@@ -199,7 +210,7 @@ class NativeFormatTests(OptionalTests):
                 "veilkit.documents.markdown._native_formats.load",
                 return_value=SimpleNamespace(),
             ),
-            self.assertRaisesRegex(ImportError, "latest veilkit-native-formats"),
+            self.assertRaisesRegex(ImportError, "veilkit-native-formats wheel released with"),
         ):
             markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
 

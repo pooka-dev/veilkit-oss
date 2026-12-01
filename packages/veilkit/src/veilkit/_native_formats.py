@@ -4,7 +4,10 @@ from importlib.metadata import PackageNotFoundError, version
 
 
 def install_hint(project: str) -> str:
-    """Return a pip command for the native wheel released with this Veilkit version."""
+    """Return a pip command for the native wheel released with this Veilkit version.
+
+    A source checkout reports its manifest version, which may not be on an index.
+    """
     try:
         return f'pip install "{project}=={version("veilkit")}"'
     except PackageNotFoundError:
