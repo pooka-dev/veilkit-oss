@@ -42,4 +42,5 @@ Repository = "https://github.com/pooka-dev/veilkit-oss"
 where = ["src"]
 
 [tool.setuptools.package-data]
+veilkit = ["py.typed"]
 "veilkit._lexicons" = ["*.tsv", "SOURCES.json"]

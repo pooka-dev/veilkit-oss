@@ -164,6 +164,7 @@ def check_core_metadata(wheel: Path) -> None:
         f"veilkit/_lexicons/{name}"
         for name in ("SOURCES.json", "generic.tsv", "kr_financial.tsv", "en_financial.tsv")
     }
+    package_data = lexicons | {"veilkit/py.typed"}
     metadata_dir = wheel.name.removesuffix("-py3-none-any.whl") + ".dist-info"
     metadata_files = {
         f"{metadata_dir}/{name}"
@@ -172,14 +173,14 @@ def check_core_metadata(wheel: Path) -> None:
     with ZipFile(wheel) as archive:
         metadata = BytesParser().parsebytes(archive.read(f"{metadata_dir}/METADATA"))
         members = set(archive.namelist())
-        if missing := lexicons - members:
-            raise ValueError(f"Missing core wheel lexicons: {', '.join(sorted(missing))}")
+        if missing := package_data - members:
+            raise ValueError(f"Missing core wheel data: {', '.join(sorted(missing))}")
         for name in sorted(members):
             if name.endswith("/"):
                 continue
             if name.startswith("veilkit/") and name.endswith(".py"):
                 continue
-            if name in metadata_files or name in lexicons:
+            if name in metadata_files or name in package_data:
                 continue
             raise ValueError(f"Unexpected core wheel payload: {name}")
     if "ner" in (metadata.get_all("Provides-Extra") or []):
