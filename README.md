@@ -101,7 +101,7 @@ assert image.unveil(masked.data, masked.keyset_id, store) == source_image
 | Text | none |
 | DOCX, PPTX, HWPX, XLSX | `[docx]`, `[pptx]`, `[hwpx]`, `[xlsx]` |
 | PDF (image-only output) | `[pdf]` |
-| CSV, Markdown | native format wheel |
+| CSV, Markdown | `veilkit-native-formats` (same version as Veilkit) |
 | PNG, JPEG, WebP | `[image]` |
 
 Detection policies, length mode, LLM requests, OCR, and other options are in the [guide](GUIDE.md).

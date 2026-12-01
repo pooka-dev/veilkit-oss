@@ -234,12 +234,12 @@ To migrate an adapter that issues its own tokens, pass its token issuer as `repl
 
 | Format | Install | Scope |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | Scoped cell editing. A native wheel adds `engine="umya"` and `veilkit.documents.xlsx_bulk` for values-only export. |
+| XLSX | `[xlsx]` | Scoped cell editing. `veilkit-native-xlsx` adds `engine="umya"` and `veilkit.documents.xlsx_bulk` for values-only export. |
 | DOCX | `[docx]` | Text in supported paragraphs, tables, headers and footers. |
 | PPTX | `[pptx]` | Editable slide, table and speaker-note text. |
 | HWPX | `[hwpx]` | Native OWPML section text and stale preview cleanup. |
 | PDF | `[pdf]` | Detected text on supported digital pages or explicit regions on any supported page. Output is image-only. |
-| CSV and Markdown | Native format wheel | Scoped CSV fields and literal CommonMark prose. |
+| CSV and Markdown | `veilkit-native-formats` | Scoped CSV fields and literal CommonMark prose. CSV keeps the input's line ending. |
 | Image | `[image]` | Explicit pixel regions with reversible veiling or permanent redaction. |
 
 Korean grammar repair also uses Kiwi. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported. [Native XLSX build](native/xlsx/README.md) · [Native CSV, Markdown and PNG build](native/formats/README.md)

@@ -17,4 +17,4 @@ CSV output uses the first line ending of the input (CRLF, LF or CR) for every re
 
 Markdown detection with `policy=` uses the current wheel to match fields across inline emphasis. Markdown restoration with `polisher=` also uses a wheel built from this checkout. If a wheel with the same version is already installed, apply the rebuilt wheel with `python -m pip install --force-reinstall --no-deps dist/native-formats/veilkit_native_formats-*.whl`.
 
-[Public format overview](../../GUIDE.md#formats-and-options)
+[Public format overview](https://github.com/pooka-dev/veilkit-oss/blob/develop/GUIDE.md#formats-and-options)

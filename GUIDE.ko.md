@@ -196,12 +196,12 @@ result = xlsx.veil(source_bytes, store, **scope, detector=detector)
 
 | 포맷 | 설치 | 범위 |
 | --- | --- | --- |
-| XLSX | `[xlsx]` | 셀 범위 편집. 네이티브 휠 설치 시 `engine="umya"`와 값 전용 `veilkit.documents.xlsx_bulk` 사용 가능 |
+| XLSX | `[xlsx]` | 셀 범위 편집. `veilkit-native-xlsx` 설치 시 `engine="umya"`와 값 전용 `veilkit.documents.xlsx_bulk` 사용 가능 |
 | DOCX | `[docx]` | 지원하는 문단·표·머리글·바닥글의 텍스트 |
 | PPTX | `[pptx]` | 슬라이드 본문·표·발표자 노트의 편집 가능한 텍스트. |
 | HWPX | `[hwpx]` | OWPML 섹션 텍스트와 미리보기 제거 |
 | PDF | `[pdf]` | 지원하는 텍스트 페이지에서 자동 탐지하거나 지정 영역을 가림. 결과는 이미지 전용 PDF |
-| CSV·Markdown | 네이티브 포맷 휠 | CSV 지정 필드와 CommonMark 리터럴 산문 |
+| CSV·Markdown | `veilkit-native-formats` | CSV 지정 필드와 CommonMark 리터럴 산문. CSV는 입력의 줄바꿈을 유지 |
 | 이미지 | `[image]` | 지정 픽셀 영역을 복원 가능하게 가리거나 영구 가림 |
 
 한국어 조사 보정에도 Kiwi를 사용합니다. PDF·이미지는 OCR로 검토할 가림 후보 영역을 찾을 수 있습니다. 바이너리 HWP는 미지원입니다. [네이티브 XLSX 빌드](native/xlsx/README.md) · [네이티브 CSV·Markdown·PNG 빌드](native/formats/README.md)
