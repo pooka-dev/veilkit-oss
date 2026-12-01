@@ -13,6 +13,11 @@ on:
         type: choice
         default: testpypi
         options: [testpypi, pypi]
+      native:
+        description: Also publish veilkit-native-formats and veilkit-native-xlsx wheels
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -34,42 +39,53 @@ jobs:
     outputs:
       needs-upload: ${{ steps.assets.outputs.needs-upload }}
     steps:
-      - name: Download the wheel and sdist from the published release
+      - name: Download the distributions from the published release
         id: assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          NATIVE: ${{ inputs.native }}
           REGISTRY_HOST: ${{ inputs.registry == 'testpypi' && 'test.pypi.org' || 'pypi.org' }}
         run: |
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(rc(0|[1-9][0-9]*))?$ ]]
           [[ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" == false ]]
           version=${TAG#v}
-          wheel="veilkit-$version-py3-none-any.whl"
-          sdist="veilkit-$version.tar.gz"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir work \
-            --pattern "$wheel" --pattern "$sdist" --pattern SHA256SUMS
-          cd work
-          for file in "$wheel" "$sdist"; do
-            awk -v file="$file" '$2 == file {print; count++} END {exit count != 1}' SHA256SUMS \
-              | sha256sum --strict -c -
-          done
-          status_code=$(curl --silent --show-error --max-time 20 --write-out '%{http_code}' \
-            --output registry.json "https://$REGISTRY_HOST/pypi/veilkit/$version/json")
-          if [[ "$status_code" == 404 ]]; then
-            printf '{"urls":[]}\n' > registry.json
-          else
-            [[ "$status_code" == 200 ]]
+          projects=(veilkit)
+          patterns=(--pattern "veilkit-$version-py3-none-any.whl" --pattern "veilkit-$version.tar.gz")
+          if [[ "$NATIVE" == true ]]; then
+            projects+=(veilkit-native-formats veilkit-native-xlsx)
+            patterns+=(--pattern "veilkit_native_formats-$version-*.whl" --pattern "veilkit_native_xlsx-$version-*.whl")
           fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir work "${patterns[@]}" --pattern SHA256SUMS
+          cd work
+          [[ -f "veilkit-$version-py3-none-any.whl" && -f "veilkit-$version.tar.gz" ]]
           mkdir pending
           upload=false
-          for file in "$wheel" "$sdist"; do
-            published=$(jq -r --arg name "$file" '.urls[] | select(.filename == $name) | .digests.sha256' registry.json)
-            if [[ -n "$published" ]]; then
-              printf '%s  %s\n' "$published" "$file" | sha256sum --strict -c -
-            else
-              cp "$file" pending/
-              upload=true
+          shopt -s nullglob
+          for project in "${projects[@]}"; do
+            files=("${project//-/_}-$version"-*.whl)
+            if [[ "$project" == veilkit ]]; then
+              files=("veilkit-$version-py3-none-any.whl" "veilkit-$version.tar.gz")
             fi
+            (( ${#files[@]} > 0 ))
+            status_code=$(curl --silent --show-error --max-time 20 --write-out '%{http_code}' \
+              --output registry.json "https://$REGISTRY_HOST/pypi/$project/$version/json")
+            if [[ "$status_code" == 404 ]]; then
+              printf '{"urls":[]}\n' > registry.json
+            else
+              [[ "$status_code" == 200 ]]
+            fi
+            for file in "${files[@]}"; do
+              awk -v file="$file" '$2 == file {print; count++} END {exit count != 1}' SHA256SUMS \
+                | sha256sum --strict -c -
+              published=$(jq -r --arg name "$file" '.urls[] | select(.filename == $name) | .digests.sha256' registry.json)
+              if [[ -n "$published" ]]; then
+                printf '%s  %s\n' "$published" "$file" | sha256sum --strict -c -
+              else
+                cp "$file" pending/
+                upload=true
+              fi
+            done
           done
           printf 'needs-upload=%s\n' "$upload" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

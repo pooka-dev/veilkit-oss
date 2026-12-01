@@ -11,6 +11,9 @@ requires-python = ">=3.11"
 license = "MIT AND Apache-2.0 AND (Apache-2.0 WITH LLVM-exception) AND Unicode-3.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 
+[project.urls]
+Repository = "https://github.com/pooka-dev/veilkit-oss"
+
 [tool.maturin]
 locked = true
 module-name = "veilkit_native_formats"

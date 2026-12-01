@@ -1,6 +1,8 @@
 # Optional native format engines
 
-Use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build and install from the repository root.
+Install the release that matches your Veilkit version, for example `python -m pip install 'veilkit-native-formats==0.2.0'`. Wheels target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64.
+
+To build from source, use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build and install from the repository root.
 
 ```sh
 cargo check --locked --manifest-path native/formats/Cargo.toml

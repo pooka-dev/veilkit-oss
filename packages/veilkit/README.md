@@ -4,7 +4,7 @@ Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recov
 
 ## Quickstart
 
-For a package index with a stable release, run `python -m pip install 'veilkit[encryption]'`. For a release candidate, pin the full version with `==` or install its wheel after checking the published checksum. [Versioned wheel installation](https://github.com/pooka-dev/veilkit-oss/blob/develop/RELEASING.md#build-and-release-on-github)
+For a package index with a stable release, run `python -m pip install 'veilkit[encryption]'`. Veilkit is `0.x` and its API can change between minor versions, so pin applications with `~=`, for example `'veilkit[encryption]~=0.2.0'`. For a release candidate, pin the full version with `==` or install its wheel after checking the published checksum. [Versioned wheel installation](https://github.com/pooka-dev/veilkit-oss/blob/develop/RELEASING.md#build-and-release-on-github)
 
 ```python
 from pathlib import Path
@@ -27,7 +27,7 @@ with TemporaryDirectory() as directory:
 
 ## Optional adapters and policies
 
-Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use a separate native format wheel. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported.
+Optional extras add XLSX, DOCX, PPTX, HWPX, PDF, and image masking and restoration. `[all]` installs these adapters and keyset encryption. `[dictionary]` enables literal dictionary matching. CSV, Markdown and the Rust PNG engine use the `veilkit-native-formats` wheel, and the umya XLSX engine and `xlsx_bulk` use `veilkit-native-xlsx`. Install them at the same version as Veilkit, for example `python -m pip install 'veilkit==0.2.0' 'veilkit-native-formats==0.2.0'`. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64. PDF and image OCR can return candidate regions for review. Binary HWP is unsupported.
 
 Install `[pdf]` for `veilkit.documents.pdf`. It detects text on supported digital pages, covers explicit regions on scans, and writes a fresh image-only PDF. A file snapshot in the keyset store enables exact restoration.
 
