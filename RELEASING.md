@@ -19,7 +19,7 @@ Use a new version for a corrected distribution. For example, use `0.1.1` for a p
 
 ## Build and release on GitHub
 
-Run **Release** on `develop` from the Actions tab to rehearse. It builds the core wheel and source distribution, builds and tests both native wheels on Linux x64, macOS ARM64 and Windows x64, and uploads `veilkit-release-bundle` with SHA-256 checksums. The repository's default branch is `develop`. The production release history is on `main`.
+Run **Release** on `develop` from the Actions tab to rehearse. It builds the core wheel and source distribution, builds and tests both native wheels on Linux x64 and macOS ARM64, and uploads `veilkit-release-bundle` with SHA-256 checksums. The repository's default branch is `develop`. The production release history is on `main`.
 
 The bundle is assembled after these checks pass.
 
@@ -27,7 +27,9 @@ The bundle is assembled after these checks pass.
 | --- | --- | --- |
 | Core wheel and source distribution | Linux x64, macOS ARM64, Windows x64 | 3.11 and 3.14 |
 | Core wheel and source distribution | Linux x64 | 3.12 and 3.13 |
-| Native formats and XLSX wheels (`cp311-abi3`) | Linux x64, macOS ARM64, Windows x64 | 3.12 |
+| Native formats and XLSX wheels (`cp311-abi3`) | Linux x64, macOS ARM64 | 3.12 |
+
+Windows x64 native wheels are temporarily excluded from the release because the Office ZIP rejection tests fail on Windows. The core wheel and source distribution are still checked on Windows.
 
 Each core check verifies the wheel and sdist against their SHA-256 entries. It installs the base wheel with pip offline, then installs each distribution with `[encryption]` in a fresh environment. It checks exact detection, masking, restoration from a reopened SQLite store, and rejection of the wrong key. The wheel check also runs the Python quickstarts from both repository READMEs and the package README. To repeat the check against downloaded assets from a checkout, run `python scripts/check_core_distribution.py <assets-directory> <version>` with the Python version you want to test. Installing the encryption dependencies and building the sdist use the package index.
 
