@@ -19,7 +19,7 @@ Use a new version for a corrected distribution. For example, use `0.1.1` for a p
 
 ## Build and release on GitHub
 
-Run **Release** on `develop` from the Actions tab to rehearse. It builds the core wheel and source distribution, builds and tests both native wheels on Linux x64, macOS ARM64 and Windows x64, and uploads `veilkit-release-bundle` with SHA-256 checksums. The repository's default branch is `develop`. The production release history is on `main`.
+Run **Release** on `develop` from the Actions tab to rehearse. It builds the core wheel and source distribution, builds and tests both native wheels on Linux x64, Linux ARM64, macOS and Windows x64, and uploads `veilkit-release-bundle` with SHA-256 checksums. The repository's default branch is `develop`. The production release history is on `main`.
 
 The bundle is assembled after these checks pass.
 
@@ -27,7 +27,9 @@ The bundle is assembled after these checks pass.
 | --- | --- | --- |
 | Core wheel and source distribution | Linux x64, macOS ARM64, Windows x64 | 3.11 and 3.14 |
 | Core wheel and source distribution | Linux x64 | 3.12 and 3.13 |
-| Native formats and XLSX wheels (`cp311-abi3`) | Linux x64, macOS ARM64, Windows x64 | 3.12 |
+| Native formats and XLSX wheels (`cp311-abi3`) | Linux x64, Linux ARM64, macOS ARM64, Windows x64 | 3.12 |
+
+The macOS native wheels are universal2 builds for Intel and Apple silicon. The suite runs on Apple silicon only, because cryptography publishes macOS wheels for Apple silicon only.
 
 Each core check verifies the wheel and sdist against their SHA-256 entries. It installs the base wheel with pip offline, then installs each distribution with `[encryption]` in a fresh environment. It checks exact detection, masking, restoration from a reopened SQLite store, and rejection of the wrong key. The wheel check also runs the Python quickstarts from both repository READMEs and the package README. To repeat the check against downloaded assets from a checkout, run `python scripts/check_core_distribution.py <assets-directory> <version>` with the Python version you want to test. Installing the encryption dependencies and building the sdist use the package index.
 
@@ -67,7 +69,7 @@ Run the [English](README.md#run-the-quickstart) or [Korean](README.ko.md#%EC%8B%
 
 ## Publish the Python core to a package index
 
-Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher for project `veilkit`. For subsequent uploads, the same configured publisher can publish newer versions.
+Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher with the settings below for each project: `veilkit`, `veilkit-native-formats` and `veilkit-native-xlsx`. Use the same settings for all three. For subsequent uploads, the same configured publishers can publish newer versions.
 
 | Setting | Value |
 | --- | --- |
@@ -76,13 +78,14 @@ Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/man
 | Workflow name | `pypi.yml` |
 | Environment | `testpypi` on TestPyPI, `pypi` on PyPI |
 
-From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist from GitHub Releases using a short-lived PyPI credential. The native wheels are available from the matching GitHub Release. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist and, with `native` selected, the native wheels from the GitHub Release using a short-lived PyPI credential. Files already on the index with the same SHA-256 are skipped. Clear `native` for a release without native wheels or before the native publishers are configured. If the first upload creates one project and stops with a 403 for another, run the workflow again. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
-After publishing, install the stable version or pin a specific version:
+After publishing, install the stable version or pin a specific version. Veilkit is `0.x`, so applications should allow patch releases only with `~=`. Install the native wheels from the same release for CSV, Markdown, the umya XLSX engine, `xlsx_bulk` and the Rust PNG engine. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64. The 0.2.0 release has native wheels for Linux x64 and macOS ARM64 only. On Intel Macs, cryptography 49 and later publish no wheels, so pin `cryptography<49` or install a Rust toolchain to build it.
 
 ```sh
 python -m pip install 'veilkit[encryption]'
-python -m pip install 'veilkit[encryption]==0.1.0'
+python -m pip install 'veilkit[encryption]~=0.2.0'
+python -m pip install 'veilkit[encryption]==X.Y.Z' 'veilkit-native-formats==X.Y.Z' 'veilkit-native-xlsx==X.Y.Z'
 ```
 
 For a TestPyPI smoke check of the dependency-free import:

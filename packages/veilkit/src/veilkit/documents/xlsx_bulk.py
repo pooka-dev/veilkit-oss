@@ -35,8 +35,11 @@ def _backend() -> ModuleType:
     try:
         import veilkit_native_xlsx
     except ImportError:
+        from .._native_formats import install_hint
+
         raise ImportError(
-            "XLSX bulk exports require the veilkit-native-xlsx experiment wheel."
+            "XLSX bulk exports require the veilkit-native-xlsx wheel: "
+            + install_hint("veilkit-native-xlsx")
         ) from None
     return veilkit_native_xlsx
 

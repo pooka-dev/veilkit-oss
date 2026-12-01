@@ -59,6 +59,30 @@ fn validate_csv_quotes(data: &[u8]) -> PyResult<()> {
     Ok(())
 }
 
+/// Returns the first record terminator outside quotes and whether the input ends with one.
+fn line_ending(data: &[u8]) -> (&'static [u8], bool) {
+    let mut quoted = false;
+    let mut ending: &'static [u8] = b"\r\n";
+    for (index, byte) in data.iter().enumerate() {
+        match byte {
+            b'"' => quoted = !quoted,
+            b'\r' if !quoted => {
+                if data.get(index + 1) != Some(&b'\n') {
+                    ending = b"\r";
+                }
+                break;
+            }
+            b'\n' if !quoted => {
+                ending = b"\n";
+                break;
+            }
+            _ => {}
+        }
+    }
+    // Quotes are validated first, so a final line break is a record terminator.
+    (ending, matches!(data.last(), Some(b'\r' | b'\n')))
+}
+
 #[pyfunction]
 pub(crate) fn rewrite_csv<'py>(
     py: Python<'py>,
@@ -68,7 +92,15 @@ pub(crate) fn rewrite_csv<'py>(
     editor: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let has_bom = data.starts_with(UTF8_BOM);
-    validate_csv_quotes(data.strip_prefix(UTF8_BOM).unwrap_or(data))?;
+    let body = data.strip_prefix(UTF8_BOM).unwrap_or(data);
+    validate_csv_quotes(body)?;
+    let (ending, trailing) = line_ending(body);
+    let terminator = match ending {
+        b"\r\n" => Terminator::CRLF,
+        _ => Terminator::Any(ending[0]),
+    };
+    // The writer always ends the last record; reserve room for the ending removed below.
+    let stripped = if trailing { 0 } else { ending.len() };
     let invalid = |error: CsvError| match error.kind() {
         ErrorKind::Io(_) => PyValueError::new_err("CSV exceeds the 16 MiB output limit"),
         _ => PyValueError::new_err("Invalid or inconsistent UTF-8 CSV"),
@@ -76,10 +108,10 @@ pub(crate) fn rewrite_csv<'py>(
     let mut reader = ReaderBuilder::new().has_headers(false).from_reader(data);
     let make_writer = |bytes| {
         WriterBuilder::new()
-            .terminator(Terminator::CRLF)
+            .terminator(terminator)
             .from_writer(CsvOutput {
                 bytes,
-                remaining: TEXT_LIMIT - if has_bom { UTF8_BOM.len() } else { 0 },
+                remaining: TEXT_LIMIT - if has_bom { UTF8_BOM.len() } else { 0 } + stripped,
                 first_write: true,
             })
     };
@@ -126,6 +158,9 @@ pub(crate) fn rewrite_csv<'py>(
         .map_err(|_| PyValueError::new_err("Could not serialize CSV"))?
         .bytes
         .expect("the output writer collects bytes");
+    if !trailing && output.ends_with(ending) {
+        output.truncate(output.len() - ending.len());
+    }
     if output.starts_with(UTF8_BOM) {
         // Quote a literal leading U+FEFF so a later read preserves the field.
         let end = output

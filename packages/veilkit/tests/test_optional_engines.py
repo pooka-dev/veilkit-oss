@@ -31,6 +31,26 @@ class OptionalTests(unittest.TestCase):
         self.store = SQLiteKeysetStore(Path(directory) / "keys.sqlite3", plaintext=True)
 
 
+class NativeInstallHintTests(OptionalTests):
+    def test_missing_native_formats_wheel_names_the_matching_release(self):
+        with (
+            patch.dict("sys.modules", {"veilkit_native_formats": None}),
+            self.assertRaisesRegex(ImportError, 'pip install "veilkit-native-formats=='),
+        ):
+            csv.pseudonymize(b"email\nuser@example.org\n", self.store)
+
+    def test_install_hint_without_distribution_metadata(self):
+        from importlib.metadata import PackageNotFoundError
+
+        from veilkit import _native_formats
+
+        with patch.object(_native_formats, "version", side_effect=PackageNotFoundError):
+            self.assertEqual(
+                _native_formats.install_hint("veilkit-native-xlsx"),
+                "pip install veilkit-native-xlsx",
+            )
+
+
 @unittest.skipUnless(find_spec("ahocorasick"), "Install veilkit[dictionary]")
 class DictionaryTests(OptionalTests):
     def test_exact_unicode_overlap_and_rules_restore(self):
@@ -190,7 +210,7 @@ class NativeFormatTests(OptionalTests):
                 "veilkit.documents.markdown._native_formats.load",
                 return_value=SimpleNamespace(),
             ),
-            self.assertRaisesRegex(ImportError, "latest veilkit-native-formats"),
+            self.assertRaisesRegex(ImportError, "veilkit-native-formats wheel released with"),
         ):
             markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
 
@@ -266,9 +286,32 @@ class NativeFormatTests(OptionalTests):
                 )
 
     def test_csv_rejects_inputs_whose_restored_records_would_exceed_the_limit(self):
-        near_limit = b"x" * (16 * 1024 * 1024 - 1) + b"\n"
+        # The first ending is reused, so the later LF grows to CRLF on restore.
+        near_limit = b"h\r\n" + b"x" * (16 * 1024 * 1024 - 4) + b"\n"
         with self.assertRaisesRegex(ValueError, "16 MiB output limit"):
             csv.pseudonymize(near_limit, self.store, header=False, mode="all")
+
+    def test_csv_keeps_line_endings_and_a_missing_final_newline(self):
+        for source in (
+            b"name,email\na,user@example.org\n",
+            b"name,email\r\na,user@example.org\r\n",
+            b"name,email\ra,user@example.org\r",
+            b"name,email\na,user@example.org",
+            b'"one\r\ntwo",email\na,user@example.org\n',
+        ):
+            with self.subTest(source=source):
+                masked = csv.pseudonymize(source, self.store)
+                self.assertNotIn(b"user@example.org", masked.data)
+                self.assertEqual(masked.data.endswith(b"\n"), source.endswith(b"\n"))
+                self.assertEqual(masked.data.count(b"\r\n"), source.count(b"\r\n"))
+                self.assertEqual(
+                    csv.restore(masked.data, masked.keyset_id, self.store), source
+                )
+        exact = b"x" * (16 * 1024 * 1024 - 1) + b"\n"
+        masked = csv.pseudonymize(exact, self.store, header=False, mode="all")
+        self.assertEqual(
+            csv.restore(masked.data, masked.keyset_id, self.store, header=False), exact
+        )
 
     def test_markdown_tight_list_masks_literal_text(self):
         source = b"- user@example.org\n- `code@example.org`\n"

@@ -101,7 +101,7 @@ assert image.unveil(masked.data, masked.keyset_id, store) == source_image
 | 텍스트 | 없음 |
 | DOCX, PPTX, HWPX, XLSX | `[docx]`, `[pptx]`, `[hwpx]`, `[xlsx]` |
 | PDF(이미지 전용 출력) | `[pdf]` |
-| CSV, Markdown | 네이티브 포맷 휠 |
+| CSV, Markdown | `veilkit-native-formats`(Veilkit과 같은 버전) |
 | PNG, JPEG, WebP | `[image]` |
 
 탐지 정책, 길이 기반 방식, LLM 요청, OCR 등 세부 옵션은 [가이드](GUIDE.ko.md)에 있습니다.
