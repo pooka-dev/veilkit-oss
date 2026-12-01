@@ -99,3 +99,27 @@ Apple M2 Pro의 고정 부하에서 기존 기본 경로 p95 변화는 120 KB �
 python benchmarks/kdpii/evaluate.py --profile kr-finance --split dev --without-ko-pii
 python benchmarks/kdpii/evaluate.py --profile kr-finance --split test --without-ko-pii --json-out /tmp/kdpii-kr-finance-test.json
 ```
+
+## 번호 후보 수집 실험
+
+제품의 동결 탐지기와 채점기는 `b1faa96` 그대로다. [번호 후보 실험](candidate_recall.py)은 문장 텍스트만 받아 10~19개 ASCII 숫자가 연결된 원문 구간을 반환한다. 문장 안의 공백·탭·하이픈·마침표로 연결된 숫자를 수집한다. 부분 구간 방식은 전체 숫자열과, 최대 6개 숫자 그룹으로 이루어진 연속 부분 구간을 보관한다. 줄바꿈과 이미 발행된 VeilKit 토큰을 넘어 하나로 합치지 않는다.
+
+실험 소스의 Git blob `9f7183f6a107ba3ebd5f5437c8251c5239a0ecff`를 고정한 뒤 기존 KDPII test 4,022대화·43,442문장을 채점했다. 기존 채점기의 번호 본체 시작과 끝 오프셋이 모두 같은 후보를 한 번만 짝짓는다. 이 재현율은 유형 분류 이전의 후보 지표다. 문장·번호·오프셋은 결과에 기록하지 않는다.
+
+| 후보 수집 | dev 계좌 / 카드 | test 계좌 | test 카드 | test 전체 후보 |
+| --- | ---: | ---: | ---: | ---: |
+| 연속 숫자만 | 0/150 · 0/134 | 0/654 | 0/671 | 145 |
+| 전체 숫자열 | 150/150 · 133/134 | **654/654 (100%)** | **669/671 (99.70%)** | 2,994 |
+| 전체 숫자열과 부분 구간 | 150/150 · 134/134 | **654/654 (100%)** | **671/671 (100%)** | 4,996 |
+
+전체 숫자열과 부분 구간 두 방식 모두 test에서 후보가 있는 문장은 2,910개였다. 문장당 최대 후보 수는 각각 3개와 8개다. 부분 구간을 추가하면 후보가 2,002개(+66.9%) 늘고 정답 카드 본체를 두 건 더 찾는다. test의 미주석 문장 28,171개에서는 세 방식 모두 후보 0개였다. 다른 종류의 주석이 있는 문장에서 나온 후보도 전체 후보 수에 포함했다.
+
+test 번호 후보 재현율의 Wilson 95% 구간은 전체 숫자열에서 계좌 99.42~100%, 카드 98.92~99.92%다. 부분 구간을 추가하면 계좌 99.42~100%, 카드 99.43~100%다.
+
+번호 본체 후보 재현율은 최종 가리기 정확도와 분리해 해석한다. 현재 수치는 이전 평가에 사용한 KDPII test 재측정으로, 별도 코퍼스나 XLSX·PDF·OCR의 후보 품질을 나타내지 않는다. 비용이 낮은 전체 숫자열부터 판정하고, 잘린 후보가 의심되는 경우에만 부분 구간을 검토하는 설계를 비교할 수 있다.
+
+```sh
+python -m benchmarks.kdpii.candidate_recall --split dev
+python -m benchmarks.kdpii.candidate_recall --split test
+python -m unittest discover -s benchmarks/kdpii
+```
