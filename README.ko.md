@@ -121,6 +121,8 @@ async def complete_turn(prompt, ask_model):
 
 정책을 생략하면 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4·IPv6 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
 
+한국 전화 규칙은 `070` 인터넷전화와 하이픈을 넣은 `15xx·16xx·18xx` 전국 대표번호도 탐지합니다. `KR`을 포함한 정책에도 적용됩니다. [유선전화 KDPII 측정](benchmarks/kdpii/README.ko.md#한국-유선전화-탐지-개선)
+
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
 

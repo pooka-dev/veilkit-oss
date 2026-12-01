@@ -79,6 +79,27 @@ _LANDLINE = re.compile(
     rf"|\(0{_AREA_CODE}\)|\+82[-. \t]?\(0?{_AREA_CODE}\))"
     r"[-. \t]?[0-9]{3,4}[-. \t]?[0-9]{4}(?!\d)"
 )
+_NON_GEOGRAPHIC_PHONE = re.compile(
+    r"(?:(?:\+82[-. \t]?0?|0)70|\(070\)|\+82[-. \t]?\(0?70\))"
+    r"(?:[-. \t]?[0-9]{4}){2}|(?P<representative>1[568][0-9]{2}-[0-9]{4})"
+)
+_PHONE_IDENTIFIER = re.compile(
+    r"(?:계좌(?:[ \t]*번호)?|카드[ \t]*번호|"
+    r"(?:주문|예약|승인|배송|송장|운송장|상품|고객|접수|시리얼)[ \t]*(?:번호|코드)|"
+    r"\b(?:account|order|tracking|serial|invoice|sku|id)(?:[ \t]+(?:number|no\.?|id|code))?)"
+    r"[ \t]*[:：=]?[ \t]*$",
+    re.IGNORECASE,
+)
+_PHONE_LEFT_EDGE = re.compile(r"[\dA-Za-z_+./]")
+_PHONE_RIGHT_EDGE = re.compile(r"[\dA-Za-z_/]")
+_PHONE_LINKED_LEFT = re.compile(
+    r"(?:\d[ \t]*[-/‐‑–—−][ \t]*|\d[.:]|[A-Za-z_][-./][ \t]*)$"
+)
+_PHONE_LINKED_RIGHT = re.compile(r"(?:[ \t]*[-/‐‑–—−][ \t]*|[.:])\d")
+_REPRESENTATIVE_RANGE = re.compile(
+    r"[ \t]*(?:(?:만|천|억)[ \t]*원|원|년(?:도|대)?|월)"
+    r"(?:짜리|까지|부터|에서|으로|입니다|이에요|의|이|에|을|을까)?(?![가-힣A-Za-z])"
+)
 _ACCOUNT = re.compile(
     r"(?<!\d)(?:[0-9]{10,14}|[0-9]{2,6}(?:-[0-9]{2,6}-[0-9]{2,8}(?:-[0-9]{1,6})?"
     r"|(?P<spaced>(?:[ \t]+[0-9]{2,8}){2,4})(?!-[0-9])))(?!\d)"
@@ -300,6 +321,39 @@ def _plain_ipv4(text: str, match: re.Match[str]) -> bool:
     while prefix and text[prefix - 1] in "0123456789abcdefABCDEF":
         prefix -= 1
     return not prefix or text[prefix - 1] != ":"
+
+
+def _valid_non_geographic_phone(text: str, match: re.Match[str]) -> bool:
+    start, end = match.span()
+    left = max(0, start - _KEYWORD_WINDOW)
+    return not (
+        (start and _PHONE_LEFT_EDGE.fullmatch(text, start - 1, start))
+        or _PHONE_RIGHT_EDGE.match(text, end)
+        or _PHONE_IDENTIFIER.search(text, left, start)
+        or _PHONE_LINKED_LEFT.search(text, left, start)
+        or _PHONE_LINKED_RIGHT.match(text, end)
+        or (
+            match.lastgroup == "representative"
+            and _REPRESENTATIVE_RANGE.match(text, end)
+        )
+    )
+
+
+def _non_geographic_phones(text: str, existing: list[PiiMatch]) -> Iterator[PiiMatch]:
+    matches = [
+        match
+        for match in _NON_GEOGRAPHIC_PHONE.finditer(text)
+        if _valid_non_geographic_phone(text, match)
+    ]
+    if not matches:
+        return
+    occupied = (hit for hit in existing if hit.kind != "NUMBER")
+    hit = next(occupied, None)
+    for match in matches:
+        while hit is not None and hit.end <= match.start():
+            hit = next(occupied, None)
+        if hit is None or match.end() <= hit.start:
+            yield PiiMatch(*match.span(), "PHONE")
 
 
 _RULES = (
@@ -709,7 +763,18 @@ def detect(
         matches.extend(
             _detect_custom(text, detector, None if policy is None else policy.kinds)
         )
-        return _merge_matches(matches)
+        matches = _merge_matches(matches)
+    if (
+        policy is None
+        or (
+            "KR" in policy.regions and (policy.kinds is None or "PHONE" in policy.kinds)
+        )
+    ) and (
+        "070" in text or "+82" in text or "15" in text or "16" in text or "18" in text
+    ):
+        extra_phones = list(_non_geographic_phones(text, matches))
+        if extra_phones:
+            return _merge_matches(matches + extra_phones)
     return matches
 
 

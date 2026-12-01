@@ -6,6 +6,30 @@
     "expected": [["RRN", "000229-3000000"], ["PHONE", "010-0000-0000"], ["EMAIL", "demo@example.test"]]
   },
   {
+    "id": "kr-non-geographic-phones",
+    "text": "인터넷전화 (070) 0000-0000, 대표번호 1644-0000 또는 1800-0000으로 문의하세요.",
+    "policy": {"regions": ["KR"], "kinds": ["PHONE"]},
+    "expected": [["PHONE", "(070) 0000-0000"], ["PHONE", "1644-0000"], ["PHONE", "1800-0000"]]
+  },
+  {
+    "id": "kr-non-geographic-phones-require-kr",
+    "text": "인터넷전화 070-0000-0000, 대표번호 1588-0000",
+    "policy": {"regions": [], "kinds": ["PHONE"]},
+    "expected": []
+  },
+  {
+    "id": "kr-non-geographic-phones-preserve-structured-fields",
+    "text": "사번: 1588-0000; 우편번호: 1644-0000; 전화: 1800-0000",
+    "policy": {"regions": ["KR"]},
+    "expected": [["EMPLOYEE_ID", "1588-0000"], ["POSTCODE", "1644-0000"], ["PHONE", "1800-0000"]]
+  },
+  {
+    "id": "kr-non-geographic-phones-preserve-finance-candidates",
+    "text": "입금 070 0000 0000; 대표번호 1588-0000",
+    "policy": {"regions": ["KR"], "korean_finance": true},
+    "expected": [["ACCOUNT", "070 0000 0000"], ["PHONE", "1588-0000"]]
+  },
+  {
     "id": "ko-labelled-person",
     "text": "이름: 예시봄; 생년월일: 2000-02-29; 우편번호: 00000; 고객번호: FIXTURE-KO-001; 수량: 18",
     "policy": {"regions": ["KR"], "languages": ["ko"]},

@@ -79,6 +79,26 @@ class XlsxTests(unittest.TestCase):
             (TextMatch("sheet:1", "A2", 0, 18, "EMAIL"),),
         )
 
+    def test_non_geographic_phone_preview_and_round_trip(self):
+        self.sheet["B2"] = "인터넷전화 070-0000-0000, 대표번호 1588-0000"
+        self.sheet["B3"] = "주문번호: 1588-1111"
+        source = _serialize(self.workbook)
+        policy = DetectionPolicy(regions=["KR"], kinds=["PHONE"])
+        self.assertEqual(
+            xlsx.preview(source, policy=policy),
+            (
+                TextMatch("sheet:1", "B2", 6, 19, "PHONE"),
+                TextMatch("sheet:1", "B2", 26, 35, "PHONE"),
+            ),
+        )
+        result = xlsx.veil(source, self.store, policy=policy)
+        masked = load_workbook(BytesIO(result.data))
+        self.addCleanup(masked.close)
+        self.assertNotIn("070-0000-0000", masked.active["B2"].value)
+        self.assertNotIn("1588-0000", masked.active["B2"].value)
+        self.assertEqual(masked.active["B3"].value, self.sheet["B3"].value)
+        self.assertEqual(xlsx.unveil(result.data, result.keyset_id, self.store), source)
+
     def test_length_masks_typed_cells_and_restores_the_original_workbook_bytes(self):
         self.sheet.append(["이름", "금액", "검사", "수식", "배열"])
         self.sheet.append(["홍예시", -12.5, True, "=B2*2"])

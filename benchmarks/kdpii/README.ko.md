@@ -338,3 +338,35 @@ python -m benchmarks.kdpii.finance_v2_card_residual_trials > /tmp/veilkit-financ
 python -m benchmarks.kdpii.finance_v2_card_residual_trials --guarded-replay > /tmp/veilkit-finance-card-guarded.jsonl
 python -m unittest discover -s benchmarks/kdpii
 ```
+
+## 한국 유선전화 탐지 개선
+
+기본 탐지와 KR 정책에서 `070` 인터넷전화의 4+4자리 형식과 `15xx-xxxx`, `16xx-xxxx`, `18xx-xxxx` 전국 대표번호를 `PHONE`으로 찾는다. 인터넷전화는 국내·`+82` 표기를 지원한다. 형식 판정에 [전기통신번호관리세칙](https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000206775)의 번호 구조를 참고했다. 대표번호의 배정 여부를 조회하지 않는다.
+
+대표번호 모양의 금액·연도 범위, 주문·계좌 등 식별자 필드, 더 긴 숫자열에 붙은 부분을 제외한다. 기존 계좌·카드·우편번호·사번 등 다른 구간과 겹치면 기존 구간을 유지한다. 일반 `NUMBER`로만 잡힌 후보는 `PHONE`으로 분류한다. 합성 텍스트와 XLSX에서 원문 오프셋, 마스킹과 원본 복원을 검증했다.
+
+KDPII `QT_PHONE`에는 인터넷전화와 대표번호가 함께 포함된다. `caecc50`의 기본 탐지와 같은 코퍼스 및 정확 일치 채점기로 비교했다.
+
+| KDPII 항목 | 이전 | 개선 |
+| --- | ---: | ---: |
+| 유선전화 dev | 127/132 (96.21%) | 132/132 (100%) |
+| 유선전화 test | 540/581 (92.94%) | 577/581 (99.31%) |
+| 휴대전화 test | 506/506 (100%) | 506/506 (100%) |
+| 두 전화 유형의 test 정확 정밀도 | 1046/1047 (99.90%) | 1083/1084 (99.91%) |
+
+test에서 정확 일치가 37건 늘었다. 유선전화로 주석된 나머지 4건은 `070`의 국번호가 3자리이거나 지원하는 대표번호 계열과 달랐다. KDPII test 43,442문장 중 37개가 바뀌었으며 기존 정확 일치 손실, 전화 이외 탐지 변경, 새로 추가된 주석 불일치는 모두 0건이었다. E0 홀드아웃 2,160건, CP-04 120건과 합성 혼동 입력 18건에서는 결과가 바뀌지 않았다. `kr-finance` 계좌·카드 집계는 그대로였고 실험 후보 v2.524의 정확 일치 계좌 654/654·카드 666/671과 전체 금융 오프셋도 유지했다.
+
+새 번호 유형의 접두사가 있는 입력에서만 보완 검사를 실행한다. Apple M2 Pro, macOS 26.5.2 arm64, Python 3.12.7에서 두 쌍을 예열한 후 31쌍의 순서를 교대해 탐지만 측정했다. p95는 nearest-rank다.
+
+| 입력 | p50 전 → 후 (ms) | p95 전 → 후 (ms) |
+| --- | ---: | ---: |
+| KDPII test 43,442문장 | 157.67 → 170.01 | 165.27 → 206.40 |
+| E0 홀드아웃 2,160건 | 253.00 → 271.24 | 265.39 → 289.76 |
+| 120 KB 구조형 합성 입력 | 38.68 → 39.37 | 45.63 → 106.95 |
+
+120 KB 입력에서 51쌍을 추가로 측정한 p50은 38.73 → 39.10ms, p95는 49.73 → 42.74ms였다. 두 실행에서 p50 차이는 1ms 이내였고 첫 실행의 p95 증가는 반복 측정에서 재현되지 않았다. 패키지 테스트 346개 중 345개 통과, 선택 의존성 1개 스킵. KDPII 하니스 23개와 변경 파일 Ruff 검사도 통과했다.
+
+```sh
+python benchmarks/kdpii/evaluate.py --profile default --split test --without-ko-pii
+python benchmarks/kdpii/evaluate.py --profile kr-finance --split test --without-ko-pii
+```

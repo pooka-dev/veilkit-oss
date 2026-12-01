@@ -121,6 +121,8 @@ By default, the task stores only selected text or cell values, span offsets for 
 
 Calls without a policy use the built-in rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
 
+The Korean phone rules include `070` internet numbers and hyphenated `15xx`, `16xx`, and `18xx` national service numbers. These formats also apply when the policy includes `KR`. [KDPII phone measurements](benchmarks/kdpii/README.ko.md#한국-유선전화-탐지-개선)
+
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
 
