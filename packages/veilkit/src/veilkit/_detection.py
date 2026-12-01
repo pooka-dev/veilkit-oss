@@ -71,12 +71,16 @@ _RRN = re.compile(
     r"(?<!\d)(?<!\d-)([0-9]{2})([0-9]{2})([0-9]{2})[ \t]?-?[ \t]?([1-8])[0-9]{6}(?!\d)"
 )
 _BIZNO = re.compile(r"(?<!\d)([0-9]{3})-([0-9]{2})-([0-9]{5})(?!\d)")
-_COMPACT_CARD = re.compile(r"(?<!\d)[0-9]{13,19}(?!\d)")
+# Start with an ASCII digit so the regex engine can skip other characters.
+# The lookbehind still rejects a preceding Unicode decimal digit.
+_ASCII_NUMBER_START = r"[0-9](?<!\d[0-9])"
+_COMPACT_CARD = re.compile(_ASCII_NUMBER_START + r"[0-9]{12,18}(?!\d)")
 _GROUPED_CARD = re.compile(
-    r"(?<!\d)[0-9]{4}([ -])(?:[0-9]{4}\1[0-9]{4}\1[0-9]{4}|[0-9]{6}\1[0-9]{4,5})(?!\d)"
+    _ASCII_NUMBER_START
+    + r"[0-9]{3}([ -])(?:[0-9]{4}\1[0-9]{4}\1[0-9]{4}|[0-9]{6}\1[0-9]{4,5})(?!\d)"
 )
 _GROUPED_19_DIGIT_CARD = re.compile(
-    r"(?<!\d)[0-9]{4}([ -])[0-9]{4}\1[0-9]{4}\1[0-9]{4}\1[0-9]{3}(?!\d)"
+    _ASCII_NUMBER_START + r"[0-9]{3}([ -])[0-9]{4}\1[0-9]{4}\1[0-9]{4}\1[0-9]{3}(?!\d)"
 )
 _MOBILE = re.compile(
     r"(?<![\d+])(?:\+82[-. \t]?|0)1[016789][-. \t]?[0-9]{3,4}[-. \t]?[0-9]{4}(?!\d)"
@@ -112,7 +116,8 @@ _REPRESENTATIVE_RANGE = re.compile(
     r"(?:짜리|까지|부터|에서|으로|입니다|이에요|의|이|에|을|을까)?(?![가-힣A-Za-z])"
 )
 _ACCOUNT = re.compile(
-    r"(?<!\d)(?:[0-9]{10,14}|[0-9]{2,6}(?:-[0-9]{2,6}-[0-9]{2,8}(?:-[0-9]{1,6})?"
+    _ASCII_NUMBER_START
+    + r"(?:[0-9]{9,13}|[0-9]{1,5}(?:-[0-9]{2,6}-[0-9]{2,8}(?:-[0-9]{1,6})?"
     r"|(?P<spaced>(?:[ \t]+[0-9]{2,8}){2,4})(?!-[0-9])))(?!\d)"
 )
 _DATE_ACCOUNT = re.compile(r"(?:19|20)[0-9]{2}-[01]?[0-9]-[0-3]?[0-9]")

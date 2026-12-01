@@ -90,6 +90,15 @@ class FinancialContextTests(unittest.TestCase):
                         [(kind, expected)],
                     )
 
+    def test_ascii_financial_rules_keep_unicode_decimal_boundaries(self):
+        for text in (
+            "농협 ９119-77-123456",
+            "현대카드 ９4000-0000-0000-0002",
+            "카드번호: ٤4000000000000002",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(detect(text), [])
+
     def test_invalid_luhn_requires_adjacent_strong_card_cue(self):
         for text, expected in (
             (f"현대카드 {CARD}로", f"현대카드 {CARD}"),

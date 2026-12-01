@@ -124,6 +124,36 @@ In a 25-round E0 repeat, the default p50 was 248.65 → 244.14 ms and p95 was 26
 
 The updated detector returned identical types and offsets to `ead7ade` under seven policies on KDPII test, E0, CP-04, and 12,000 seeded synthetic inputs plus their long-prefixed variants. A targeted test covers fullwidth institution names, Korean particles, and detection after the candidate budget is exhausted. The package suite passed 350 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus, 41 benchmark tests, and the offline build passed. [Test commands](README.md#develop)
 
+### KDPII, E0, and XLSX recheck
+
+Four account and card candidate patterns now expose their required first ASCII digit to the regex engine. The patterns keep the same Unicode decimal boundaries, digit widths and captured separators. The four prototype patterns produced identical match offsets and capture groups on 50,000 generated boundary inputs. [Korean corpus and scoring procedure](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+Timings use 25 measured rounds with two warmups per snapshot on Apple M2 Pro with macOS ARM64 and CPython 3.12.7. Each round shuffled `develop` (`3484514`), the previous PR (`9751dc2`), and the updated code on the same inputs. The opt-in policy timings compare the previous PR and the updated code.
+
+| Default detection workload | p50, develop → previous PR → updated | p95, develop → previous PR → updated |
+| --- | ---: | ---: |
+| KDPII test, 43,442 inputs | 132.48 → 161.52 → 153.43 ms | 208.82 → 216.39 → 187.84 ms |
+| E0 holdout, 2,160 inputs | 199.53 → 245.72 → 210.16 ms | 239.40 → 274.13 → 261.95 ms |
+
+Compared with the previous PR, median default latency fell by 5.0% on KDPII and 14.5% on E0. The remaining median difference from `develop` is +15.8% on KDPII and +5.3% on E0. With KR finance enabled, E0 p50 was 414.29 → 377.81 ms and p95 was 446.66 → 414.18 ms.
+
+Exact spans on KDPII, E0 and CP-04 matched the previous PR in the default and KR finance profiles. KDPII exact recall counts follow.
+
+| KDPII label | Develop default | Updated default | Updated KR finance |
+| --- | ---: | ---: | ---: |
+| Account | 2/654 | 472/654 | 653/654 |
+| Card | 37/671 | 91/671 | 665/671 |
+| Fixed, internet and national service phone | 540/581 | 577/581 | 577/581 |
+| Mobile phone | 506/506 | 506/506 | 506/506 |
+
+On E0, both default profiles found 3,372/12,800 exact spans. The updated explicit KR finance profile found 5,588/12,800. The same 76 of 14,400 public annotations overlapped a prediction in each profile.
+
+XLSX used a synthetic two-sheet workbook with eight labelled spans and six negative controls. With openpyxl and umya, default PII mode masked five exact spans and two shorter spans and missed one. The KR finance policy masked all eight exact spans and left all six negative cells clear. The scoped PII run also masked the same email on a hidden sheet. The run reopened the encrypted SQLite keyset and restored original cell values and types. Checks inspected parsed XML and relationship content for the selected originals.
+
+In `mode="all"`, openpyxl masked the 14 selected text cells. In `mode="all_cells"`, it masked 70 selected cells including numbers, dates, booleans and formulas. Both runs restored the original values and types, and `token_mode="length"` restored the original workbook bytes. Native bulk verified eight token-bearing cells, removal of the corresponding originals from XML, and value restoration. A custom regex was verified on a single selected cell. [XLSX options](README.md#veil-xlsx-data-rows)
+
+On the 20,000-row, eight-column XLSX with one email per row, the openpyxl PII round trip took 7.22 s p50 on `develop` and 7.44 s on the update. Three pairs followed one warmup pair. The timer includes masking the first column, encrypted SQLite writing and reopening, and restoration. Every sample preserved the header and the other seven columns and restored all original cell values. The package suite passed 351 tests, including all 52 XLSX tests, with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII benchmark tests passed. [Test commands](README.md#develop)
+
 ## Latency on macOS
 
 Latency was measured directly on **macOS ARM64, Apple M2 Pro**. The Python runtime was CPython 3.12.7. P95 uses nearest rank across sequential samples for each workload and engine, after warmup. The output of every timed sample was checked outside the timing interval.
