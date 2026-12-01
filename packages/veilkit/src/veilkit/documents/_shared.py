@@ -45,6 +45,8 @@ def open_checked_zip(data: bytes) -> Iterator[tuple[ZipFile, tuple[int, int]]]:
                 or path.is_absolute()
                 or ".." in path.parts
                 or "\\" in name
+                # zipfile rewrites backslashes on Windows and truncates at NUL.
+                or item.orig_filename != name
             ):
                 raise ValueError("Unsupported Office ZIP member")
         yield archive, (len(items), expanded)

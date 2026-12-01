@@ -5,17 +5,24 @@ from importlib import import_module
 from importlib.util import find_spec
 from io import BytesIO
 from stat import S_IFLNK
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+
+def _package_with_raw_name(name):
+    # Assigning after construction stores the name without OS normalization.
+    member = ZipInfo("placeholder")
+    member.filename = name
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", ZIP_DEFLATED) as package:
+        package.writestr(member, b"")
+    return buffer.getvalue()
 
 
 def invalid_packages(test):
     yield "invalid archive", b"invalid zip", "Invalid Office ZIP package"
-    for name in ("/part", "../part", r"nested\part"):
-        buffer = BytesIO()
-        with ZipFile(buffer, "w", ZIP_DEFLATED) as package:
-            package.writestr(name, b"")
-        yield name, buffer.getvalue(), "Unsupported Office ZIP member"
+    for name in ("/part", "../part", r"nested\part", "part\0.xml"):
+        yield name, _package_with_raw_name(name), "Unsupported Office ZIP member"
 
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_DEFLATED) as package:
@@ -77,3 +84,13 @@ class OfficeZipRejectionTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, reason):
                             adapter.veil(data, store, **options)
                         store._save.assert_not_called()
+
+    def test_names_normalized_by_windows_zipfile_are_rejected(self):
+        from veilkit.documents._shared import check_zip
+
+        data = _package_with_raw_name(r"word\document.xml")
+        with patch("os.sep", "\\"):
+            with ZipFile(BytesIO(data)) as package:
+                self.assertEqual(package.namelist(), ["word/document.xml"])
+            with self.assertRaisesRegex(ValueError, "Unsupported Office ZIP member"):
+                check_zip(data)
