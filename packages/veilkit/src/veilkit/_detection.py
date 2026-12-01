@@ -10,7 +10,14 @@ from itertools import chain
 from ._fields import FIELD_KINDS, field_matches
 from ._internet import ipv6_addresses, mailboxes
 from ._korean import tokenize as _tokenize_korean
-from ._lexicons import Cue, context_haystack, legacy_context_patterns, may_contain, near
+from ._lexicons import (
+    Cue,
+    context_haystack,
+    legacy_context_patterns,
+    may_contain,
+    may_contain_kr_cue_near,
+    near,
+)
 from ._policy import (
     _KOREAN_PROSE_KINDS,
     DetectionPolicy,
@@ -418,6 +425,8 @@ _NUMERIC_KINDS = frozenset(
     {"RRN", "BIZNO", "CARD", "PHONE", "ACCOUNT", "PASSPORT", "IP"}
 )
 _NONNUMERIC_RULES = tuple(rule for rule in _RULES if rule[0] not in _NUMERIC_KINDS)
+_LOCAL_CUE_MIN_CHARS = 256
+_LOCAL_CUE_LIMIT = 4
 
 
 def _card_candidates(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[str]]:
@@ -448,32 +457,50 @@ def _rule_candidates(
         )
     has_bank = has_issuer = None
     haystack = None
+    # Amortize the document-wide lookup when a text contains many candidates.
+    local_checks = _LOCAL_CUE_LIMIT if len(text) >= _LOCAL_CUE_MIN_CHARS else 0
     for kind, pattern, validate in rules:
         if kind == "ACCOUNT":
             for match in pattern.finditer(text):
-                if has_bank is None:
+                candidate_has_bank = has_bank
+                if candidate_has_bank is None and local_checks:
+                    local_checks -= 1
+                    if not may_contain_kr_cue_near(text, *match.span(), "bank"):
+                        candidate_has_bank = False
+                if candidate_has_bank is None:
                     if haystack is None:
                         haystack = context_haystack(text)
-                    has_bank = may_contain(haystack, "bank", region="KR")
-                if has_bank or match.lastgroup == "spaced":
+                    has_bank = candidate_has_bank = may_contain(
+                        haystack, "bank", region="KR"
+                    )
+                if candidate_has_bank or match.lastgroup == "spaced":
                     if (
-                        candidate := _account_candidate(text, match, has_bank=has_bank)
+                        candidate := _account_candidate(
+                            text, match, has_bank=candidate_has_bank
+                        )
                     ) is not None:
                         candidates.append(candidate)
                 elif _valid_account(text, match):
                     candidates.append(PiiMatch(*match.span(), kind))
         elif kind == "CARD":
             for match in _card_candidates(pattern, text):
-                if has_issuer is None:
+                candidate_has_issuer = has_issuer
+                if candidate_has_issuer is None and korean and local_checks:
+                    local_checks -= 1
+                    if not may_contain_kr_cue_near(text, *match.span(), "card_issuer"):
+                        candidate_has_issuer = False
+                if candidate_has_issuer is None:
                     if korean and haystack is None:
                         haystack = context_haystack(text)
-                    has_issuer = (
+                    has_issuer = candidate_has_issuer = (
                         haystack is not None
                         and korean
                         and may_contain(haystack, "card_issuer", region="KR")
                     )
                 if (
-                    candidate := _card_candidate(text, match, has_issuer, korean)
+                    candidate := _card_candidate(
+                        text, match, candidate_has_issuer, korean
+                    )
                 ) is not None:
                     candidates.append(candidate)
         else:
@@ -527,8 +554,12 @@ def _detect_unit(
     nouns: bool,
     numbers: bool,
     policy: DetectionPolicy | None = None,
+    *,
+    has_ascii_digit: bool | None = None,
 ) -> list[PiiMatch]:
-    rules = _RULES if _ASCII_DIGIT.search(text) else _NONNUMERIC_RULES
+    if has_ascii_digit is None:
+        has_ascii_digit = _ASCII_DIGIT.search(text) is not None
+    rules = _RULES if has_ascii_digit else _NONNUMERIC_RULES
     kinds = None if policy is None else policy.kinds
     english_regions = ()
     if policy is not None:
@@ -700,10 +731,13 @@ def _detect_with_policy(
     nouns: bool,
     numbers: bool,
     policy: DetectionPolicy,
-) -> list[PiiMatch]:
+) -> tuple[list[PiiMatch], bool]:
     # Keep field context on both sides of existing tokens without analyzing them.
     source = _TOKEN.sub(lambda match: " " * len(match[0]), text)
-    matches = _detect_unit(source, dictionary, nouns, numbers, policy)
+    has_ascii_digit = _ASCII_DIGIT.search(source) is not None
+    matches = _detect_unit(
+        source, dictionary, nouns, numbers, policy, has_ascii_digit=has_ascii_digit
+    )
     if source is not text and matches:
         matches = _clip_token_matches(text, matches)
     kinds = policy.kinds
@@ -711,7 +745,7 @@ def _detect_with_policy(
         policy.korean_finance
         and "KR" in policy.regions
         and (kinds is None or not kinds.isdisjoint({"ACCOUNT", "CARD"}))
-        and _ASCII_DIGIT.search(source)
+        and has_ascii_digit
     ):
         # Financial number runs must never join across already masked fields.
         separated = (
@@ -720,7 +754,8 @@ def _detect_with_policy(
             else text
         )
         matches = _with_financial_recall(separated, matches, kinds)
-    return matches
+    # Phone candidates use the original text, which can still contain token digits.
+    return matches, has_ascii_digit or source is not text
 
 
 def _detect_custom(
@@ -802,14 +837,18 @@ def detect(
     _check_policy(policy)
     if _whole_mode(mode):
         return [PiiMatch(0, len(text), "ALL")] if text else []
+    may_have_ascii_digit = True
     if policy is not None:
         if policy.kinds is not None and not policy.kinds:
             return []
-        matches = _detect_with_policy(
+        matches, may_have_ascii_digit = _detect_with_policy(
             text, dictionary, nouns, _uses_numbers(numbers, policy), policy
         )
     elif not (nouns or numbers):
-        matches = _detect_unit(text, dictionary, nouns, numbers)
+        may_have_ascii_digit = _ASCII_DIGIT.search(text) is not None
+        matches = _detect_unit(
+            text, dictionary, nouns, numbers, has_ascii_digit=may_have_ascii_digit
+        )
     else:
         matches = [
             PiiMatch(start + match.start, start + match.end, match.kind)
@@ -831,7 +870,7 @@ def detect(
             _detect_custom(text, detector, None if policy is None else policy.kinds)
         )
         matches = _merge_matches(matches)
-    if (
+    if may_have_ascii_digit and (
         policy is None
         or (
             "KR" in policy.regions and (policy.kinds is None or "PHONE" in policy.kinds)

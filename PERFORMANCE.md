@@ -103,6 +103,27 @@ The repeated Office inputs time masking and the plaintext SQLite write. The smal
 
 The package suite passed 349 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII harness tests passed. [Test commands](README.md#develop)
 
+### Default detection follow-up
+
+The detector reuses its ASCII digit check to skip the non-geographic phone scan for text without ASCII digits. For long text, it can also rule out financial institution cues in the existing candidate windows before scanning the whole text. The document-wide lookup handles possible nearby cues, ambiguous Unicode windows, and inputs that exhaust the local check budget.
+
+The recheck ran `develop` (`3484514`), the previous PR head (`ead7ade`), and the updated code in a shuffled order per round after two warmup rounds on macOS ARM64, Apple M2 Pro, and CPython 3.12.7. Measurements are elapsed milliseconds. [Fixed text fixtures](benchmarks/ko_prose/benchmark.py) · [Korean corpora](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+| Default detection workload | Rounds | p50, develop → previous PR → updated | p95, develop → previous PR → updated |
+| --- | ---: | ---: | ---: |
+| KDPII test | 24 | 125.75 → 158.83 → 154.01 | 136.03 → 161.49 → 155.48 |
+| E0 holdout | 24 | 196.48 → 245.77 → 242.17 | 215.92 → 263.77 → 286.93 |
+| 1 MiB, no matches | 60 | 5.12 → 6.92 → 5.16 | 5.40 → 7.34 → 5.36 |
+| 1 MiB, one late email | 60 | 5.14 → 6.97 → 5.10 | 5.31 → 7.22 → 5.30 |
+| Korean prose fixture without numbers | 20 | 0.54 → 0.95 → 0.53 | 0.57 → 1.06 → 0.58 |
+| Dense numeric text without financial cues | 20 | 19.22 → 21.49 → 21.54 | 20.03 → 21.93 → 22.52 |
+
+Median default latency is still 22.5% higher on KDPII and 23.3% higher on E0 than on `develop`. On default dense finance text it was 17.88 → 40.03 → 40.26 ms. With KR finance enabled, the follow-up measured 418.04 → 411.69 ms p50 on E0 and 11.14 → 11.22 ms p50 for the encrypted five-cell XLSX round trip.
+
+In a 25-round E0 repeat, the default p50 was 248.65 → 244.14 ms and p95 was 261.63 → 271.72 ms from the previous PR head to the update. The local cue check reduced the repeat p50 from 251.26 ms when disabled to 244.14 ms when enabled. E0 p95 increased in both runs.
+
+The updated detector returned identical types and offsets to `ead7ade` under seven policies on KDPII test, E0, CP-04, and 12,000 seeded synthetic inputs plus their long-prefixed variants. A targeted test covers fullwidth institution names, Korean particles, and detection after the candidate budget is exhausted. The package suite passed 350 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus, 41 benchmark tests, and the offline build passed. [Test commands](README.md#develop)
+
 ## Latency on macOS
 
 Latency was measured directly on **macOS ARM64, Apple M2 Pro**. The Python runtime was CPython 3.12.7. P95 uses nearest rank across sequential samples for each workload and engine, after warmup. The output of every timed sample was checked outside the timing interval.

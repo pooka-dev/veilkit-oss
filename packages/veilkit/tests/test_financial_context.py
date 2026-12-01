@@ -70,6 +70,26 @@ class FinancialContextTests(unittest.TestCase):
             [],
         )
 
+    def test_long_input_preserves_financial_cues_after_local_checks(self):
+        prefix = "공개 텍스트만 포함합니다. " * 24
+        many_candidates = "공개 참조 11111 22222 33333\n" * 5
+        for body, kind, expected in (
+            ("119-77-123456 농협은행으로 확인", "ACCOUNT", "119-77-123456 농협은행"),
+            ("Ｎ Ｈ 119-77-123456", "ACCOUNT", "Ｎ Ｈ 119-77-123456"),
+            ("현대카드 4000-0000-0000-0002", "CARD", "현대카드 4000-0000-0000-0002"),
+            (many_candidates + TRANSFER, "ACCOUNT", ACCOUNT),
+        ):
+            for policy in (None, DetectionPolicy()):
+                text = prefix + body
+                with self.subTest(body=body, policy=policy):
+                    self.assertEqual(
+                        [
+                            (match.kind, text[match.start : match.end])
+                            for match in detect(text, policy=policy)
+                        ],
+                        [(kind, expected)],
+                    )
+
     def test_invalid_luhn_requires_adjacent_strong_card_cue(self):
         for text, expected in (
             (f"현대카드 {CARD}로", f"현대카드 {CARD}"),

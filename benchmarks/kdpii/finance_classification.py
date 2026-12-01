@@ -24,7 +24,7 @@ _REFERENCE_POLICY = DetectionPolicy(regions=("KR",))
 
 def frozen(text: str) -> list[PiiMatch]:
     """Run the archived opt-in financial rule independently of the live profile."""
-    matches = _detect_with_policy(text, None, False, False, _REFERENCE_POLICY)
+    matches, _ = _detect_with_policy(text, None, False, False, _REFERENCE_POLICY)
     starts, ends = [hit.start for hit in matches], [hit.end for hit in matches]
     source = _TOKEN.sub(lambda hit: "|" * len(hit[0]), text)
     extra = [

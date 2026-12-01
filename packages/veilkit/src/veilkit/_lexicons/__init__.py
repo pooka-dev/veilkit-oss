@@ -91,6 +91,24 @@ _PARTICLES = (
     "랑",
 )
 _JOIN = " \t"
+_KR_CUE_BEFORE = 24
+_KR_CUE_AFTER = 8
+_KR_PARTICLE_LOOKAHEAD = 4
+_KR_SIMPLE_CONTEXT = re.compile(r"[\x00-\x7f가-힣]*")
+
+
+def may_contain_kr_cue_near(text: str, start: int, end: int, category: str) -> bool:
+    for left, right in (
+        (max(0, start - _KR_CUE_BEFORE), start),
+        (end, min(len(text), end + _KR_CUE_AFTER + _KR_PARTICLE_LOOKAHEAD)),
+    ):
+        # Outside ASCII and composed Hangul, word-by-word normalization can
+        # differ from normalizing the window, so defer to the existing lookup.
+        if not _KR_SIMPLE_CONTEXT.fullmatch(text, left, right) or may_contain(
+            _normalize(text[left:right]), category, region="KR"
+        ):
+            return True
+    return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,7 +131,9 @@ def near(
     if not lexicon:
         return []
     result = []
-    before, after, word_limit = (24, 8, 3) if region == "KR" else (38, 38, 6)
+    before, after, word_limit = (
+        (_KR_CUE_BEFORE, _KR_CUE_AFTER, 3) if region == "KR" else (38, 38, 6)
+    )
     context_left = max(0, start - before)
     context_right = min(len(text), end + after)
     word_pattern, joiners = _WORD, _JOIN
@@ -127,7 +147,11 @@ def near(
                 context_right = boundary
     for left, right in ((context_left, start), (end, context_right)):
         # Read a possible particle after the right edge without widening the name window.
-        limit = min(len(text), right + 4) if left == end and region == "KR" else right
+        limit = (
+            min(len(text), right + _KR_PARTICLE_LOOKAHEAD)
+            if left == end and region == "KR"
+            else right
+        )
         words = list(word_pattern.finditer(text, left, limit))
         for index, first in enumerate(words):
             if (
