@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "veilkit-native-xlsx"
-version = "0.1.0"
+version = "0.2.1"
 description = "Optional Rust XLSX engines for Veilkit"
 readme = "README.md"
 requires-python = ">=3.11"
