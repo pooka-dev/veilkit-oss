@@ -266,9 +266,32 @@ class NativeFormatTests(OptionalTests):
                 )
 
     def test_csv_rejects_inputs_whose_restored_records_would_exceed_the_limit(self):
-        near_limit = b"x" * (16 * 1024 * 1024 - 1) + b"\n"
+        # The first ending is reused, so the later LF grows to CRLF on restore.
+        near_limit = b"h\r\n" + b"x" * (16 * 1024 * 1024 - 4) + b"\n"
         with self.assertRaisesRegex(ValueError, "16 MiB output limit"):
             csv.pseudonymize(near_limit, self.store, header=False, mode="all")
+
+    def test_csv_keeps_line_endings_and_a_missing_final_newline(self):
+        for source in (
+            b"name,email\na,user@example.org\n",
+            b"name,email\r\na,user@example.org\r\n",
+            b"name,email\ra,user@example.org\r",
+            b"name,email\na,user@example.org",
+            b'"one\r\ntwo",email\na,user@example.org\n',
+        ):
+            with self.subTest(source=source):
+                masked = csv.pseudonymize(source, self.store)
+                self.assertNotIn(b"user@example.org", masked.data)
+                self.assertEqual(masked.data.endswith(b"\n"), source.endswith(b"\n"))
+                self.assertEqual(masked.data.count(b"\r\n"), source.count(b"\r\n"))
+                self.assertEqual(
+                    csv.restore(masked.data, masked.keyset_id, self.store), source
+                )
+        exact = b"x" * (16 * 1024 * 1024 - 1) + b"\n"
+        masked = csv.pseudonymize(exact, self.store, header=False, mode="all")
+        self.assertEqual(
+            csv.restore(masked.data, masked.keyset_id, self.store, header=False), exact
+        )
 
     def test_markdown_tight_list_masks_literal_text(self):
         source = b"- user@example.org\n- `code@example.org`\n"
