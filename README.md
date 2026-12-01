@@ -187,6 +187,43 @@ Install `[phone]` and pass `detector=PhoneMatcher("GB")` to add national formats
 
 Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `veil`, or a text-based document adapter as `detector=`. It receives the original text unit, using half-open Python string offsets. A policy's explicit `kinds` also filters callback results. An overlapping match merges with the existing detections. A callback span that crosses a stored token boundary raises `ValueError`.
 
+### Load masking rules from your application database
+
+Store the regex source and XLSX scope per user, organization, or template. Load the rule for the authorized scope and compile the pattern once before passing a detector to VeilKit. This example assumes that the application has already loaded `rule`, validated it, and opened a VeilKit keyset store.
+
+```python
+import re
+
+from veilkit import PiiMatch
+from veilkit.documents import xlsx
+
+# Example record loaded from the application database.
+rule = {
+    "pattern": r"\bCUST-[0-9]{6}\b",
+    "sheet": "Customers",
+    "rows": [2, 1000],
+    "columns": [2, 2],
+}
+pattern = re.compile(rule["pattern"])
+
+def detector(text):
+    for match in pattern.finditer(text):
+        if match.start() < match.end():
+            yield PiiMatch(match.start(), match.end(), "CUSTOM")
+
+scope = {
+    "sheet": rule["sheet"],
+    "rows": tuple(rule["rows"]),
+    "columns": tuple(rule["columns"]),
+}
+preview = xlsx.preview(source_bytes, **scope, detector=detector)
+result = xlsx.veil(source_bytes, store, **scope, detector=detector)
+```
+
+The rule scans B2:B1000 on `Customers`. Preview reports the cell address and offsets. For a position-only rule that covers every populated cell in the range, use `mode="all_cells"` with the default openpyxl engine. In PII mode, identical identifiers detected in scope may also be masked elsewhere in the workbook.
+
+The application database stores rules and their revisions. Keep the result's `keyset_id` with the masked output and retain the corresponding keyset for restoration. Restoration uses that keyset after the app edits a rule. Validate regex syntax and limit execution time for patterns supplied by users.
+
 ### Review text before veiling
 
 Call `analyze_text` to get candidates without a keyset, then approve the exact ranges. An approval veils the candidates by default. Use `keep` to retain individual occurrences and `add` to cover missing ranges. Call `apply_text_review` when VeilKit manages the keyset and restoration.

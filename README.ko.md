@@ -187,6 +187,43 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 
 `detect`, `veil` 또는 텍스트 문서 어댑터의 `detector=`에 `PiiMatch(start, end, kind)`를 반환하는 함수를 전달할 수 있습니다. 함수는 셀이나 문단 등 원문 텍스트 단위를 받으며, 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. 정책에 `kinds`를 명시하면 사용자 정의 탐지에도 적용합니다. 겹치는 탐지 구간은 합치며, 제공한 구간이 기존 토큰의 경계를 넘으면 `ValueError`가 발생합니다.
 
+### 프로젝트 DB에 저장한 가리기 규칙 사용
+
+사용자·조직·문서 템플릿별로 정규식과 XLSX 범위를 DB에 저장할 수 있습니다. 가리기 요청에서 권한이 확인된 범위의 규칙을 읽고, 정규식을 한 번 컴파일해 탐지기로 넘깁니다. 아래 예시는 앱이 규칙을 이미 불러와 검증했고 VeilKit 키셋 저장소를 열었다고 가정합니다.
+
+```python
+import re
+
+from veilkit import PiiMatch
+from veilkit.documents import xlsx
+
+# 프로젝트 DB에서 읽은 예시 레코드
+rule = {
+    "pattern": r"\bCUST-[0-9]{6}\b",
+    "sheet": "고객",
+    "rows": [2, 1000],
+    "columns": [2, 2],
+}
+pattern = re.compile(rule["pattern"])
+
+def detector(text):
+    for match in pattern.finditer(text):
+        if match.start() < match.end():
+            yield PiiMatch(match.start(), match.end(), "CUSTOM")
+
+scope = {
+    "sheet": rule["sheet"],
+    "rows": tuple(rule["rows"]),
+    "columns": tuple(rule["columns"]),
+}
+preview = xlsx.preview(source_bytes, **scope, detector=detector)
+result = xlsx.veil(source_bytes, store, **scope, detector=detector)
+```
+
+이 규칙은 `고객` 시트의 B2:B1000을 검사합니다. 미리보기로 셀 주소와 원문 구간을 확인할 수 있습니다. 지정 범위에서 값이 있는 모든 셀을 위치로 가리려면 기본 openpyxl 엔진에 `mode="all_cells"`를 지정합니다. PII 모드에서 범위 안에 탐지된 식별자는 통합 문서의 다른 위치에서도 같은 값이 가려질 수 있습니다.
+
+프로젝트 DB에는 규칙과 버전을 저장합니다. 가린 결과와 `result.keyset_id`를 연결해 저장하고 복원에 필요한 키셋을 보관합니다. 규칙이 바뀐 후에도 이전 결과는 연결된 키셋으로 복원합니다. 사용자가 입력한 정규식은 문법을 검증하고 실행 시간을 제한합니다.
+
 ### 텍스트 가림 검토
 
 `analyze_text(text, policy_version=...)`로 키셋 없이 후보를 얻습니다. `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`에 유지할 후보의 정확한 `(start, end)`와 수동으로 가릴 `PiiMatch`를 전달합니다. 수동 구간은 기존 후보 및 다른 수동 구간과 겹칠 수 없고, 끝과 시작이 맞닿을 수 있습니다. `apply_text_review(text, approval, store, policy_version=...)`가 승인된 가림을 적용합니다.
