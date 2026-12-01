@@ -31,6 +31,15 @@ class OptionalTests(unittest.TestCase):
         self.store = SQLiteKeysetStore(Path(directory) / "keys.sqlite3", plaintext=True)
 
 
+class NativeInstallHintTests(OptionalTests):
+    def test_missing_native_formats_wheel_names_the_matching_release(self):
+        with (
+            patch.dict("sys.modules", {"veilkit_native_formats": None}),
+            self.assertRaisesRegex(ImportError, 'pip install "veilkit-native-formats=='),
+        ):
+            csv.pseudonymize(b"email\nuser@example.org\n", self.store)
+
+
 @unittest.skipUnless(find_spec("ahocorasick"), "Install veilkit[dictionary]")
 class DictionaryTests(OptionalTests):
     def test_exact_unicode_overlap_and_rules_restore(self):

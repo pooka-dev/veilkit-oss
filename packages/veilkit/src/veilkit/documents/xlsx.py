@@ -235,8 +235,11 @@ def _rewrite_umya(
     try:
         from veilkit_native_xlsx import rewrite_workbook
     except ImportError:
+        from .._native_formats import install_hint
+
         raise ImportError(
-            "Install the latest veilkit-native-xlsx wheel for umya"
+            "Install the latest veilkit-native-xlsx wheel for umya: "
+            + install_hint("veilkit-native-xlsx")
         ) from None
     from ._xlsx_shared_strings import compact
 
