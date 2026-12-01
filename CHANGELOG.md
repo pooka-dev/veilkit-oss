@@ -11,7 +11,7 @@
 - Added experimental `veilkit.acceleration` for opt-in device checks of local NER and OCR engines. No default path imports it, so importing Veilkit does not probe devices. Its API may change before a stable release.
 - Added `[pdf]` and `veilkit.documents.pdf` for image-only PDF redaction with exact restoration from a file snapshot. [Redact a PDF](README.md#redact-a-pdf)
 - Added `veilkit.project_text_review` for approved text reviews with caller-supplied replacements. It returns a `TextReviewProjection` with source and output spans without creating a keyset. Invalid or stale approvals raise `TextReviewValidationError` from `project_text_review`. [API and migration example](README.md#project-with-your-own-replacements)
-- Office packages are rejected when a member name contains a backslash or a NUL byte on every OS. Python's `zipfile` rewrote these names on Windows, so the check missed them there.
+- Office packages are rejected when a member name contains a backslash or a NUL byte on every OS. Python's `zipfile` cuts names at NUL and turns backslashes into slashes on Windows, so the check missed NUL names everywhere and backslash names on Windows.
 - The core wheel ships `py.typed`, so type checkers use Veilkit's annotations.
 - Widened optional dependency ranges: `cryptography>=44.0.1` and `Pillow>=13.0` without an upper bound, `pypdfium2>=5.1.0,<6`, `phonenumberslite>=9.0.0,<10` and `pyahocorasick>=2.1.0,<3`. Pillow stays at 13.0 because earlier releases have known image decoder advisories.
 - CSV output from `veilkit-native-formats` keeps the input's line ending and a missing final newline instead of always writing CRLF. [Native formats](native/formats/README.md)

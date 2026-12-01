@@ -44,6 +44,7 @@ def open_checked_zip(data: bytes) -> Iterator[tuple[ZipFile, tuple[int, int]]]:
                 or S_ISLNK(item.external_attr >> 16)
                 or path.is_absolute()
                 or ".." in path.parts
+                or "\\" in name
                 # zipfile turns backslashes into slashes on Windows and cuts names at NUL.
                 or "\\" in item.orig_filename
                 or "\x00" in item.orig_filename
