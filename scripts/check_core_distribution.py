@@ -159,7 +159,11 @@ def check_cpu_dependencies(python: Path, wheel: Path, wheelhouse: Path) -> None:
 
 
 def check_core_metadata(wheel: Path) -> None:
-    # The default wheel contains only Python modules and packaging metadata.
+    # Context lexicons are runtime data for the core detector.
+    lexicons = {
+        f"veilkit/_lexicons/{name}"
+        for name in ("SOURCES.json", "generic.tsv", "kr_financial.tsv", "en_financial.tsv")
+    }
     metadata_dir = wheel.name.removesuffix("-py3-none-any.whl") + ".dist-info"
     metadata_files = {
         f"{metadata_dir}/{name}"
@@ -167,12 +171,15 @@ def check_core_metadata(wheel: Path) -> None:
     }
     with ZipFile(wheel) as archive:
         metadata = BytesParser().parsebytes(archive.read(f"{metadata_dir}/METADATA"))
-        for name in archive.namelist():
+        members = set(archive.namelist())
+        if missing := lexicons - members:
+            raise ValueError(f"Missing core wheel lexicons: {', '.join(sorted(missing))}")
+        for name in sorted(members):
             if name.endswith("/"):
                 continue
             if name.startswith("veilkit/") and name.endswith(".py"):
                 continue
-            if name in metadata_files:
+            if name in metadata_files or name in lexicons:
                 continue
             raise ValueError(f"Unexpected core wheel payload: {name}")
     if "ner" in (metadata.get_all("Provides-Extra") or []):

@@ -33,18 +33,21 @@ Each core check verifies the wheel and sdist against their SHA-256 entries. It i
 
 The check resolves the all and Office extras without installing them and checks for acceleration runtime dependencies and bundled model weights. Python network and subprocess operations are rejected during the installed SDK examples.
 
-For the automated branch flow, set the repository variable `RELEASE_ENABLED` to `true`. **Sandbox Release** runs on pushes to `develop` and can also be dispatched on that branch. It runs the same build matrix before creating the canary prerelease. Download `veilkit-release-bundle` from that Actions run to try the built packages. The canary prerelease records its verified source commit in `verified-source.txt`.
+For the automated branch flow, set the repository variable `RELEASE_ENABLED` to `true`. **Sandbox Release** runs on pushes to `develop` and can also be dispatched on that branch. The canary prerelease records its source commit in `verified-source.txt`. Use the separate **Release** workflow to run the build matrix.
 
-Run **Production Release** on `develop` and select the version bump. The production job checks the selected canary's verified source before updating the package versions, updating `main` with a force-with-lease check and creating the stable tag. The GitHub App specified by `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` needs repository contents write access and permission to update the protected branch and tag refs. For the first run with this workflow, merge it to `develop` and let Sandbox verify the candidate before dispatching Production Release. If packaging fails after the tag was created, re-run the tag-triggered **Release** run from Actions. Use the manual tag path below when the reviewed commit already contains the intended version.
+Run **Production Release** on `develop` and select the version bump and canary. The job updates the package versions and pushes the stable tag and `main` with a force-with-lease check before publishing the GitHub Release. The GitHub App specified by `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` needs repository contents write access and permission to update the protected branch and tag refs.
 
-After the rehearsal passes and the reviewed commit is on `main`, tag that commit. For example, with version `0.1.0` in the manifests:
+To attach package assets to the published release, dispatch **Release** at the stable tag. Download `veilkit-release-bundle` from that run after the build and checks pass, verify `SHA256SUMS`, and upload the distributions and checksum file. Set `tag` to the published tag and `run_id` to the matching completed run ID.
 
 ```sh
-git tag -a v0.1.0 -m "Veilkit 0.1.0"
-git push https://github.com/pooka-dev/veilkit-oss.git v0.1.0
+gh workflow run release.yml --repo pooka-dev/veilkit-oss --ref "$tag"
+gh run download "$run_id" --repo pooka-dev/veilkit-oss --name veilkit-release-bundle --dir dist
+cd dist
+shasum -a 256 -c SHA256SUMS
+gh release upload "$tag" --repo pooka-dev/veilkit-oss ./*.whl ./*.tar.gz SHA256SUMS
 ```
 
-A valid tag push runs the same checks and attaches the verified bundle to a GitHub Release. During asset upload the release is a draft. Release-candidate tags are marked as prereleases. GitHub Actions runs on hosted runners and uses the repository's workflow token for the GitHub Release.
+On Linux, use `sha256sum -c SHA256SUMS` to verify the bundle. The manual workflow builds the artifacts. The upload command adds them to the published release.
 
 For a versioned GitHub Release with package assets, download its wheel and `SHA256SUMS`. Activate a fresh Python environment, verify the wheel, and install it. The commands below use `0.1.0` as an example. [GitHub Releases](https://github.com/pooka-dev/veilkit-oss/releases)
 
@@ -60,7 +63,7 @@ python -m pip install './veilkit-0.1.0-py3-none-any.whl[encryption]'
 
 On Windows PowerShell, use `Get-FileHash veilkit-0.1.0-py3-none-any.whl -Algorithm SHA256` and compare the result with the wheel's entry in `SHA256SUMS` before running the same pip command.
 
-Run the [English](README.md#run-the-quickstart) or [Korean](README.ko.md#%EC%8B%A4%ED%96%89) quickstart. Native features require the matching release wheel for your platform. If you download all eight distribution files, verify the full bundle using `sha256sum -c SHA256SUMS` or `shasum -a 256 -c SHA256SUMS`.
+Run the [English](README.md#run-the-quickstart) or [Korean](README.ko.md#%EC%8B%A4%ED%96%89) quickstart. Native features require the matching release wheel for your platform. If you download all files listed in `SHA256SUMS`, verify the bundle using `sha256sum -c SHA256SUMS` or `shasum -a 256 -c SHA256SUMS`.
 
 ## Publish the Python core to a package index
 
