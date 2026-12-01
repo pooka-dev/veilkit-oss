@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "name": "kdpii",
+      "group": "text",
+      "title": "KDPII DATASET REVISED (Korean dialogic PII de-identification dataset)",
+      "creators": "Yonsei University HamSaeM Kim's Lab; TSCIENTIFIC Co.,Ltd; Kim Hansaem; Li Fei; Kang Yejee; Park Seoyoon; Yeonji",
+      "source_url": "https://zenodo.org/records/16759166",
+      "revision": "zenodo-16759166",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "KDPII DATASET REVISED by Yonsei University HamSaeM Kim's Lab and TSCIENTIFIC Co.,Ltd, https://doi.org/10.5281/zenodo.16759166, licensed under CC BY 4.0. Not modified.",
+      "citation": "Yonsei University HamSaeM Kim's Lab, TSCIENTIFIC Co.,Ltd, et al. (2024). KDPII DATASET REVISED [Data set]. Zenodo. https://doi.org/10.5281/zenodo.16759166",
+      "notes": "Conversational text that may include harmful content. Evaluation only; keep outside the repository.",
+      "kind": "files",
+      "files": [
+        {
+          "path": "PII_dataset_V3.json",
+          "url": "https://zenodo.org/records/16759166/files/PII_dataset_V3.json?download=1",
+          "size": 33255042,
+          "sha256": "4017f68284596ffc357dd23363fb9ab9eb2eb730f01973af8beded54430d3e74"
+        }
+      ]
+    },
+    {
+      "name": "schift-korean-pii-v3",
+      "group": "text",
+      "title": "Korean PII Benchmark v3",
+      "creators": "schift-io (창녕군 cases contributed by 지방자치혁신연구원)",
+      "source_url": "https://huggingface.co/datasets/schift-io/korean-pii-benchmark-v3",
+      "revision": "6dfeb331800d9c3b6318e40f92fe57d317e9ae3f",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Korean PII Benchmark v3 by schift-io, including cases contributed by 지방자치혁신연구원 (창녕군 정보공개청구 데이터 기반 합성 데이터), https://huggingface.co/datasets/schift-io/korean-pii-benchmark-v3, licensed under CC BY-SA 4.0. Not modified.",
+      "citation": "schift-io. Korean PII Benchmark v3. Hugging Face, revision 6dfeb331800d9c3b6318e40f92fe57d317e9ae3f.",
+      "notes": "ShareAlike: do not commit the data or derived data into this MIT repository.",
+      "kind": "huggingface",
+      "repo": "schift-io/korean-pii-benchmark-v3",
+      "include": ["README.md", "benchmark_v3.jsonl"]
+    },
+    {
+      "name": "townboy-korean-pii",
+      "group": "text",
+      "title": "Korean Synthetic PII Dataset",
+      "creators": "townboy",
+      "source_url": "https://huggingface.co/datasets/townboy/korean-pii-dataset",
+      "revision": "076419f07f7073b6b28cdfdb6fbd8b75e1278053",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "townboy/korean-pii-dataset, Korean Synthetic PII Dataset, by townboy, https://huggingface.co/datasets/townboy/korean-pii-dataset, licensed under CC BY 4.0. Only the test and validation splits are downloaded; files are not modified.",
+      "citation": "townboy. Korean Synthetic PII Dataset. Hugging Face, revision 076419f07f7073b6b28cdfdb6fbd8b75e1278053.",
+      "notes": "Synthetic values; train split excluded.",
+      "kind": "huggingface",
+      "repo": "townboy/korean-pii-dataset",
+      "include": ["LICENSE", "README.md", "label_map.json", "dataset_stats.json", "data/test.jsonl", "data/validation.jsonl"]
+    },
+    {
+      "name": "tab",
+      "group": "text",
+      "title": "Text Anonymization Benchmark (TAB)",
+      "creators": "Ildikó Pilán, Pierre Lison, Lilja Øvrelid, Anthi Papadopoulou, David Sánchez, Montserrat Batet (Norsk Regnesentral)",
+      "source_url": "https://huggingface.co/datasets/ildpil/text-anonymization-benchmark",
+      "revision": "1f22ce098996054689b5b331fb20b3a74a78e1c5",
+      "license": "MIT",
+      "license_url": "https://github.com/NorskRegnesentral/text-anonymization-benchmark/blob/master/LICENSE.txt",
+      "attribution": "Text Anonymization Benchmark (TAB) by Pilán et al., Norsk Regnesentral, https://github.com/NorskRegnesentral/text-anonymization-benchmark, MIT License. The copyright and license notice in LICENSE.txt is kept with the data.",
+      "citation": "Pilán, I., Lison, P., Øvrelid, L., Papadopoulou, A., Sánchez, D., & Batet, M. (2022). The Text Anonymization Benchmark (TAB): A Dedicated Corpus and Evaluation Framework for Text Anonymization. Computational Linguistics, 48(4).",
+      "notes": "English ECHR judgments. Train split excluded.",
+      "kind": "huggingface",
+      "repo": "ildpil/text-anonymization-benchmark",
+      "include": ["LICENSE.txt", "README.md", "echr_dev.zip", "echr_test.zip"]
+    },
+    {
+      "name": "klue-ner",
+      "group": "text",
+      "title": "KLUE Named Entity Recognition (validation split)",
+      "creators": "KLUE benchmark authors (Park et al.)",
+      "source_url": "https://huggingface.co/datasets/klue/klue",
+      "revision": "349481ec73fff722f88e0453ca05c77a447d967c",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "KLUE: Korean Language Understanding Evaluation, NER task, by Park et al., https://github.com/KLUE-benchmark/KLUE, licensed under CC BY-SA 4.0. Only the NER validation split is downloaded; not modified.",
+      "citation": "Park, S., Moon, J., Kim, S., Cho, W. I., et al. (2021). KLUE: Korean Language Understanding Evaluation. arXiv:2105.09680.",
+      "notes": "ShareAlike: do not commit the data or derived data into this MIT repository. Reading parquet needs pyarrow or pandas.",
+      "kind": "huggingface",
+      "repo": "klue/klue",
+      "include": ["README.md", "ner/validation-00000-of-00001.parquet"]
+    },
+    {
+      "name": "nsmc-negatives",
+      "group": "text",
+      "title": "Naver Sentiment Movie Corpus (test split, used as PII-negative text)",
+      "creators": "Lucy Park (e9t)",
+      "source_url": "https://github.com/e9t/nsmc",
+      "revision": "cc0670e872d4ac27bfe36c87456783004b39ef6c",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Naver Sentiment Movie Corpus v1.0 by Lucy Park, https://github.com/e9t/nsmc, CC0 1.0. Credit given voluntarily.",
+      "citation": "Park, L. Naver Sentiment Movie Corpus v1.0. https://github.com/e9t/nsmc",
+      "notes": "User reviews without PII labels; false-positive rate only.",
+      "kind": "files",
+      "files": [
+        {
+          "path": "ratings_test.txt",
+          "url": "https://raw.githubusercontent.com/e9t/nsmc/cc0670e872d4ac27bfe36c87456783004b39ef6c/ratings_test.txt",
+          "size": 4893335,
+          "sha256": "8ac9f64052f11dbf6ae0acb5e038f03d90a76f0eda7820cfb3a92d02edfcebda"
+        }
+      ]
+    },
+    {
+      "name": "kdoc-ocrbench-v2",
+      "group": "document",
+      "title": "KDoc-OCRBench-V2 (Korean public-sector PDF OCR benchmark)",
+      "creators": "ONTHEIT; source PDFs by the Korean public institutions listed per file",
+      "source_url": "https://huggingface.co/datasets/ONTHEIT/KDoc-OCRBench-V2",
+      "revision": "e94ba5be6b3c6ec4fed85b0789fc73395f6930fb",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "KDoc-OCRBench-V2 by ONTHEIT, https://huggingface.co/datasets/ONTHEIT/KDoc-OCRBench-V2, annotations licensed under CC BY 4.0. Source PDFs keep their original Korean public-data terms; per-file publisher attributions are listed below. Not modified.",
+      "citation": "ONTHEIT. KDoc-OCRBench-V2. Hugging Face, revision e94ba5be6b3c6ec4fed85b0789fc73395f6930fb.",
+      "notes": "Only PDFs whose per-file license is in allowed_licenses are downloaded. Unit tests have no bounding boxes.",
+      "kind": "huggingface",
+      "repo": "ONTHEIT/KDoc-OCRBench-V2",
+      "include": ["README.md", "licenses.csv", "*.jsonl", "pdfs/*"],
+      "default_limit": 120,
+      "per_file_license": {
+        "manifest": "licenses.csv",
+        "prefix": "pdfs/",
+        "filename_column": "filename",
+        "license_column": "license",
+        "source_column": "source_url",
+        "attribution_column": "attribution",
+        "allowed_licenses": {
+          "이용허락범위 제한없음": "KR-PUBLIC-UNRESTRICTED",
+          "공공저작물 : 출처표시 (제 1유형)": "KOGL-Type1"
+        }
+      }
+    },
+    {
+      "name": "cord-v2-test",
+      "group": "document",
+      "title": "CORD v2 (Consolidated Receipt Dataset), test split",
+      "creators": "NAVER Clova (Park et al.)",
+      "source_url": "https://huggingface.co/datasets/naver-clova-ix/cord-v2",
+      "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "CORD: A Consolidated Receipt Dataset for Post-OCR Parsing by Park et al., NAVER Clova, https://github.com/clovaai/cord, licensed under CC BY 4.0. Only the test split is downloaded; not modified.",
+      "citation": "Park, S., Shin, S., Lee, B., Lee, J., Surh, J., Seo, M., & Lee, H. (2019). CORD: A Consolidated Receipt Dataset for Post-OCR Parsing. Document Intelligence Workshop at NeurIPS.",
+      "notes": "Real receipt photos (Indonesia) with store and payment fields removed upstream. About 234 MB; pass --max-mb 300.",
+      "kind": "huggingface",
+      "repo": "naver-clova-ix/cord-v2",
+      "include": ["README.md", "data/test-*.parquet"]
+    },
+    {
+      "name": "olmocr-bench",
+      "group": "document",
+      "title": "olmOCR-Bench (scanned-document subset)",
+      "creators": "Allen Institute for AI (Ai2)",
+      "source_url": "https://huggingface.co/datasets/allenai/olmOCR-bench",
+      "revision": "54a96a6fb6a2bd3b297e59869491db4d3625b711",
+      "license": "ODC-BY-1.0",
+      "license_url": "https://opendatacommons.org/licenses/by/1-0/",
+      "attribution": "olmOCR-Bench by the Allen Institute for AI, https://huggingface.co/datasets/allenai/olmOCR-bench, licensed under ODC-BY 1.0 and used under Ai2's Responsible Use Guidelines. The database license does not grant rights over the individual PDFs.",
+      "citation": "Poznanski, J., et al. (2025). olmOCR: Unlocking Trillions of Tokens in PDFs with Vision Language Models. arXiv:2502.18443.",
+      "notes": "Underlying documents have separate rights from the dataset database.",
+      "kind": "huggingface",
+      "repo": "allenai/olmOCR-bench",
+      "disabled_reason": "individual PDF commercial-use rights have not been verified",
+      "include": ["README.md", "bench_data/old_scans.jsonl", "bench_data/old_scans_math.jsonl", "bench_data/pdfs/old_scans/*", "bench_data/pdfs/old_scans_math/*"]
+    }
+  ]
+}

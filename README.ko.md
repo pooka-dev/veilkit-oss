@@ -82,6 +82,12 @@ assert unveil(masked.text, masked.keyset_id, store, token_mode="length") == text
 
 Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 CommonMark 문서 구조를 바꾸면 오류를 반환합니다. 이 경우에는 키 기반을 사용할 수 있습니다. 선택형 조사·관사 보정도 키 기반에서 지원합니다. 이미지는 아래의 픽셀 영역 API를 사용합니다.
 
+## LLM 텍스트 요청
+
+`veilkit.llm.ConversationVeil`과 `veil_request`로 Anthropic Messages, OpenAI Responses, Chat Completions의 텍스트를 가립니다. 같은 대화에서 토큰을 재사용하며 스트리밍 응답은 `StreamUnveiler`로 복원합니다.
+
+`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+
 ## AI 채팅용 로컬 키셋
 
 `veilkit[encryption]`을 설치하고 사용자 컴퓨터의 앱에서 채팅방마다 `LocalKeysetSession`을 하나 만듭니다. 가리기 코드에는 `task.writer`, 로컬 복원 코드에는 `task.reader`를 전달합니다. 모델에 보낼 데이터는 가린 결과입니다. 작업마다 별도의 AES-256-GCM 키를 임의로 생성하며, 키와 암호문은 세션을 만든 프로세스의 메모리에 둡니다. 이 핸들은 신뢰하는 앱 구성 요소에 작업 단위 권한을 부여합니다. 신뢰하지 않는 코드는 별도의 프로세스 권한으로 격리합니다. [OWASP 암호화 저장 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
@@ -113,7 +119,9 @@ async def complete_turn(prompt, ask_model):
 
 ## 가릴 범위 선택
 
-정책을 생략하면 기존 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4·IPv6 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
+정책을 생략하면 이메일·한국 전화번호·주민등록번호·사업자등록번호·카드번호·IPv4·IPv6 규칙과 문맥 기반 계좌·여권 탐지를 사용합니다. 애플리케이션에서 범위를 정하려면 `DetectionPolicy`를 전달합니다.
+
+한국 전화 규칙은 `070` 인터넷전화와 하이픈을 넣은 `15xx·16xx·18xx` 전국 대표번호도 탐지합니다. `KR`을 포함한 정책에도 적용됩니다. [한국 번호 탐지 측정](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -156,12 +164,18 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 
 | 지역 | 지원하는 주요 형식 |
 | --- | --- |
-| `KR` | 전화번호, 주민등록번호, 사업자등록번호, 문맥 기반 계좌·여권 |
+| `KR` | 전화번호, 주민등록번호, 사업자등록번호, 문맥 기반 계좌·카드·여권 |
 | `EU` | EU·EEA IBAN 길이·체크섬, 지원 국가번호의 국제전화, 라벨이 붙은 아일랜드 PPSN, 스페인 DNI·NIE 체크섬 |
 | `US` | 사회보장번호(SSN), 북미 전화번호 |
 | `UK` | 영국 전화번호·우편번호, 국민보험번호(NINO), 라벨이 붙은 NHS 번호, GB IBAN |
 | `CA` | 캐나다 우편번호, 북미 전화번호, 라벨이 붙은 사회보험번호(SIN) |
 | `AU` | 호주 전화번호, 라벨이 붙은 납세자 번호(TFN) |
+
+한국 금융기관과 카드사 이름은 번호 앞과 뒤에서 문맥 단서로 쓸 수 있습니다. 강한 은행명이나 계좌 필드 라벨이 있으면 공백 구분 계좌도 탐지합니다. 번호와 붙은 기관명은 같은 구간에 넣고 조사는 남깁니다. Luhn 검증에 실패한 16자리는 강한 카드 단서가 번호에 붙어 있을 때 탐지합니다. [KDPII 기준선과 평가](benchmarks/kdpii/README.ko.md)
+
+KR 정책에서 `DetectionPolicy(korean_finance=True)`를 지정하면 텍스트와 문서에 확장 계좌·카드 탐지를 적용합니다. 숫자 묶음과 인접 금융기관·결제망을 확인하고 명시된 계좌 필드를 보존합니다. 완전한 카드 번호 뒤에 명시된 유효기간이나 수량이 있고 전체 숫자열이 Luhn을 통과하지 않으면 뒤쪽 표기를 남길 수 있습니다. 이 옵션은 기본값이 `False`이며 별도 의존성 없이 동작합니다. [공개 API 정확도와 처리 시간](PERFORMANCE.md#korean-phone-and-financial-detection)
+
+정책 지역에서 `US`·`CA`·`AU`를 선택하면 해당 지역의 은행·신용협동조합 이름을 계좌 탐지에 사용합니다. `UK`·`EU`에서는 공통 계좌·라우팅 단서를 사용합니다. 기본 KR 탐지는 유지합니다. [어휘 출처와 재현](scripts/lexicons/README.md)
 
 이메일·카드번호·IPv4·IPv6·MAC 주소는 공통 규칙으로 탐지합니다. 한국어·영어 필드명으로 이름, 주소, 생년월일·출생지, 계좌·사번·고객번호·환자번호, 위치, 쿠키와 기기 식별자 등을 가릴 수 있습니다. 값은 다음 필드나 레코드 구분자까지 이어지므로 주소에 들어간 쉼표는 값에 포함됩니다. 전화번호 옆에 다른 수치가 있으면 필드 구분자를 사용합니다. JSON 형식을 유지해야 한다면 레코드를 파싱한 뒤 선택한 필드의 값에 전체 가리기를 적용합니다.
 
@@ -174,6 +188,43 @@ EU 정책은 라벨이 붙은 건강·유전·생체정보, 인종·민족적 �
 `[phone]`을 설치하고 `detector=PhoneMatcher("GB")`를 전달하면 해당 지역의 국내 표기와 국제 표기를 추가로 탐지합니다. `PhoneMatcher()`는 `+`로 시작하는 국제 표기를 추가합니다. 기존 규칙도 함께 적용됩니다. libphonenumber 단독 검증에서 영국 지역 유선번호 표본은 모두 일치했고, Ofcom 드라마용 이동전화 번호는 제외됐습니다. [탐지 실측](PERFORMANCE.md#international-detection)
 
 `detect`, `veil` 또는 텍스트 문서 어댑터의 `detector=`에 `PiiMatch(start, end, kind)`를 반환하는 함수를 전달할 수 있습니다. 함수는 셀이나 문단 등 원문 텍스트 단위를 받으며, 위치는 Python 문자열의 시작 포함·끝 제외 인덱스입니다. 정책에 `kinds`를 명시하면 사용자 정의 탐지에도 적용합니다. 겹치는 탐지 구간은 합치며, 제공한 구간이 기존 토큰의 경계를 넘으면 `ValueError`가 발생합니다.
+
+### 프로젝트 DB에 저장한 가리기 규칙 사용
+
+사용자·조직·문서 템플릿별로 정규식과 XLSX 범위를 DB에 저장할 수 있습니다. 가리기 요청에서 권한이 확인된 범위의 규칙을 읽고, 정규식을 한 번 컴파일해 탐지기로 넘깁니다. 아래 예시는 앱이 규칙을 이미 불러와 검증했고 VeilKit 키셋 저장소를 열었다고 가정합니다.
+
+```python
+import re
+
+from veilkit import PiiMatch
+from veilkit.documents import xlsx
+
+# 프로젝트 DB에서 읽은 예시 레코드
+rule = {
+    "pattern": r"\bCUST-[0-9]{6}\b",
+    "sheet": "고객",
+    "rows": [2, 1000],
+    "columns": [2, 2],
+}
+pattern = re.compile(rule["pattern"])
+
+def detector(text):
+    for match in pattern.finditer(text):
+        if match.start() < match.end():
+            yield PiiMatch(match.start(), match.end(), "CUSTOM")
+
+scope = {
+    "sheet": rule["sheet"],
+    "rows": tuple(rule["rows"]),
+    "columns": tuple(rule["columns"]),
+}
+preview = xlsx.preview(source_bytes, **scope, detector=detector)
+result = xlsx.veil(source_bytes, store, **scope, detector=detector)
+```
+
+이 규칙은 `고객` 시트의 B2:B1000을 검사합니다. 미리보기로 셀 주소와 원문 구간을 확인할 수 있습니다. 지정 범위에서 값이 있는 모든 셀을 위치로 가리려면 기본 openpyxl 엔진에 `mode="all_cells"`를 지정합니다. PII 모드에서 범위 안에 탐지된 식별자는 통합 문서의 다른 위치에서도 같은 값이 가려질 수 있습니다.
+
+프로젝트 DB에는 규칙과 버전을 저장합니다. 가린 결과와 `result.keyset_id`를 연결해 저장하고 복원에 필요한 키셋을 보관합니다. 규칙이 바뀐 후에도 이전 결과는 연결된 키셋으로 복원합니다. 사용자가 입력한 정규식은 문법을 검증하고 실행 시간을 제한합니다.
 
 ### 텍스트 가림 검토
 
@@ -237,9 +288,9 @@ DOCX의 `part`는 `body`, `header:N`, `footer:N`입니다. `N`은 패키지 안�
 
 ### OCR로 가릴 영역 찾기
 
-이미지에는 `[image]`, PDF에는 `[pdf,image]`를 설치합니다. Tesseract 명령과 언어 데이터가 설치돼 있으면 `pdf.preview_ocr(data, recognizer=ocr.Tesseract())`나 `image.preview_ocr(data, recognizer=ocr.Tesseract())`로 후보를 찾습니다. `ocr`은 `veilkit`에서 불러옵니다. 한영 혼용 문서는 두 언어 데이터를 설치하고 `ocr.Tesseract(languages="eng+kor")`를 사용합니다. 사용자 정의 인식기는 방향을 보정한 PNG를 받아 읽기 순서대로 `ocr.Word`를 반환합니다.
+이미지에는 `[image]`, PDF에는 `[pdf,image]`를 설치합니다. Tesseract 명령과 언어 데이터가 설치돼 있으면 `pdf.preview_ocr(data, recognizer=ocr.Tesseract())`나 `image.preview_ocr(data, recognizer=ocr.Tesseract())`로 후보를 찾습니다. `ocr`은 `veilkit`에서 불러옵니다. 한국어 양식은 한영 언어 데이터를 설치하고 `ocr.Tesseract(languages="eng+kor")`를 사용합니다. 한국어 항목명에 붙은 값도 찾으려면 `policy=DetectionPolicy(languages=("ko",))`를 전달합니다. 양식에 항목이 흩어져 있으면 인식기에 `page_segmentation=11`을 지정해 후보를 확인할 수 있습니다. 사용자 정의 인식기는 방향을 보정한 PNG를 받아 읽기 순서대로 `ocr.Word`를 반환합니다.
 
-결과에 탐지 종류, 영역, 선택적인 0–1 신뢰도가 담깁니다. 사용자 정의 탐지기의 `kind`는 고정된 유형 이름을 사용합니다. PDF는 화면 기준 페이지 좌표와 0부터 시작하는 페이지 번호를, 이미지는 방향 보정 후 픽셀 좌표를 사용합니다. 후보를 검토하고 같은 원본의 `redact`나 `veil`에 선택한 영역을 전달합니다. PDF의 `pages`는 OCR 대상만 선택하며, 출력은 문서 제한을 적용해 전체 PDF를 처리합니다. 후보가 비어 있어도 OCR이 글자를 놓쳤을 수 있습니다. 미리보기는 기본 2픽셀 여백을 더합니다. 이미지에서 확인한 경계를 그대로 적용하려면 가림 함수에 `padding=0`을 전달합니다.
+결과에 탐지 종류, 영역, 선택적인 0–1 신뢰도가 담깁니다. 사용자 정의 탐지기의 `kind`는 고정된 유형 이름을 사용합니다. PDF는 화면 기준 페이지 좌표와 0부터 시작하는 페이지 번호를, 이미지는 방향 보정 후 픽셀 좌표를 사용합니다. 후보를 검토하고 같은 원본의 `redact`나 `veil`에 선택한 영역을 전달합니다. PDF의 `pages`는 OCR 대상만 선택하며, 출력은 문서 제한을 적용해 전체 PDF를 처리합니다. 후보가 비어 있어도 OCR이 글자를 놓쳤을 수 있습니다. PDF 미리보기의 기본 여백은 렌더링 기준 4픽셀입니다. 글자 경계가 번진 경우 `padding`을 늘리고, 값과 항목명이 붙어 있으면 줄일 수 있습니다. 이미지 미리보기의 기본 여백은 2픽셀입니다. 이미지에서 확인한 경계를 그대로 적용하려면 가림 함수에 `padding=0`을 전달합니다.
 
 ### XLSX 데이터 행 가리기
 
@@ -250,7 +301,7 @@ masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 ```
 
-기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. `sheet`, `rows`, `columns`로 범위를 좁힐 수 있습니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
+기본 openpyxl 엔진에서 `mode="all_cells"`는 헤더 아래에 값이 있는 셀을 모두 가립니다. 숫자, 날짜, 불리언, 오류 값, 수식도 포함합니다. `header_rows=0`으로 설정하고 `sheet`, `rows`, `columns`를 생략하면 첫 행부터 모든 시트의 셀이 대상입니다. `unveil`은 셀 전체의 토큰을 값과 타입으로 복원하며 필요하면 타입을 유지할 수 있는 숫자 서식을 적용합니다. 공유 전에는 주석, 링크, 드롭다운 목록, 차트 캐시, 기타 통합 문서 메타데이터도 별도로 확인하세요.
 
 `mode="all"`은 텍스트 셀 전체를 가립니다. 탐지 모드에서 `numbers=True`를 쓰고 정책에서 `NUMBER`를 선택하면 openpyxl의 숫자 셀도 가립니다. 선택형 umya와 bulk 엔진은 텍스트 셀에 탐지 옵션을 적용합니다.
 

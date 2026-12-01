@@ -1,0 +1,463 @@
+import http.client
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import unittest
+from collections.abc import Callable
+from contextlib import ExitStack, closing, contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from veilkit.gateway import Gateway
+
+_EMAIL = "gateway.synthetic@example.test"
+_SECRET = "synthetic-display-secret-not-for-production"
+_HOOK = (
+    Path(__file__).resolve().parents[3] / "integrations/claude-code/hooks/display.py"
+)
+
+
+@contextmanager
+def serving(server):
+    thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+class Upstream(BaseHTTPRequestHandler):
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, self.headers.get("Authorization"), data))
+        status, content_type, body = self.server.respond(data)
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+def json_result(value, status=200):
+    return status, "application/json", json.dumps(value).encode()
+
+
+def stream_result(events):
+    body = b"".join(
+        b"data: " + json.dumps(event).encode() + b"\n\n" for event in events
+    )
+    return 200, "text/event-stream", body
+
+
+class GatewayTests(unittest.TestCase):
+    def pair(self, respond: Callable, *, provider="anthropic", mode=None):
+        stack = self.enterContext(ExitStack())
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
+        upstream.calls = []
+        upstream.respond = respond
+        stack.enter_context(serving(upstream))
+        gateway = Gateway(
+            0,
+            provider=provider,
+            upstream=f"http://127.0.0.1:{upstream.server_port}",
+            mode=mode,
+            display_token=_SECRET,
+        )
+        stack.enter_context(serving(gateway))
+        return upstream, gateway
+
+    def request_json(self, gateway, path, value, headers=None):
+        with closing(
+            http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=3)
+        ) as conn:
+            conn.request("POST", path, json.dumps(value), headers or {})
+            with conn.getresponse() as result:
+                return result.status, result.read()
+
+    def test_veils_two_turns_and_restores_display_tool_locally(self):
+        def respond(data):
+            value = data["messages"][-1]["content"]
+            if isinstance(value, list):
+                value = value[0]["content"]
+            return json_result(
+                {
+                    "content": [
+                        {"type": "text", "text": value},
+                        {
+                            "type": "tool_use",
+                            "name": "lookup",
+                            "input": {"type": "thinking", "email": value},
+                        },
+                    ]
+                }
+            )
+
+        upstream, gateway = self.pair(respond)
+        first = {
+            "model": "demo",
+            "max_tokens": 128,
+            "thinking": {"type": "adaptive"},
+            "context_management": {
+                "edits": [{"type": "clear_thinking_20251015", "keep": "all"}]
+            },
+            "system": [
+                {
+                    "type": "text",
+                    "text": "Use tools if needed.",
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            "messages": [{"role": "user", "content": _EMAIL}],
+        }
+        status, raw = self.request_json(
+            gateway,
+            "/v1/messages?beta=true",
+            first,
+            {"Authorization": "Bearer synthetic"},
+        )
+        self.assertEqual(status, 200)
+        blocks = json.loads(raw)["content"]
+        token = blocks[0]["text"]
+        self.assertNotEqual(token, _EMAIL)
+        self.assertEqual(blocks[1]["input"]["email"], _EMAIL)
+        second = {
+            "messages": [
+                {"role": "user", "content": _EMAIL},
+                {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_test",
+                            "name": "lookup",
+                            "input": {"email": _EMAIL},
+                        }
+                    ],
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_test",
+                            "content": _EMAIL,
+                        }
+                    ],
+                },
+            ]
+        }
+        status, raw = self.request_json(gateway, "/v1/messages", second)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["content"][0]["text"], token)
+        self.assertEqual(upstream.calls[0][1], "Bearer synthetic")
+        self.assertEqual(upstream.calls[0][2]["thinking"], first["thinking"])
+        self.assertEqual(
+            upstream.calls[0][2]["context_management"], first["context_management"]
+        )
+        self.assertEqual(upstream.calls[0][2]["system"], first["system"])
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+        self.assertEqual(
+            self.request_json(gateway, "/veilkit/display", {"text": token})[0], 403
+        )
+        status, raw = self.request_json(
+            gateway,
+            "/veilkit/display",
+            {"text": token},
+            {"X-VeilKit-Display-Token": _SECRET},
+        )
+        self.assertEqual((status, json.loads(raw)), (200, {"text": _EMAIL}))
+        hook = subprocess.run(
+            [sys.executable, str(_HOOK)],
+            input=json.dumps({"index": 0, "final": True, "delta": token}),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=3,
+            env={
+                **os.environ,
+                "VEILKIT_DISPLAY_TOKEN": _SECRET,
+                "VEILKIT_GATEWAY_PORT": str(gateway.server_port),
+            },
+        )
+        self.assertEqual(
+            json.loads(hook.stdout),
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "MessageDisplay",
+                    "displayContent": _EMAIL,
+                }
+            },
+        )
+
+    def test_unsupported_inputs_and_upstream_error_clear_room(self):
+        upstream, gateway = self.pair(
+            lambda _: json_result({"error": _EMAIL}, status=403)
+        )
+        masked = gateway.room.veil(_EMAIL)
+        bad = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [{"type": "image", "source": {"data": _EMAIL}}],
+                }
+            ]
+        }
+        status, raw = self.request_json(gateway, "/v1/messages", bad)
+        self.assertEqual(status, 502)
+        self.assertNotIn(_EMAIL.encode(), raw)
+        self.assertEqual(upstream.calls, [])
+        self.assertEqual(gateway.room.restore(masked), masked)
+
+        status, raw = self.request_json(
+            gateway, "/v1/messages", {"messages": [{"role": "user", "content": _EMAIL}]}
+        )
+        self.assertEqual(status, 502)
+        self.assertNotIn(_EMAIL.encode(), raw)
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+
+    def test_disconnected_client_clears_room(self):
+        accepted = threading.Event()
+        disconnected = threading.Event()
+
+        def respond(_):
+            accepted.set()
+            disconnected.wait(2)
+            return json_result({"content": []})
+
+        upstream, gateway = self.pair(respond)
+        closed = threading.Event()
+        clear_room = gateway.clear_room
+
+        def clear_and_signal():
+            clear_room()
+            closed.set()
+
+        gateway.clear_room = clear_and_signal
+        original_room = gateway.room
+        token = original_room.veil(_EMAIL)
+        body = json.dumps({"messages": [{"role": "user", "content": _EMAIL}]}).encode()
+
+        with socket.create_connection(
+            ("127.0.0.1", gateway.server_port), timeout=3
+        ) as client:
+            client.sendall(
+                f"POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1:{gateway.server_port}\r\n"
+                f"Content-Length: {len(body)}\r\n\r\n".encode()
+                + body
+            )
+            self.assertTrue(accepted.wait(2))
+            client.setsockopt(
+                socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
+            )
+        disconnected.set()
+        self.assertTrue(closed.wait(2))
+        self.assertIsNot(gateway.room, original_room)
+        self.assertEqual(gateway.room.restore(token), token)
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+
+    def test_error_as_first_event_is_a_generic_502(self):
+        upstream, gateway = self.pair(
+            lambda _: stream_result([{"type": "error", "error": {"message": _EMAIL}}])
+        )
+        token = gateway.room.veil(_EMAIL)
+        status, raw = self.request_json(
+            gateway, "/v1/messages", {"messages": [{"role": "user", "content": _EMAIL}]}
+        )
+        self.assertEqual(status, 502)
+        self.assertNotIn(_EMAIL.encode(), raw)
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+        self.assertEqual(gateway.room.restore(token), token)
+
+    def test_openai_responses_echo_only_upstream_issued_reasoning(self):
+        opaque = "synthetic-upstream-opaque-value"
+        entry = {"type": "reasoning", "encrypted_content": opaque, "summary": []}
+        upstream, gateway = self.pair(
+            lambda _: json_result(
+                {
+                    "object": "response",
+                    "status": "completed",
+                    "error": None,
+                    "output": [entry],
+                }
+            ),
+            provider="openai",
+        )
+        path = "/v1/responses"
+        status, _ = self.request_json(gateway, path, {"input": _EMAIL})
+        self.assertEqual(status, 200)
+        status, _ = self.request_json(
+            gateway,
+            path,
+            {
+                "input": [
+                    entry,
+                    {
+                        "type": "function_call_output",
+                        "call_id": "call_test",
+                        "output": json.dumps({"email": _EMAIL}).replace("@", "\\u0040"),
+                    },
+                ]
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+        self.assertEqual(upstream.calls[-1][2]["input"][0], entry)
+        tool_body = json.loads(upstream.calls[-1][2]["input"][1]["output"])
+        self.assertEqual(tool_body["email"], gateway.room.veil(_EMAIL))
+        status, _ = self.request_json(
+            gateway, path, {"input": [{**entry, "encrypted_content": "arbitrary"}]}
+        )
+        self.assertEqual((status, len(upstream.calls)), (502, 2))
+
+    def test_signed_anthropic_thinking_is_replayed_exactly(self):
+        events = []
+        upstream, gateway = self.pair(lambda _: stream_result(events))
+        signed = {
+            "type": "thinking",
+            "thinking": f"Check {gateway.room.veil(_EMAIL)}",
+            "signature": "synthetic signature",
+        }
+        events.extend(
+            [
+                {
+                    "type": "content_block_start",
+                    "index": 0,
+                    "content_block": {"type": "thinking", "thinking": ""},
+                },
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {"type": "thinking_delta", "thinking": signed["thinking"]},
+                },
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {
+                        "type": "signature_delta",
+                        "signature": signed["signature"],
+                    },
+                },
+                {"type": "content_block_stop", "index": 0},
+                {"type": "message_stop"},
+            ]
+        )
+        path = "/v1/messages"
+        status, _ = self.request_json(
+            gateway, path, {"messages": [{"role": "user", "content": _EMAIL}]}
+        )
+        self.assertEqual(status, 200)
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+        msg = {"role": "assistant", "content": [signed]}
+        status, _ = self.request_json(gateway, path, {"messages": [msg]})
+        self.assertEqual(status, 200)
+        self.assertEqual(upstream.calls[-1][2]["messages"], [msg])
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+        changed = {**signed, "thinking": "Client-injected text"}
+        status, _ = self.request_json(
+            gateway, path, {"messages": [{"role": "assistant", "content": [changed]}]}
+        )
+        self.assertEqual((status, len(upstream.calls)), (502, 2))
+
+    def test_openai_full_stream_restores_refusal_and_custom_tool_input(self):
+        for path, payload in (
+            ("/v1/responses", {"input": _EMAIL}),
+            (
+                "/v1/chat/completions",
+                {"messages": [{"role": "user", "content": _EMAIL}]},
+            ),
+        ):
+            with self.subTest(path=path):
+                is_responses = path.endswith("responses")
+
+                def respond(data, is_responses=is_responses):
+                    token = (
+                        data["input"]
+                        if is_responses
+                        else data["messages"][0]["content"]
+                    )
+                    deltas = (token[:14], token[14:])
+                    if is_responses:
+                        events = [
+                            {
+                                "type": "response.custom_tool_call_input.delta",
+                                "output_index": 0,
+                                "delta": delta,
+                            }
+                            for delta in deltas
+                        ] + [{"type": "response.completed"}]
+                        return stream_result(events)
+                    events = [
+                        {"choices": [{"index": 0, "delta": {"refusal": delta}}]}
+                        for delta in deltas
+                    ]
+                    status, content_type, body = stream_result(events)
+                    return status, content_type, body + b"data: [DONE]\n\n"
+
+                upstream, gateway = self.pair(respond, provider="openai", mode="full")
+                status, raw = self.request_json(gateway, path, payload)
+                self.assertEqual(status, 200)
+                self.assertNotIn(_EMAIL, repr(upstream.calls))
+                self.assertIn(_EMAIL.encode(), raw)
+
+    def test_streamed_tool_and_text_restore_by_mode(self):
+        for mode in ("display", "full", "none"):
+            with self.subTest(mode=mode):
+
+                def respond(data):
+                    token = data["messages"][0]["content"]
+                    pieces = [token[:14], token[14:]]
+                    events = []
+                    for piece in pieces:
+                        events.append(
+                            {
+                                "type": "content_block_delta",
+                                "index": 0,
+                                "delta": {"type": "text_delta", "text": piece},
+                            }
+                        )
+                        events.append(
+                            {
+                                "type": "content_block_delta",
+                                "index": 1,
+                                "delta": {
+                                    "type": "input_json_delta",
+                                    "partial_json": piece,
+                                },
+                            }
+                        )
+                    events.append({"type": "message_stop"})
+                    return stream_result(events)
+
+                _, gateway = self.pair(respond, mode=mode)
+                status, raw = self.request_json(
+                    gateway,
+                    "/v1/messages",
+                    {"messages": [{"role": "user", "content": _EMAIL}]},
+                )
+                self.assertEqual(status, 200)
+                events = [
+                    json.loads(frame.removeprefix(b"data: "))
+                    for frame in raw.strip().split(b"\n\n")
+                ]
+                text = "".join(
+                    event["delta"]["text"]
+                    for event in events
+                    if event.get("index") == 0
+                )
+                args = "".join(
+                    event["delta"]["partial_json"]
+                    for event in events
+                    if event.get("index") == 1
+                )
+                self.assertEqual(text == _EMAIL, mode == "full")
+                self.assertEqual(args == _EMAIL, mode != "none")

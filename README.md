@@ -82,6 +82,12 @@ Length mode supports `unveil_with_spans` and the CSV, DOCX, HWPX, Markdown, XLSX
 
 Markdown rejects a mask that would change the CommonMark structure. For example, a run of `X` characters can match an existing reference label and create a link. Key mode can handle that case and supports optional prose repair. Images use the pixel-region API below.
 
+## LLM text requests
+
+Use `veilkit.llm.ConversationVeil` and `veil_request` for text-based Anthropic Messages, OpenAI Responses, and Chat Completions. One conversation reuses tokens across turns and can restore them from streamed text with `StreamUnveiler`.
+
+Run `python -m veilkit.gateway --help` to configure a loopback gateway. It forwards the client's authentication, masks text based on VeilKit's detection policy, and rejects unsupported attachment blocks. Claude Code defaults to display restoration and uses its local hook. Codex defaults to leaving tokens in the response. The API-key example and synthetic gateway fixtures are included. Existing subscription login compatibility requires a live client check. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+
 ## Local keysets for AI chat
 
 Install `veilkit[encryption]` and create a `LocalKeysetSession` in the local app for each chat room. Give the masking code `task.writer` and the local restoration code `task.reader`. The model gets the masked content. Each task uses its own random AES-256-GCM key, and Veilkit keeps the key and ciphertext in the creating process's memory. Task handles are scoped to their task and intended for trusted app components. Use process permissions separately when running untrusted code. [OWASP Cryptographic Storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
@@ -113,7 +119,9 @@ By default, the task stores only selected text or cell values, span offsets for 
 
 ## Choose what to veil
 
-Calls without a policy use the original rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
+Calls without a policy use the built-in rules for email, Korean phone and registration numbers, payment cards, IPv4 and IPv6, and context-based Korean account and passport matches. Pass a reusable `DetectionPolicy` to select more rules in an application.
+
+The Korean phone rules include `070` internet numbers and hyphenated `15xx`, `16xx`, and `18xx` national service numbers. These formats also apply when the policy includes `KR`. [Korean detection measurements](PERFORMANCE.md#korean-phone-and-financial-detection)
 
 ```python
 from veilkit import DetectionPolicy, detect, unveil, veil
@@ -156,12 +164,18 @@ The candidates use half-open offsets into the original Python string and stop at
 
 | Region | Selected formats |
 | --- | --- |
-| `KR` | Korean phone, resident registration, business registration, and contextual account and passport rules |
+| `KR` | Korean phone, resident registration, business registration, and contextual account, card, and passport rules |
 | `EU` | EU and EEA IBAN lengths and checksums, supported international phone formats, labeled Irish PPSN, and Spanish DNI and NIE checksums |
 | `US` | Social Security numbers and North American phone numbers |
 | `UK` | UK phones and postcodes, National Insurance numbers, labeled NHS numbers, and GB IBANs |
 | `CA` | Canadian postcodes, North American phones, and labeled Social Insurance numbers |
 | `AU` | Australian phones and labeled tax file numbers |
+
+Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
+
+Use `DetectionPolicy(korean_finance=True)` in the KR region to enable the expanded account and card rules in text and document masking. They use number groups, nearby issuers and payment networks, and preserve explicit account fields. An explicit expiration date or quantity can stay visible when it follows a complete card number and the combined digits fail Luhn. The option defaults to `False` and uses built-in rules with no extra dependencies. [Public API accuracy and timing](PERFORMANCE.md#korean-phone-and-financial-detection)
+
+Select `US`, `CA`, or `AU` to use regional bank and credit union names for account detection. `UK` and `EU` use common account and routing cues. English cues are enabled by the selected regions and leave the default Korean profile unchanged. [Lexicon sources and rebuild](scripts/lexicons/README.md)
 
 The shared rules cover email, payment cards, IPv4, IPv6, and MAC addresses. English and Korean form labels cover names, addresses, birth dates and places, account and personal IDs, locations, and online identifiers such as cookies and device IDs. Label values extend to the next field or record separator, so commas inside a postal address stay with that value. Add field separators between phone numbers and nearby quantities, and apply whole-value veiling to selected fields after parsing when the output needs to remain serialized JSON.
 
@@ -174,6 +188,43 @@ The default email rule recognizes a subset of dotted Unicode mailboxes without a
 Install `[phone]` and pass `detector=PhoneMatcher("GB")` to add national formats for that region and explicit international numbers. `PhoneMatcher()` adds international numbers that start with `+`. Existing rules still apply. The separate libphonenumber qualification passed the UK geographic subset. It rejected the Ofcom drama mobile block. [Detection measurements](PERFORMANCE.md#international-detection)
 
 Pass an optional callable yielding `PiiMatch(start, end, kind)` to `detect`, `veil`, or a text-based document adapter as `detector=`. It receives the original text unit, using half-open Python string offsets. A policy's explicit `kinds` also filters callback results. An overlapping match merges with the existing detections. A callback span that crosses a stored token boundary raises `ValueError`.
+
+### Load masking rules from your application database
+
+Store the regex source and XLSX scope per user, organization, or template. Load the rule for the authorized scope and compile the pattern once before passing a detector to VeilKit. This example assumes that the application has already loaded `rule`, validated it, and opened a VeilKit keyset store.
+
+```python
+import re
+
+from veilkit import PiiMatch
+from veilkit.documents import xlsx
+
+# Example record loaded from the application database.
+rule = {
+    "pattern": r"\bCUST-[0-9]{6}\b",
+    "sheet": "Customers",
+    "rows": [2, 1000],
+    "columns": [2, 2],
+}
+pattern = re.compile(rule["pattern"])
+
+def detector(text):
+    for match in pattern.finditer(text):
+        if match.start() < match.end():
+            yield PiiMatch(match.start(), match.end(), "CUSTOM")
+
+scope = {
+    "sheet": rule["sheet"],
+    "rows": tuple(rule["rows"]),
+    "columns": tuple(rule["columns"]),
+}
+preview = xlsx.preview(source_bytes, **scope, detector=detector)
+result = xlsx.veil(source_bytes, store, **scope, detector=detector)
+```
+
+The rule scans B2:B1000 on `Customers`. Preview reports the cell address and offsets. For a position-only rule that covers every populated cell in the range, use `mode="all_cells"` with the default openpyxl engine. In PII mode, identical identifiers detected in scope may also be masked elsewhere in the workbook.
+
+The application database stores rules and their revisions. Keep the result's `keyset_id` with the masked output and retain the corresponding keyset for restoration. Restoration uses that keyset after the app edits a rule. Validate regex syntax and limit execution time for patterns supplied by users.
 
 ### Review text before veiling
 
@@ -287,9 +338,9 @@ Install `./packages/veilkit[pdf,encryption]` and import `pdf` from `veilkit.docu
 
 ### Review OCR regions
 
-Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. To recognize Korean alongside English, install both language models and select `ocr.Tesseract(languages="eng+kor")`. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
+Install `[image]` for image OCR and `[pdf,image]` for PDF OCR. With Tesseract and the selected language data on the machine, call `pdf.preview_ocr(data, recognizer=ocr.Tesseract())` or `image.preview_ocr(data, recognizer=ocr.Tesseract())`. Import `ocr` from `veilkit`. For Korean forms, install both language models and select `ocr.Tesseract(languages="eng+kor")`. Pass `policy=DetectionPolicy(languages=("ko",))` to look for labeled Korean fields. For fields spread across a form, try `page_segmentation=11` on the recognizer and review the resulting regions. A custom recognizer can accept a normalized PNG and yield `ocr.Word` values in reading order.
 
-Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. The preview adds two rendered pixels of padding by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
+Each result contains the kind, a region and optional confidence on a 0–1 scale. Custom detectors should use fixed categories for `kind`. PDF regions use displayed page units and zero-based page numbers. Image regions use orientation-corrected pixels. After reviewing the regions, pass the selected ones to `redact` or `veil` for the same source bytes. PDF `pages` selects pages for OCR. PDF output still processes the entire file under the document limits. An empty list of matches can also mean OCR missed the text. PDF preview adds four rendered pixels of padding by default. Increase `padding` for fuzzy edges or reduce it when labels sit close to values. Image preview adds two pixels by default. For images, pass `padding=0` to `redact` or `veil` to apply the reviewed bounds as-is.
 
 ### Veil XLSX data rows
 
@@ -300,7 +351,7 @@ masked = xlsx.veil(source_xlsx, store, mode="all_cells", header_rows=1)
 restored = xlsx.unveil(masked.data, masked.keyset_id, store)
 ```
 
-With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Set `sheet`, `rows`, or `columns` to narrow the scope. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
+With the default openpyxl engine, `mode="all_cells"` veils every populated cell below the headers, including numbers, dates, booleans, errors, and formulas. Set `header_rows=0` and omit `sheet`, `rows`, and `columns` to include the first row and every worksheet. `unveil` restores the value and its cell type from each complete token. Where needed, it adjusts the number format to preserve the restored type. Review comments, links, validation dropdowns, chart caches, and other workbook metadata separately before sharing.
 
 `mode="all"` covers whole text cells. In detection mode, `numbers=True` also veils numeric cells with openpyxl when the policy includes the `NUMBER` category. The optional umya and bulk engines apply detection options to text cells.
 

@@ -102,6 +102,10 @@ class DetectionTests(unittest.TestCase):
             ("전화 +82-10-0000-0000", "PHONE", "+82-10-0000-0000"),
             ("전화 (02) 0000-0000", "PHONE", "(02) 0000-0000"),
             ("전화 +82 (2) 0000-0000", "PHONE", "+82 (2) 0000-0000"),
+            ("전화070-0000-0000으로", "PHONE", "070-0000-0000"),
+            ("전화 +82 (70) 0000-0000", "PHONE", "+82 (70) 0000-0000"),
+            ("전화 +82-070-0000-0000", "PHONE", "+82-070-0000-0000"),
+            ("대표번호 1588-0000", "PHONE", "1588-0000"),
             ("계좌 123-45-67890", "ACCOUNT", "123-45-67890"),
             ("여권 M00000000", "PASSPORT", "M00000000"),
             ("IP 192.0.2.1.", "IP", "192.0.2.1"),
@@ -120,6 +124,41 @@ class DetectionTests(unittest.TestCase):
                 "900000-000229-3000000"
             ),
             [],
+        )
+
+    def test_non_geographic_phone_leaves_order_ids_and_number_fragments_alone(self):
+        for text in (
+            "주문번호: 1588-0000",
+            "계좌번호: 070-0000-0000",
+            "tracking code: 1644-0000",
+            "1588-1600년",
+            "1600-1700년의 기록입니다.",
+            "가격 1500-2000원까지 지원합니다.",
+            "가격 1500-2000원짜리 상품입니다.",
+            "2024-1588-0000",
+            "1588-0000-2024",
+            "https://example.test/1588-0000",
+            "1588-0000ABC",
+            "９070-0000-0000",
+            "070-000-0000",
+            "1422-0000",
+        ):
+            with self.subTest(text=text):
+                self.assertNotIn("PHONE", {match.kind for match in detect_pii(text)})
+
+    def test_preserves_account_spans_and_phone_punctuation(self):
+        account = "신한은행 070-0000-0000"
+        text = f"계좌: {account}\n1. 1588-0000: 1번\n2. 070-0000-0000일 수 있습니다."
+        self.assertEqual(
+            [(hit.kind, text[hit.start:hit.end]) for hit in detect_pii(text)],
+            [("ACCOUNT", account), ("PHONE", "1588-0000"), ("PHONE", "070-0000-0000")],
+        )
+
+    def test_non_geographic_phone_overrides_generic_number(self):
+        text = "070-0000-0000, 1588-0000, 수량 42"
+        self.assertEqual(
+            [(hit.kind, text[hit.start : hit.end]) for hit in detect(text, numbers=True)],
+            [("PHONE", "070-0000-0000"), ("PHONE", "1588-0000"), ("NUMBER", "42")],
         )
 
     def test_covers_a_longer_account_overlapping_a_phone(self):

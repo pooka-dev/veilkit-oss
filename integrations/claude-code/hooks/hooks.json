@@ -1,0 +1,16 @@
+{
+  "description": "Restore the terminal display through the local VeilKit gateway.",
+  "hooks": {
+    "MessageDisplay": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/display.py\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

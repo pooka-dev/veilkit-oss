@@ -1,0 +1,12 @@
+term	strength	category	region	source_id
+계좌	strong	account_hint	*	legacy
+입금	strong	account_hint	*	legacy
+송금	strong	account_hint	*	legacy
+이체	strong	account_hint	*	legacy
+은행	strong	account_hint	*	legacy
+뱅크	strong	account_hint	*	legacy
+account	strong	account_hint	*	legacy
+acct	strong	account_hint	*	legacy
+iban	strong	account_hint	*	legacy
+여권	strong	passport_hint	*	legacy
+passport	strong	passport_hint	*	legacy

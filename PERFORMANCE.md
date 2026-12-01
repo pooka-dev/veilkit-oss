@@ -2,7 +2,157 @@
 
 [English README](README.md) · [한국어 README](README.ko.md)
 
-These synthetic benchmarks were run on November 27–28, 2026. The tables cover paths available in the open-source build. The timings describe the measured fixtures and machine.
+The document fixtures were measured on November 27–28, 2026. The Korean detection results below were measured on December 1, 2026. The tables describe the tested inputs and environment.
+
+## Korean phone and financial detection
+
+These results use the public Python detector on the pinned KDPII test split. An exact match requires the correct type and both original boundaries. The expanded account and card rules use `DetectionPolicy(regions=("KR",), korean_finance=True)`. Phone coverage applies to both default and opt-in detection.
+
+| Type | Previous KR finance recall | Current KR finance recall | Current exact precision |
+| --- | ---: | ---: | ---: |
+| Bank account | 591/654 (90.37%) | 653/654 (99.85%) | 97.46% |
+| Payment card | 608/671 (90.61%) | 665/671 (99.11%) | 99.55% |
+| Fixed, internet and national service phone | 577/581 (99.31%) | 577/581 (99.31%) | — |
+| Mobile phone | 506/506 (100%) | 506/506 (100%) | — |
+
+The default profile produced the same original spans as before the financial change on all 43,442 test sentences. The expanded profile added 119 exact matches and preserved existing exact matches and non-financial spans. E0, CP-04 and the 22 synthetic confounders produced the same outputs. KDPII was also used during development. [Korean results and reproduction](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+On macOS 26.5.2 ARM64, Apple M2 Pro and CPython 3.12.7, the recheck alternated the opt-in detector at `033b4b5` and `1dd1053` for 25 pairs after two warmups. Time covers detection on in-memory strings. P95 uses nearest rank. Positive changes indicate longer elapsed time.
+
+| Input | Previous → current p50 | Previous → current p95 | p50 change |
+| --- | ---: | ---: | ---: |
+| KDPII test, 43,442 sentences | 487.04 → 504.16 ms | 518.26 → 540.87 ms | +3.5% |
+| E0 holdout, 2,160 inputs | 408.04 → 459.20 ms | 425.64 → 527.56 ms | +12.5% |
+| CP-04, 120 inputs | 1.53 → 1.54 ms | 1.70 → 1.62 ms | +0.6% |
+| Dense finance text, 84 KB | 97.81 → 114.35 ms | 102.92 → 139.66 ms | +16.9% |
+| Mixed text, approximately 120 KB | 99.47 → 103.93 ms | 104.70 → 113.09 ms | +4.5% |
+| Numeric chain, 6,400 groups | 21.89 → 21.98 ms | 22.28 → 22.61 ms | +0.4% |
+
+Public API round trips with KR finance enabled used 20 pairs after two warmups. The timer includes masking, writing the encrypted SQLite keyset and restoration. The fixtures cover account and card spans, Korean phone, a visible quantity and a valid trailing card digit that must be masked and restored.
+
+| Input | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: |
+| Text, five lines | 0.83 → 1.04 ms | 1.07 → 1.43 ms |
+| XLSX, five text cells in one targeted column | 11.68 → 12.25 ms | 14.80 → 14.19 ms |
+
+### Regression recheck
+
+The default policies at `033b4b5` and `1dd1053` returned identical spans on KDPII, E0 and CP-04. Both snapshots passed the package suite with one optional NER skip (345 and 349 passed), the full 10,000-case synthetic privacy corpus, and all 23 KDPII harness tests. Package suite runtime was 18.42 → 18.01 s in one run per snapshot. A separate isolated wheel check ran the current public detector and text round trip without benchmark code or data. [Test commands](README.md#develop)
+
+| Default detector input | Pairs | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: | ---: |
+| KDPII test | 25 | 168.98 → 169.73 ms | 174.22 → 175.50 ms |
+| E0 holdout | 25 | 270.75 → 270.36 ms | 274.59 → 307.69 ms |
+| E0 holdout, repeat | 25 | 267.90 → 268.07 ms | 283.73 → 276.16 ms |
+| 1 MiB, no matches | 60 | 7.29 → 7.26 ms | 7.57 → 7.49 ms |
+| 1 MiB, one late email, repeat | 60 | 6.98 → 7.00 ms | 7.58 → 7.46 ms |
+| 1 MiB, dense email, repeat | 30 | 317.19 → 317.60 ms | 416.75 → 421.20 ms |
+| Korean prose fixture, 10,000 characters | 20 | 2.80 → 2.81 ms | 2.88 → 2.94 ms |
+| Mixed text, approximately 120 KB, repeat | 30 | 39.08 → 39.12 ms | 132.96 → 132.09 ms |
+
+The first runs measured 8.40 → 7.73 ms p50 and 19.19 → 22.77 ms p95 for one late email, 333.43 → 359.77 ms p50 for dense email, and 40.76 → 137.08 ms p95 for mixed text. Their repeats show how much the measured differences moved between runs. The repeats for dense email and mixed text also showed small differences in process CPU time. With Korean prose enabled under the KR, US and UK policy, the 10,000-character input took 7.97 → 8.04 ms p50 and 8.36 → 8.31 ms p95. [Fixed text fixtures](benchmarks/ko_prose/benchmark.py)
+
+The cumulative comparison from before the phone change (`caecc50` → `1dd1053`, 25 pairs) measured default p50 increases of 9.6% on KDPII (165.37 → 181.22 ms) and 6.6% on E0 (264.66 → 282.25 ms). KDPII exact recall for fixed, internet and national service phone went from 540/581 (92.94%) to 577/581 (99.31%). Mobile stayed at 506/506.
+
+The repeated-name Office benchmark times masking and the plaintext SQLite write. Every masked and restored output was checked outside the timer. A separate synthetic workbook contains 20,000 data rows, eight columns, and one email per row in the first column. Its round trip uses `mode="pii"` with only that column selected, and includes encryption, reopening the keyset store, and restoration. Masked and restored cell values were checked outside the timer. [Repeated-name fixtures](benchmarks/office_repeats/measure.py)
+
+| Workload | Pairs | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: | ---: |
+| DOCX repeated names, 6,000 paragraphs, repeat | 15 | 0.200 → 0.204 s | 0.262 → 0.270 s |
+| XLSX repeated names, 20,000 rows | 5 | 0.854 → 0.859 s | 0.858 → 0.886 s |
+| XLSX round trip, openpyxl | 5 | 7.762 → 7.747 s | 9.274 → 8.408 s |
+| XLSX round trip, umya | 5 | 7.760 → 7.840 s | 7.962 → 8.207 s |
+
+The first five-pair DOCX run took 0.194 → 0.209 s p50. With five pairs, p95 is the slowest sample. The 32 KiB loopback gateway benchmark measured overhead relative to a direct request for each snapshot over 60 pairs. Added time was 6.35 → 6.41 ms p50 and 6.89 → 6.97 ms p95. [Loopback fixture](benchmarks/llm_gateway/latency.py)
+
+### Detector optimizations
+
+The paired comparison uses `ae30a7a` as the baseline on the same macOS ARM64 host and CPython 3.12.7. Detection runs in the first table alternate snapshots on the same in-memory strings for 25 pairs after two warmups. The 1 MiB clear and late-email fixtures use 60 pairs and ten warmups. Dense email uses 20 pairs and two warmups, and the dense-finance repeat uses 30 pairs and two warmups. [Fixed text fixtures](benchmarks/ko_prose/benchmark.py) · [Korean corpora](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+- Phone matching exposes the literal prefixes to the regex engine so it can skip unrelated characters. The median candidate scan for non-geographic numbers took 1.38 → 0.63 ms on 1,385 KDPII inputs and 13.98 → 3.13 ms on 1,449 E0 inputs (30 pairs). Number boundaries, identifier checks and collision precedence are unchanged.
+- Institution lookup normalizes each word once per phrase and skips the particle-stripping loop when the word has no known suffix. It still returns offsets in the original input.
+- The financial option rejects impossible digit groupings before scanning their surrounding record. It builds overlap indexes only when a proposal exists and counts digits only when an established match contains multiple numeric runs.
+
+| Detection input | Policy | Previous → current p50 | Previous → current p95 | p50 change |
+| --- | --- | ---: | ---: | ---: |
+| KDPII test | Default | 176.76 → 165.16 ms | 211.09 → 190.40 ms | −6.6% |
+| E0 holdout | Default | 271.86 → 249.47 ms | 288.27 → 277.01 ms | −8.2% |
+| 1 MiB, no matches | Default | 7.01 → 7.01 ms | 7.23 → 7.20 ms | 0.0% |
+| 1 MiB, one late email | Default | 6.99 → 7.01 ms | 7.16 → 7.21 ms | +0.3% |
+| 1 MiB, dense email | Default | 317.16 → 320.31 ms | 361.71 → 369.22 ms | +1.0% |
+| KDPII test | KR finance | 503.82 → 488.24 ms | 545.33 → 497.31 ms | −3.1% |
+| E0 holdout | KR finance | 447.64 → 413.29 ms | 482.74 → 422.73 ms | −7.7% |
+| Dense finance text, 84 KB | KR finance | 110.27 → 88.11 ms | 114.94 → 130.51 ms | −20.1% |
+| Dense finance text, 84 KB, repeat | KR finance | 113.46 → 91.24 ms | 123.26 → 94.76 ms | −19.6% |
+
+The first dense-finance run measured a higher p95 and the 30-pair repeat measured a lower p95. On mixed 120 KB text, the first p95 was 42.37 → 89.88 ms for default detection and 115.62 → 137.27 ms with KR finance enabled. The 30-pair repeats measured 39.02 → 39.19 ms p50 and 42.51 → 44.71 ms p95 by default, and 100.76 → 96.39 ms p50 and 109.19 → 102.79 ms p95 with KR finance enabled.
+
+For each of seven policies, both snapshots returned identical types and offsets on KDPII test, E0 holdout, CP-04 and 12,000 seeded synthetic boundary cases. The policies covered default, KR finance, finance with account-only or card-only filters, phone plus generic numbers, multiple regions, and Korean prose. Exact KDPII recall remains 653/654 for accounts, 665/671 for cards and 577/581 for fixed, internet and national service phone.
+
+In a separate 25-pair comparison with `caecc50` from before the telephone coverage expansion, default p50 was 159.19 → 160.36 ms on KDPII (+0.7%) and 262.04 → 257.09 ms on E0 (−1.9%). The 10,000-character Korean prose workload with the prose option enabled took 7.98 → 8.00 ms p50 against `ae30a7a` over 20 pairs.
+
+| Workload | Pairs | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: | ---: |
+| DOCX repeated names, 6,000 paragraphs | 5 | 208.91 → 208.42 ms | 236.54 → 233.29 ms |
+| XLSX repeated names, 20,000 rows | 5 | 865.25 → 868.50 ms | 921.59 → 902.15 ms |
+| KR finance XLSX round trip, five text cells | 20 | 12.16 → 12.18 ms | 12.83 → 12.80 ms |
+| KR finance text round trip, five lines | 20 | 0.80 → 0.82 ms | 1.11 → 0.98 ms |
+| Gateway overhead, 32 KiB loopback request | 60 | 7.04 → 6.73 ms | 11.35 → 7.99 ms |
+
+The repeated Office inputs time masking and the plaintext SQLite write. The small finance inputs include encryption and restoration. A separate profile of a 20,000-row openpyxl round trip showed that workbook loading, serialization and XML inspection account for most of the runtime. Gateway pairs alternate a direct and a relayed request within each snapshot and time the difference. The Office and gateway implementations were untouched by this detector change. [Office fixture](benchmarks/office_repeats/measure.py) · [Loopback fixture](benchmarks/llm_gateway/latency.py)
+
+The package suite passed 349 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII harness tests passed. [Test commands](README.md#develop)
+
+### Default detection follow-up
+
+The detector reuses its ASCII digit check to skip the non-geographic phone scan for text without ASCII digits. For long text, it can also rule out financial institution cues in the existing candidate windows before scanning the whole text. The document-wide lookup handles possible nearby cues, ambiguous Unicode windows, and inputs that exhaust the local check budget.
+
+The recheck ran `develop` (`3484514`), the previous PR head (`ead7ade`), and the updated code in a shuffled order per round after two warmup rounds on macOS ARM64, Apple M2 Pro, and CPython 3.12.7. Measurements are elapsed milliseconds. [Fixed text fixtures](benchmarks/ko_prose/benchmark.py) · [Korean corpora](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+| Default detection workload | Rounds | p50, develop → previous PR → updated | p95, develop → previous PR → updated |
+| --- | ---: | ---: | ---: |
+| KDPII test | 24 | 125.75 → 158.83 → 154.01 | 136.03 → 161.49 → 155.48 |
+| E0 holdout | 24 | 196.48 → 245.77 → 242.17 | 215.92 → 263.77 → 286.93 |
+| 1 MiB, no matches | 60 | 5.12 → 6.92 → 5.16 | 5.40 → 7.34 → 5.36 |
+| 1 MiB, one late email | 60 | 5.14 → 6.97 → 5.10 | 5.31 → 7.22 → 5.30 |
+| Korean prose fixture without numbers | 20 | 0.54 → 0.95 → 0.53 | 0.57 → 1.06 → 0.58 |
+| Dense numeric text without financial cues | 20 | 19.22 → 21.49 → 21.54 | 20.03 → 21.93 → 22.52 |
+
+Median default latency is still 22.5% higher on KDPII and 23.3% higher on E0 than on `develop`. On default dense finance text it was 17.88 → 40.03 → 40.26 ms. With KR finance enabled, the follow-up measured 418.04 → 411.69 ms p50 on E0 and 11.14 → 11.22 ms p50 for the encrypted five-cell XLSX round trip.
+
+In a 25-round E0 repeat, the default p50 was 248.65 → 244.14 ms and p95 was 261.63 → 271.72 ms from the previous PR head to the update. The local cue check reduced the repeat p50 from 251.26 ms when disabled to 244.14 ms when enabled. E0 p95 increased in both runs.
+
+The updated detector returned identical types and offsets to `ead7ade` under seven policies on KDPII test, E0, CP-04, and 12,000 seeded synthetic inputs plus their long-prefixed variants. A targeted test covers fullwidth institution names, Korean particles, and detection after the candidate budget is exhausted. The package suite passed 350 tests with one optional NER skip. The full 10,000-case synthetic privacy corpus, 41 benchmark tests, and the offline build passed. [Test commands](README.md#develop)
+
+### KDPII, E0, and XLSX recheck
+
+Four account and card candidate patterns now expose their required first ASCII digit to the regex engine. The patterns keep the same Unicode decimal boundaries, digit widths and captured separators. The four prototype patterns produced identical match offsets and capture groups on 50,000 generated boundary inputs. [Korean corpus and scoring procedure](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+Timings use 25 measured rounds with two warmups per snapshot on Apple M2 Pro with macOS ARM64 and CPython 3.12.7. Each round shuffled `develop` (`3484514`), the previous PR (`9751dc2`), and the updated code on the same inputs. The opt-in policy timings compare the previous PR and the updated code.
+
+| Default detection workload | p50, develop → previous PR → updated | p95, develop → previous PR → updated |
+| --- | ---: | ---: |
+| KDPII test, 43,442 inputs | 132.48 → 161.52 → 153.43 ms | 208.82 → 216.39 → 187.84 ms |
+| E0 holdout, 2,160 inputs | 199.53 → 245.72 → 210.16 ms | 239.40 → 274.13 → 261.95 ms |
+
+Compared with the previous PR, median default latency fell by 5.0% on KDPII and 14.5% on E0. The remaining median difference from `develop` is +15.8% on KDPII and +5.3% on E0. With KR finance enabled, E0 p50 was 414.29 → 377.81 ms and p95 was 446.66 → 414.18 ms.
+
+Exact spans on KDPII, E0 and CP-04 matched the previous PR in the default and KR finance profiles. KDPII exact recall counts follow.
+
+| KDPII label | Develop default | Updated default | Updated KR finance |
+| --- | ---: | ---: | ---: |
+| Account | 2/654 | 472/654 | 653/654 |
+| Card | 37/671 | 91/671 | 665/671 |
+| Fixed, internet and national service phone | 540/581 | 577/581 | 577/581 |
+| Mobile phone | 506/506 | 506/506 | 506/506 |
+
+On E0, both default profiles found 3,372/12,800 exact spans. The updated explicit KR finance profile found 5,588/12,800. The same 76 of 14,400 public annotations overlapped a prediction in each profile.
+
+XLSX used a synthetic two-sheet workbook with eight labelled spans and six negative controls. With openpyxl and umya, default PII mode masked five exact spans and two shorter spans and missed one. The KR finance policy masked all eight exact spans and left all six negative cells clear. The scoped PII run also masked the same email on a hidden sheet. The run reopened the encrypted SQLite keyset and restored original cell values and types. Checks inspected parsed XML and relationship content for the selected originals.
+
+In `mode="all"`, openpyxl masked the 14 selected text cells. In `mode="all_cells"`, it masked 70 selected cells including numbers, dates, booleans and formulas. Both runs restored the original values and types, and `token_mode="length"` restored the original workbook bytes. Native bulk verified eight token-bearing cells, removal of the corresponding originals from XML, and value restoration. A custom regex was verified on a single selected cell. [XLSX options](README.md#veil-xlsx-data-rows)
+
+On the 20,000-row, eight-column XLSX with one email per row, the openpyxl PII round trip took 7.22 s p50 on `develop` and 7.44 s on the update. Three pairs followed one warmup pair. The timer includes masking the first column, encrypted SQLite writing and reopening, and restoration. Every sample preserved the header and the other seven columns and restored all original cell values. The package suite passed 351 tests, including all 52 XLSX tests, with one optional NER skip. The full 10,000-case synthetic privacy corpus and all 23 KDPII benchmark tests passed. [Test commands](README.md#develop)
 
 ## Latency on macOS
 
