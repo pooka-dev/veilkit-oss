@@ -29,7 +29,13 @@ _CONTEXTS = (
 )
 
 # Literal checksum fixtures keep the oracle independent of runtime validators.
+# Card suffixes follow "4" plus ten zeros; zero-prefix suffixes follow eleven zeros.
 _CARD_SUFFIXES = (
+    "00002", "00010", "00028", "00036", "00044", "00051", "00069", "00077",
+    "00085", "00093", "00101", "00119", "00127", "00135", "00143", "00150",
+    "00168", "00176", "00184", "00192",
+)
+_ZERO_PREFIX_SUFFIXES = (
     "00000", "00018", "00026", "00034", "00042", "00059", "00067", "00075",
     "00083", "00091", "00109", "00117", "00125", "00133", "00141", "00158",
     "00166", "00174", "00182", "00190",
@@ -54,7 +60,7 @@ def _specimens(n: int) -> Iterator[tuple[str, tuple[Fragment, ...]]]:
     account = f"12-34-{n:06d}"
     rrn_tail = f"{3 + n % 2}{n:06d}"
     biz = "000-00-" + _BUSINESS_SUFFIXES[n]
-    card = "0" * 11 + _CARD_SUFFIXES[n]
+    card = "4" + "0" * 10 + _CARD_SUFFIXES[n]
     sep = ("-", ".", " ", "\t")[n % 4]
     card_sep = ("-", " ")[n % 2]
     area = ("02", "031", "042", "051", "061")[n % 5]
@@ -68,6 +74,8 @@ def _specimens(n: int) -> Iterator[tuple[str, tuple[Fragment, ...]]]:
     yield "card_compact", (("CARD", card),)
     yield "card_grouped", (("CARD", card_sep.join(card[i:i + 4] for i in range(0, 16, 4))),)
     yield "card_checksum", (_wrong_check_digit(card),)
+    # Checksum-valid, but no card network issues numbers starting with 0.
+    yield "card_network_prefix", ("0" * 11 + _ZERO_PREFIX_SUFFIXES[n],)
     yield "mobile", (mobile,)
     yield "mobile_international", (("PHONE", f"+82{sep}10{sep}000{sep}{n:04d}"),)
     yield "landline", (("PHONE", f"({area}){sep}000{sep}{n:04d}"),)

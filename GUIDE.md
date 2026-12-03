@@ -125,7 +125,7 @@ The candidates use half-open offsets into the original Python string and stop at
 | `CA` | Canadian postcodes, North American phones, and labeled Social Insurance numbers |
 | `AU` | Australian phones and labeled tax file numbers |
 
-Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
+Korean bank and card issuer names can supply context on either side of a number. A strong bank cue or an explicit account label enables space-separated account numbers. An adjacent issuer name shares the masked span with the number, while Korean particles stay visible. A 16-digit number that fails Luhn is recognized as a card only beside a strong card cue. The same applies to a Luhn-valid number that does not start with 2–6 or 9, the first digits that card networks use, such as a 13-digit millisecond timestamp. [KDPII baseline and evaluation](benchmarks/kdpii/README.ko.md)
 
 Use `DetectionPolicy(korean_finance=True)` in the KR region to enable the expanded account and card rules in text and document masking. They use number groups, nearby issuers and payment networks, and preserve explicit account fields. An explicit expiration date or quantity can stay visible when it follows a complete card number and the combined digits fail Luhn. The option defaults to `False` and uses built-in rules with no extra dependencies. [Public API accuracy and timing](PERFORMANCE.md#korean-phone-and-financial-detection)
 
