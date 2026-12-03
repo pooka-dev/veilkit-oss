@@ -144,6 +144,19 @@ class XlsxTests(unittest.TestCase):
         self.assertEqual(masked.active["C2"].value, "범위 밖")
         self.assertEqual(xlsx.unveil(result.data, result.keyset_id, self.store), source)
 
+    def test_rewritten_workbook_bytes_do_not_depend_on_the_clock(self):
+        self.sheet["A1"] = "연락 user@example.org"
+        source = _serialize(self.workbook)
+        result = xlsx.veil(source, self.store)
+        later = datetime.now() + timedelta(hours=1)
+        with (
+            patch("time.time", return_value=later.timestamp()),
+            patch("openpyxl.writer.excel.datetime") as clock,
+        ):
+            clock.datetime.now.return_value = later
+            restored = xlsx.unveil(result.data, result.keyset_id, self.store)
+        self.assertEqual(restored, source)
+
     def test_length_masks_typed_cells_and_restores_the_original_workbook_bytes(self):
         self.sheet.append(["이름", "금액", "검사", "수식", "배열"])
         self.sheet.append(["홍예시", -12.5, True, "=B2*2"])

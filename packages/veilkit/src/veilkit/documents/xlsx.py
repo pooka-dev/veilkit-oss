@@ -8,6 +8,7 @@ from functools import partial
 from io import BytesIO
 from math import isfinite
 from typing import Literal
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from openpyxl import load_workbook
 from openpyxl.cell.cell import Cell
@@ -20,6 +21,7 @@ from openpyxl.styles.numbers import (
 )
 from openpyxl.utils.datetime import to_excel
 from openpyxl.workbook import Workbook
+from openpyxl.writer.excel import ExcelWriter
 
 from .._detection import Detector, DictionaryMatcher, _uses_numbers
 from .._edits import EditText, apply_edits
@@ -180,10 +182,25 @@ def _selected_cells(
                 yield number, cell
 
 
-def _save(workbook: Workbook) -> bytes:
+class _Archive(ZipFile):
+    """Give rewritten parts the source timestamps instead of the current time."""
+
+    def __init__(self, file: BytesIO, source: bytes) -> None:
+        with ZipFile(BytesIO(source)) as archive:
+            self._times = {item.filename: item.date_time for item in archive.infolist()}
+        super().__init__(file, "w", ZIP_DEFLATED, allowZip64=True)
+
+    def open(self, name, mode="r", pwd=None, *, force_zip64=False):
+        if mode == "w" and isinstance(name, ZipInfo):
+            name.date_time = self._times.get(name.filename, (1980, 1, 1, 0, 0, 0))
+        return super().open(name, mode, pwd, force_zip64=force_zip64)
+
+
+def _save(workbook: Workbook, source: bytes) -> bytes:
     _prepare_workbook_for_write(workbook)
     output = BytesIO()
-    workbook.save(output)
+    # Workbook.save also stamps the current time as the modified property.
+    ExcelWriter(workbook, _Archive(output, source)).save()
     result = output.getvalue()
     check_zip(result)
     return result
@@ -217,7 +234,7 @@ def _rewrite(
             cell.value = updated
             # openpyxl can infer formulas or errors from restored strings.
             cell.data_type = "s"
-        return _save(workbook)
+        return _save(workbook, data)
     finally:
         workbook.close()
 
