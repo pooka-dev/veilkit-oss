@@ -2,7 +2,7 @@
 
 [English README](README.md) · [한국어 README](README.ko.md)
 
-The document fixtures were measured on November 27–28, 2026. The Korean detection results below were measured on December 1, 2026. The tables describe the tested inputs and environment.
+The document fixtures were measured on November 27–28, 2026. The Korean detection results below were measured on December 1, 2026. The Windows rerun was measured on December 3, 2026. The tables describe the tested inputs and environment.
 
 ## Korean phone and financial detection
 
@@ -198,6 +198,63 @@ The text workloads timed detection on Python strings already in memory and used 
 | SQLite | 128 | Reopen and read | 0.373 ms |
 
 Each SQLite workload used 20 samples and three warmups with application-layer AES-256-GCM. The public quickstart uses SQLite. Callers pass the store to the masking and restoration APIs.
+
+## Latency on Windows
+
+The Windows rerun used **Windows 11 Pro x64 (build 26200), AMD Ryzen 7 5700X** with eight cores and 48 GB of memory. The runtime was CPython 3.12.16 (MSVC build) with the locked dependencies and native wheels built from the same checkout. The source was `6236c79`, which has the same detector as `a75a8f8`. Defender real-time protection was on. The power plan was Power saver with processor boost active. In the first pass, processor utility was below 3% when most workloads started and 12–15% before the gateway and XLSX round-trip runs. The second pass started some workloads at up to 48% utility.
+
+Each workload used the sample and warmup counts of the matching macOS rows unless a table states otherwise. Outside the timer, detection samples were compared with the first output and round-trip samples with the original input. The repeated-name Office and gateway scripts check only that each call succeeds. P95 uses nearest rank. The workloads ran in two consecutive passes, and the tables show the first pass unless noted. The macOS values repeat the closest earlier rows in this report. They come from other commits and runs, so the comparison is approximate.
+
+### Detection on Windows
+
+| Fixed text workload | Default p50 / p95 | KR, US and UK p50 / p95 | With Korean prose p50 / p95 | macOS default p50 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 MiB, no matches | 3.28 / 4.24 ms | 247.51 / 291.29 ms | 246.11 / 254.28 ms | 5.16 ms |
+| 1 MiB, one late email | 3.40 / 6.54 ms | 246.99 / 322.38 ms | 250.64 / 320.76 ms | 5.10 ms |
+| 1 MiB, dense email | 289.29 / 336.66 ms | 617.64 / 682.97 ms | 647.11 / 704.06 ms | 320.31 ms |
+| Korean prose fixture, 10,000 characters | 1.89 / 1.94 ms | 5.37 / 5.99 ms | 8.02 / 9.14 ms | 2.81 ms |
+
+The 1 MiB clear and late-email inputs used 60 runs after ten warmups. The others used 20 runs after two warmups. In the second pass, default dense email took 329.52 ms p50 and the other default rows moved by at most 0.14 ms. On macOS, the 10,000-character input with Korean prose enabled took 8.04 ms p50. Peak working set was 42.1 MiB for the default process and 49.6 MiB with three regions. [Fixed text fixtures](benchmarks/ko_prose/benchmark.py)
+
+| Detection input | Policy | Rounds | Windows p50 / p95 | Second pass p50 | macOS p50 / p95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| KDPII test, 43,442 inputs | Default | 25 | 219.33 / 313.31 ms | 225.56 ms | 153.43 / 187.84 ms |
+| KDPII test, 43,442 inputs | KR finance | 25 | 732.98 / 794.41 ms | 784.31 ms | 488.24 / 497.31 ms |
+| CP-04, 120 inputs | Default | 25 | 0.66 / 0.99 ms | 1.16 ms | — |
+| CP-04, 120 inputs | KR finance | 25 | 1.88 / 2.56 ms | 3.59 ms | 1.54 / 1.62 ms |
+| Mixed text, approximately 120 KB | Default | 30 | 44.27 / 62.71 ms | 43.15 ms | 39.19 / 44.71 ms |
+| Mixed text, approximately 120 KB | KR finance | 30 | 122.97 / 135.71 ms | 118.93 ms | 96.39 / 102.79 ms |
+
+Each round followed two warmups and ran the public detector over in-memory strings. The macOS KDPII default row is from `a75a8f8`. The macOS KR finance row predates that commit's faster account and card scans. KDPII and CP-04 spans were identical in both passes. KDPII exact recall matched the macOS counts: 472/654 accounts and 91/671 cards by default, and 653/654 and 665/671 with KR finance. Both profiles found 577/581 fixed, internet and national service phone numbers and 506/506 mobile numbers. [Korean corpora](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+
+### Documents, keysets and gateway on Windows
+
+| Workload | Samples | Windows p50 / p95 | Other run p50 | macOS p50 / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| DOCX repeated names, 6,000 paragraphs | 15 | 0.317 / 0.429 s | 0.291 s | 0.204 / 0.270 s |
+| XLSX repeated names, 20,000 rows | 15 | 1.573 / 1.693 s | 1.549 s | 0.859 / 0.886 s |
+| XLSX round trip, openpyxl | 5 | 13.00 / 14.01 s | 14.58 s | 7.747 / 8.408 s |
+| XLSX round trip, umya | 5 | 13.04 / 13.73 s | 14.56 s | 7.840 / 8.207 s |
+| Gateway overhead, 32 KiB loopback request | 6 × 60 pairs | 8.60–10.26 / 9.50–18.08 ms | — | 6.41 / 6.97 ms |
+
+The repeated-name rows time masking and the plaintext SQLite write. They used 15 samples on Windows, where the macOS XLSX row used five pairs. [Repeated-name fixtures](benchmarks/office_repeats/measure.py) The XLSX round trip used a synthetic workbook with a header, 20,000 data rows, eight columns and a unique email in the first column. It applied `mode="pii"` to that column with an encrypted SQLite store, and timed masking, reopening the store and restoration after one warmup per engine. Masked emails, the other seven columns and the restored values were checked outside the timer. The table shows a dedicated rerun. In the full pass, samples ranged from 11.9 to 24.8 s. The gateway row gives the range over six processes. [Loopback fixture](benchmarks/llm_gateway/latency.py)
+
+| Storage workload | Samples | Windows p50 / p95 | macOS p95 |
+| --- | ---: | ---: | ---: |
+| SQLite keyset, 2 values, write | 20 | 4.84 / 5.44 ms | 0.369 ms |
+| SQLite keyset, 2 values, reopen and read | 20 | 1.62 / 1.77 ms | 0.204 ms |
+| SQLite keyset, 128 values, write | 20 | 4.95 / 5.23 ms | 0.590 ms |
+| SQLite keyset, 128 values, reopen and read | 20 | 1.76 / 1.97 ms | 0.373 ms |
+| 1 MiB text, no matches, mask | 20 | 14.74 / 15.51 ms | 6.74 ms |
+| 1 MiB text, no matches, restore | 20 | 2.08 / 2.58 ms | 0.71 ms |
+| 1 MiB text, one late email, mask | 20 | 15.99 / 18.58 ms | 7.21 ms |
+| 1 MiB text, one late email, restore | 20 | 2.60 / 2.87 ms | 1.02 ms |
+
+The keyset rows used three warmups with application-layer AES-256-GCM and synthetic email values. The write timer starts after the store is opened. The text rows used two warmups. Mask time includes detection, creating a new SQLite store file and the encrypted write. Restore time includes reopening the store. The macOS text rows come from the [international detector comparison](#international-detector-p95-on-macos).
+
+Compared with the macOS rows, the default fixed text workloads took 10–36% less time at p50. The corpus, Office and gateway workloads took 1.1–1.8 times as long. Encrypted SQLite keyset writes took about 5 ms regardless of size, 9–15 times the macOS P95. Detection accounts for about 3.3 ms of the 1 MiB mask time.
+
+This rerun did not cover the E0 holdout, whose evaluator and corpus are outside the repository. It also did not cover the dense finance and numeric chain inputs, the November document and image round trips, the five-line and five-cell KR finance round trips, or the container memory run, whose fixtures are not in the repository. `benchmarks/ko_prose/benchmark.py` imports the Unix `resource` module. The Windows run supplied the peak working set through a stand-in module.
 
 ## CPU-only memory on a macOS host
 
