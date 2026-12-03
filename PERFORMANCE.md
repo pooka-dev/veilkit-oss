@@ -268,6 +268,28 @@ The gateway change that accepts Claude Code's tool-use blocks was compared on th
 
 The follow-up fixture has a 17 KB system prompt, 15 tool definitions, a tool call that writes a synthetic phone number and email, and its result. The second shape adds `caller`, three tool definitions in `tool_addition` blocks and three `tool_removal` blocks. Each run checked outside the timer that neither synthetic value remained. Default fixed-text detection and the repeated-name Office runs, whose code did not change, stayed within run-to-run variation over two alternating rounds. [Loopback fixture](benchmarks/llm_gateway/latency.py) · [Tool-use fixture](benchmarks/llm_gateway/tool_request.py)
 
+### Attachments and web search in the gateway
+
+The change that omits or masks attachments and accepts tool search and web search blocks was compared on the same PC against `b81d31f`. The two snapshots ran in separate processes in alternating order.
+
+| Workload | Rounds | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: | ---: |
+| Gateway overhead, 32 KiB loopback request | 4 × 60 pairs | 9.14–9.49 → 9.28–9.71 ms | 10.27–24.35 → 10.51–22.06 ms |
+| `veil_request`, 39,573-byte follow-up without Claude Code blocks | 4 × 60 | 9.59–10.52 → 9.81–10.48 ms | 11.36–12.97 → 11.48–12.03 ms |
+| `veil_request`, 44,608-byte follow-up with Claude Code blocks | 4 × 60 | 11.71–12.71 → 12.59–13.05 ms | 12.79–16.73 → 13.66–17.00 ms |
+
+Attachment handling was timed on the current code with a Read tool result that holds a 900 × 260 PNG or a one-page PDF. Both files show four lines, including a synthetic email and phone number. Masking used Tesseract 5.4.0 with English data. A new conversation runs OCR. A repeated request in the same conversation reuses the masked copy.
+
+| Attachment workload | Runs | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| Omit the PNG | 60 | 0.10 ms | 0.18 ms |
+| Mask the PNG, new conversation | 10 | 148.70 ms | 152.10 ms |
+| Mask the PNG, repeated request | 30 | 0.21 ms | 0.36 ms |
+| Mask the PDF, new conversation | 10 | 205.36 ms | 210.41 ms |
+| Mask the PDF, repeated request | 30 | 0.18 ms | 0.25 ms |
+
+Outside the timer, Tesseract read the masked PNG and PDF again and found neither synthetic value. The PDF lost the whole lines that held a value, because automatic PDF redaction removes matched text objects. The payment card rule that now requires a first digit of 2–6 or 9 left the KDPII dev and test reports identical in the default and KR finance profiles. [Attachment fixture](benchmarks/llm_gateway/attachments.py) · [Tool-use fixture](benchmarks/llm_gateway/tool_request.py)
+
 ## CPU-only memory on a macOS host
 
 The memory runs used a **Linux ARM64 container on macOS ARM64, Apple M2 Pro**, with a decimal 1 GB limit, a two-core CPU quota, and no swap or GPU. Peak cgroup memory includes the workload and charged filesystem cache. The fixture was a synthetic XLSX with 100,000 data rows, eight columns, and one unique email per row. Each job masked detected PII, persisted the encrypted keyset, and restored the workbook. The Rust path exported values only. Concurrent workers used threads and shared one RocksDB store in the same process.

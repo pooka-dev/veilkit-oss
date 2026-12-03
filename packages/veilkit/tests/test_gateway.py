@@ -1,3 +1,4 @@
+import base64
 import http.client
 import json
 import os
@@ -10,8 +11,11 @@ import unittest
 from collections.abc import Callable
 from contextlib import ExitStack, closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image
+from veilkit import ocr
 from veilkit.gateway import Gateway
 
 _EMAIL = "gateway.synthetic@example.test"
@@ -60,7 +64,7 @@ def stream_result(events):
 
 
 class GatewayTests(unittest.TestCase):
-    def pair(self, respond: Callable, *, provider="anthropic", mode=None):
+    def pair(self, respond: Callable, *, provider="anthropic", mode=None, **options):
         stack = self.enterContext(ExitStack())
         upstream = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
         upstream.calls = []
@@ -72,13 +76,14 @@ class GatewayTests(unittest.TestCase):
             upstream=f"http://127.0.0.1:{upstream.server_port}",
             mode=mode,
             display_token=_SECRET,
+            **options,
         )
         stack.enter_context(serving(gateway))
         return upstream, gateway
 
     def request_json(self, gateway, path, value, headers=None):
         with closing(
-            http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=3)
+            http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=10)
         ) as conn:
             conn.request("POST", path, json.dumps(value), headers or {})
             with conn.getresponse() as result:
@@ -208,7 +213,7 @@ class GatewayTests(unittest.TestCase):
             "messages": [
                 {
                     "role": "user",
-                    "content": [{"type": "image", "source": {"data": _EMAIL}}],
+                    "content": [{"type": "video", "source": {"data": _EMAIL}}],
                 }
             ]
         }
@@ -538,3 +543,184 @@ class GatewayTests(unittest.TestCase):
                 )
                 self.assertEqual(text == _EMAIL, mode == "full")
                 self.assertEqual(args == _EMAIL, mode != "none")
+
+    def test_attachments_are_omitted_by_default_and_masked_on_request(self):
+        output = BytesIO()
+        Image.new("RGB", (200, 60), "white").save(output, "PNG")
+        image = {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": base64.b64encode(output.getvalue()).decode(),
+            },
+        }
+        # Larger than the response limit, which used to bound requests as well.
+        large = {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": base64.b64encode(os.urandom(5 * 1024 * 1024)).decode(),
+            },
+        }
+        payload = {
+            "messages": [
+                {"role": "user", "content": [image, large, {"type": "text", "text": _EMAIL}]}
+            ]
+        }
+
+        def respond(_data):
+            return json_result({"content": [{"type": "text", "text": "ok"}]})
+
+        def recognize(_png):
+            return [ocr.Word(_EMAIL, (10, 5, 150, 20), 1)]
+
+        upstream, gateway = self.pair(respond)
+        status, _ = self.request_json(gateway, "/v1/messages", payload)
+        self.assertEqual(status, 200)
+        sent = upstream.calls[-1][2]["messages"][0]["content"]
+        self.assertEqual(sent[:2], [{"type": "text", "text": "[VeilKit: image omitted]"}] * 2)
+
+        upstream, gateway = self.pair(respond, attachments="mask", recognizer=recognize)
+        status, _ = self.request_json(gateway, "/v1/messages", payload)
+        self.assertEqual(status, 200)
+        masked, failed, _ = upstream.calls[-1][2]["messages"][0]["content"]
+        self.assertEqual(
+            failed,
+            {"type": "text", "text": "[VeilKit: image omitted because masking failed]"},
+        )
+        with Image.open(BytesIO(base64.b64decode(masked["source"]["data"]))) as pixels:
+            self.assertEqual(pixels.getpixel((40, 12)), (0, 0, 0))
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+
+        upstream, gateway = self.pair(respond, attachments="reject")
+        status, _ = self.request_json(gateway, "/v1/messages", payload)
+        self.assertEqual(status, 502)
+        self.assertEqual(upstream.calls, [])
+
+        def missing(_png):
+            raise ocr.OCRError("Install the Tesseract command and its language data")
+
+        for options in ({"recognizer": missing}, {}):
+            with self.subTest(options=options), self.assertRaises((ocr.OCRError, ValueError)):
+                Gateway(
+                    0,
+                    provider="anthropic",
+                    upstream="https://api.anthropic.com",
+                    mode="none",
+                    attachments="mask",
+                    **options,
+                )
+
+    def test_web_search_results_stream_and_echo(self):
+        result = {
+            "type": "web_search_result",
+            "url": "https://example.test/page",
+            "title": "Page",
+            "encrypted_content": "synthetic-encrypted-content",
+            "page_age": None,
+        }
+        citation = {
+            "type": "web_search_result_location",
+            "url": "https://example.test/page",
+            "title": "Page",
+            "encrypted_index": "synthetic-encrypted-index",
+            "cited_text": "Synthetic page text.",
+        }
+
+        def respond(data):
+            if len(upstream.calls) > 1:
+                return json_result({"content": [{"type": "text", "text": "done"}]})
+            return stream_result(
+                [
+                    {"type": "message_start", "message": {"content": []}},
+                    {
+                        "type": "content_block_start",
+                        "index": 0,
+                        "content_block": {
+                            "type": "server_tool_use",
+                            "id": "srvtoolu_a",
+                            "name": "web_search",
+                            "input": {},
+                            "caller": {"type": "direct"},
+                        },
+                    },
+                    {
+                        "type": "content_block_delta",
+                        "index": 0,
+                        "delta": {
+                            "type": "input_json_delta",
+                            "partial_json": '{"query": "veilkit"}',
+                        },
+                    },
+                    {"type": "content_block_stop", "index": 0},
+                    {
+                        "type": "content_block_start",
+                        "index": 1,
+                        "content_block": {
+                            "type": "web_search_tool_result",
+                            "tool_use_id": "srvtoolu_a",
+                            "content": [result],
+                            "caller": {"type": "direct"},
+                        },
+                    },
+                    {"type": "content_block_stop", "index": 1},
+                    {
+                        "type": "content_block_start",
+                        "index": 2,
+                        "content_block": {"type": "text", "text": "", "citations": []},
+                    },
+                    {
+                        "type": "content_block_delta",
+                        "index": 2,
+                        "delta": {"type": "citations_delta", "citation": citation},
+                    },
+                    {
+                        "type": "content_block_delta",
+                        "index": 2,
+                        "delta": {"type": "text_delta", "text": "Found it."},
+                    },
+                    {"type": "content_block_stop", "index": 2},
+                    {"type": "message_stop"},
+                ]
+            )
+
+        upstream, gateway = self.pair(respond)
+        tool = {"type": "web_search_20250305", "name": "web_search", "max_uses": 8}
+        opening = {"role": "user", "content": f"Search for {_EMAIL}"}
+        status, raw = self.request_json(
+            gateway, "/v1/messages", {"tools": [tool], "messages": [opening]}
+        )
+        self.assertEqual(status, 200)
+        self.assertIn(b"synthetic-encrypted-index", raw)
+        self.assertEqual(upstream.calls[-1][2]["tools"], [tool])
+        history = [
+            opening,
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "server_tool_use",
+                        "id": "srvtoolu_a",
+                        "name": "web_search",
+                        "input": {"query": "veilkit"},
+                        "caller": {"type": "direct"},
+                    },
+                    {
+                        "type": "web_search_tool_result",
+                        "tool_use_id": "srvtoolu_a",
+                        "content": [result],
+                        "caller": {"type": "direct"},
+                    },
+                    {"type": "text", "text": "Found it.", "citations": [citation]},
+                ],
+            },
+            {"role": "user", "content": "Thanks."},
+        ]
+        status, _ = self.request_json(
+            gateway, "/v1/messages", {"tools": [tool], "messages": history}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(upstream.calls[-1][2]["messages"][1], history[1])
+        self.assertNotIn(_EMAIL, repr(upstream.calls))

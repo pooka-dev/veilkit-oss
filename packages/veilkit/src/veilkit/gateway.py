@@ -1,4 +1,4 @@
-"""Run a loopback gateway for text-only Anthropic or OpenAI requests."""
+"""Run a loopback gateway that veils Anthropic or OpenAI model requests."""
 
 from __future__ import annotations
 
@@ -14,10 +14,14 @@ from threading import Lock
 from urllib.parse import urlsplit
 
 from .llm import ConversationVeil, veil_request
-from .llm._requests import Provider, remember_response
+from .llm._attachments import check
+from .llm._requests import Attachments, Provider, remember_response
 from .llm._responses import Mode, ResponseStream, restore_response
+from .ocr import Recognizer, Tesseract
 
 _LIMIT = 4 * 1024 * 1024
+# Inline images and PDFs make requests larger than responses.
+_REQUEST_LIMIT = 32 * 1024 * 1024
 _STREAM_LIMIT = 8 * _LIMIT
 _DISPLAY_ENV = "VEILKIT_DISPLAY_TOKEN"
 _MODEL_PATHS: dict[str, dict[str, Provider]] = {
@@ -99,9 +103,17 @@ class Gateway(ThreadingHTTPServer):
         upstream: str,
         mode: Mode | None = None,
         display_token: str | None = None,
+        attachments: Attachments = "omit",
+        recognizer: Recognizer | None = None,
     ) -> None:
         if provider not in _MODEL_PATHS:
             raise ValueError("Unsupported model provider.")
+        if attachments not in ("omit", "reject", "mask"):
+            raise ValueError("Choose omit, reject, or mask for attachments.")
+        if attachments == "mask":
+            if recognizer is None:
+                raise ValueError("Masking attachments needs an OCR recognizer.")
+            check(recognizer)
         mode = (
             mode
             if mode is not None
@@ -132,6 +144,8 @@ class Gateway(ThreadingHTTPServer):
         self.mode = mode
         self.target = target
         self.display_token = display_token
+        self.attachments = attachments
+        self.recognizer = recognizer
         self.room = ConversationVeil()
         self.request_lock = Lock()
         super().__init__(("127.0.0.1", port), _Handler)
@@ -198,7 +212,7 @@ class _Handler(BaseHTTPRequestHandler):
         ):
             raise ValueError("Unsupported request framing.")
         length = int(self.headers["Content-Length"])
-        if not 0 < length <= _LIMIT:
+        if not 0 < length <= _REQUEST_LIMIT:
             raise ValueError("Invalid request length.")
         received = self.rfile.read(length)
         if len(received) != length:
@@ -263,7 +277,15 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             room = self.server.room
             body = (
-                _encoded(veil_request(self._read(), provider, room))
+                _encoded(
+                    veil_request(
+                        self._read(),
+                        provider,
+                        room,
+                        attachments=self.server.attachments,
+                        recognizer=self.server.recognizer,
+                    )
+                )
                 if provider is not None
                 else None
             )
@@ -406,6 +428,10 @@ def main() -> None:
     parser.add_argument("--upstream", required=True)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--mode", choices=("display", "full", "none"))
+    parser.add_argument(
+        "--attachments", choices=("omit", "reject", "mask"), default="omit"
+    )
+    parser.add_argument("--ocr-languages", default="eng")
     args = parser.parse_args()
     with Gateway(
         args.port,
@@ -413,6 +439,12 @@ def main() -> None:
         upstream=args.upstream,
         mode=args.mode,
         display_token=os.environ.get(_DISPLAY_ENV),
+        attachments=args.attachments,
+        recognizer=(
+            Tesseract(languages=args.ocr_languages)
+            if args.attachments == "mask"
+            else None
+        ),
     ) as gateway:
         print(f"VeilKit listening on 127.0.0.1:{gateway.server_port}.")
         try:

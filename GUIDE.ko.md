@@ -40,7 +40,7 @@ Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 
 
 `veilkit.llm.ConversationVeil`과 `veil_request`로 Anthropic Messages, OpenAI Responses, Chat Completions의 텍스트를 가립니다. 같은 대화에서 토큰을 재사용하며 스트리밍 응답은 `StreamUnveiler`로 복원합니다.
 
-`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code가 도구를 쓸 때 덧붙이는 `tool_use`의 `caller`(`{"type": "direct"}`만)와 정해진 형태의 `tool_addition`, `tool_removal` 블록은 허용합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 이미지·PDF·파일·오디오 블록은 기본적으로 `[VeilKit: image omitted]` 같은 텍스트 안내로 바꿔 모델이 첨부가 빠졌다는 것을 알 수 있게 합니다. `--attachments reject`를 지정하면 이전 버전처럼 요청을 거부합니다. `--attachments mask`는 인라인 PNG·JPEG·WebP·PDF에 Tesseract OCR을 실행해 텍스트에서 가릴 값을 덮고 새 PNG나 이미지 전용 PDF를 보냅니다. 검사할 수 없는 첨부와 가리기에 실패한 첨부는 생략합니다. `veil_request`도 `attachments=`와 OCR `recognizer=`로 같은 동작을 선택합니다. Claude Code가 도구를 쓸 때 덧붙이는 `caller`(`{"type": "direct"}`만), 정해진 형태의 `tool_addition`·`tool_removal` 블록, 도구 검색 결과의 `tool_reference`, Anthropic 웹 검색 도구와 같은 대화에서 업스트림이 발급한 검색 결과를 허용합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
 
 ## AI 채팅용 로컬 키셋
 

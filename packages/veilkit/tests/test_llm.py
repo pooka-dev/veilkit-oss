@@ -1,19 +1,62 @@
+import base64
 import json
 import re
 import unittest
+from io import BytesIO
 from unittest.mock import patch
 from uuid import UUID
 
-from veilkit import DetectionPolicy, KeysetClosedError, PiiMatch
+from PIL import Image
+from pypdf import PdfReader
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
+from veilkit import DetectionPolicy, KeysetClosedError, PiiMatch, ocr
 from veilkit.llm import (
     ConversationVeil,
     StreamUnveiler,
     UnsafePayloadError,
     veil_request,
 )
+from veilkit.llm._requests import remember_response
 
 _EMAIL = "synthetic@example.test"
 _PHONE = "010-1234-5678"
+
+
+def _png(size=(200, 60), color="white", image_format="PNG") -> str:
+    output = BytesIO()
+    Image.new("RGB", size, color).save(output, image_format)
+    return base64.b64encode(output.getvalue()).decode()
+
+
+def _pdf(text: str) -> str:
+    output = BytesIO()
+    canvas = Canvas(output, pagesize=(300, 120), invariant=1)
+    canvas.drawString(20, 60, text)
+    canvas.showPage()
+    canvas.save()
+    return base64.b64encode(output.getvalue()).decode()
+
+
+def _scanned_pdf() -> str:
+    output = BytesIO()
+    canvas = Canvas(output, pagesize=(300, 120), invariant=1)
+    page = Image.new("RGB", (300, 120), "white")
+    canvas.drawImage(ImageReader(page), 0, 0, 300, 120)
+    canvas.showPage()
+    canvas.save()
+    return base64.b64encode(output.getvalue()).decode()
+
+
+def _image_block(data: str, media_type="image/png") -> dict:
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": media_type, "data": data},
+    }
+
+
+def _pixels(data: str) -> Image.Image:
+    return Image.open(BytesIO(base64.b64decode(data)))
 
 
 class ConversationTests(unittest.TestCase):
@@ -159,18 +202,83 @@ class RequestTests(unittest.TestCase):
 
     def test_attachments_and_unsafe_controls_fail_closed(self):
         with ConversationVeil() as room:
-            cases = (
+            attachments = (
                 {"type": "image", "source": {"type": "base64", "data": "fake"}},
                 {"type": "input_file", "file_id": "file_01"},
-                {"type": "tool_use", "id": _EMAIL, "input": {}},
+                {"type": "document", "source": {"type": "text", "data": _EMAIL}},
             )
-            for block in cases:
-                with self.assertRaises(UnsafePayloadError):
+            unsafe = (
+                {"type": "tool_use", "id": _EMAIL, "input": {}},
+                {"type": "container_upload", "file_id": "file_01"},
+                {"type": "text", "text": _EMAIL, "file_id": "file_01"},
+            )
+            for mode, cases in (
+                ("reject", attachments + unsafe),
+                ("omit", unsafe),
+                ("mask", unsafe),
+            ):
+                for block in cases:
+                    with (
+                        self.subTest(mode=mode, block=block),
+                        self.assertRaises(UnsafePayloadError),
+                    ):
+                        veil_request(
+                            {"messages": [{"role": "user", "content": [block]}]},
+                            "anthropic",
+                            room,
+                            attachments=mode,
+                            recognizer=lambda _: (),
+                        )
+            with self.assertRaises(ValueError):
+                veil_request({"messages": []}, "anthropic", room, attachments="mask")
+            with self.assertRaises(ValueError):
+                veil_request({"messages": []}, "anthropic", room, attachments="keep")
+
+    def test_protocol_text_and_tool_fields_reject_bare_numbers(self):
+        card = 4111111111111111
+        rejected = (
+            {"type": "text", "text": card},
+            {"type": "tool_use", "id": "toolu_a", "name": "lookup", "input": card},
+            {"type": "text", "text": "synthetic", "cache_control": card},
+            {
+                "type": "function",
+                "function": {"name": "lookup", "arguments": {"card": card}},
+            },
+            {"type": "function", "function": {"name": "lookup", "arguments": card}},
+        )
+        with ConversationVeil() as room:
+            for block in rejected:
+                with self.subTest(block=block), self.assertRaises(UnsafePayloadError):
                     veil_request(
                         {"messages": [{"role": "user", "content": [block]}]},
                         "anthropic",
                         room,
                     )
+            accepted = veil_request(
+                {
+                    "max_tokens": card,
+                    "thinking": None,
+                    "messages": [
+                        {
+                            "role": "assistant",
+                            "tool_calls": [
+                                {
+                                    "type": "function",
+                                    "function": {
+                                        "name": "lookup",
+                                        "arguments": {"count": 3, "email": _EMAIL},
+                                    },
+                                }
+                            ],
+                        }
+                    ],
+                },
+                "openai-chat",
+                room,
+            )
+            self.assertEqual(accepted["max_tokens"], card)
+            arguments = accepted["messages"][0]["tool_calls"][0]["function"]["arguments"]
+            self.assertEqual(arguments, {"count": 3, "email": room.veil(_EMAIL)})
 
     def test_new_value_is_masked_in_earlier_fields_without_context(self):
         account = "119-77-123456"
@@ -408,6 +516,404 @@ class RequestTests(unittest.TestCase):
                 with self.assertRaises(UnsafePayloadError):
                     veil_request(
                         {"messages": [{"role": "assistant", "content": [block]}]},
+                        "anthropic",
+                        room,
+                    )
+
+
+class AttachmentTests(unittest.TestCase):
+    def test_default_omits_attachments_in_every_format(self):
+        png = _png()
+        url = f"data:image/png;base64,{png}"
+        anthropic = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        _image_block(png) | {"cache_control": {"type": "ephemeral"}},
+                        {
+                            "type": "document",
+                            "source": {
+                                "type": "base64",
+                                "media_type": "application/pdf",
+                                "data": _pdf(_EMAIL),
+                            },
+                        },
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_a",
+                            "content": [
+                                {
+                                    "type": "image",
+                                    "source": {"type": "url", "url": "https://x.test"},
+                                }
+                            ],
+                        },
+                        {
+                            "type": "document",
+                            "source": {
+                                "type": "text",
+                                "media_type": "text/plain",
+                                "data": f"Contact {_EMAIL}",
+                            },
+                            "title": _PHONE,
+                        },
+                    ],
+                }
+            ]
+        }
+        chat = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": url}},
+                        {"type": "input_audio", "input_audio": {"data": png}},
+                        {"type": "file", "file": {"file_id": "file_a"}},
+                    ],
+                }
+            ]
+        }
+        responses = {
+            "input": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "input_image", "image_url": url},
+                        {"type": "input_file", "file_id": "file_a"},
+                    ],
+                }
+            ]
+        }
+        with ConversationVeil() as room:
+            image, pdf, tool, document = veil_request(
+                anthropic, "anthropic", room
+            )["messages"][0]["content"]
+            self.assertEqual(
+                image,
+                {
+                    "type": "text",
+                    "text": "[VeilKit: image omitted]",
+                    "cache_control": {"type": "ephemeral"},
+                },
+            )
+            self.assertEqual(pdf, {"type": "text", "text": "[VeilKit: document omitted]"})
+            self.assertEqual(
+                tool["content"], [{"type": "text", "text": "[VeilKit: image omitted]"}]
+            )
+            self.assertEqual(
+                document["source"]["data"], f"Contact {room.veil(_EMAIL)}"
+            )
+            self.assertEqual(document["title"], room.veil(_PHONE))
+            self.assertEqual(
+                veil_request(chat, "openai-chat", room)["messages"][0]["content"],
+                [
+                    {"type": "text", "text": f"[VeilKit: {label} omitted]"}
+                    for label in ("image", "audio", "file")
+                ],
+            )
+            self.assertEqual(
+                veil_request(responses, "openai-responses", room)["input"][0][
+                    "content"
+                ],
+                [
+                    {"type": "input_text", "text": f"[VeilKit: {label} omitted]"}
+                    for label in ("image", "file")
+                ],
+            )
+
+    def test_mask_covers_ocr_values_including_known_names(self):
+        calls = []
+
+        def recognize(png):
+            calls.append(png)
+            return [
+                ocr.Word(_EMAIL, (10, 5, 150, 20), 1),
+                ocr.Word("Rowan", (10, 30, 60, 45), 2),
+                ocr.Word("Example", (65, 30, 120, 45), 2),
+            ]
+
+        def names(text):
+            label = "Client: "
+            if text.startswith(label):
+                return [PiiMatch(len(label), len(text), "NAME")]
+            return []
+
+        png = _png()
+        payload = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        _image_block(png),
+                        {"type": "text", "text": "Client: Rowan Example"},
+                    ],
+                }
+            ]
+        }
+        with ConversationVeil(detector=names) as room:
+            for _ in range(2):
+                result = veil_request(
+                    payload, "anthropic", room, attachments="mask", recognizer=recognize
+                )
+            image, text = result["messages"][0]["content"]
+            self.assertEqual(text["text"], f"Client: {room.veil('Rowan Example')}")
+            self.assertEqual(image["source"]["media_type"], "image/png")
+            with _pixels(image["source"]["data"]) as pixels:
+                self.assertEqual(pixels.getpixel((40, 12)), (0, 0, 0))
+                self.assertEqual(pixels.getpixel((90, 38)), (0, 0, 0))
+                self.assertEqual(pixels.getpixel((190, 55)), (255, 255, 255))
+            self.assertEqual(len(calls), 1)
+
+            chat = veil_request(
+                {
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "image_url",
+                                    "image_url": {
+                                        "url": f"data:image/jpeg;base64,{_png(image_format='JPEG')}",
+                                        "detail": "low",
+                                    },
+                                }
+                            ],
+                        }
+                    ]
+                },
+                "openai-chat",
+                room,
+                attachments="mask",
+                recognizer=recognize,
+            )
+            (part,) = chat["messages"][0]["content"]
+            self.assertEqual(part["image_url"]["detail"], "low")
+            prefix = "data:image/png;base64,"
+            self.assertTrue(part["image_url"]["url"].startswith(prefix))
+            with _pixels(part["image_url"]["url"].removeprefix(prefix)) as pixels:
+                self.assertEqual(pixels.getpixel((40, 12)), (0, 0, 0))
+
+    def test_mask_rasterizes_pdf_and_falls_back_to_omission(self):
+        def nothing(_png):
+            return []
+
+        def broken(_png):
+            raise ocr.OCRError("synthetic failure")
+
+        document = {
+            "type": "document",
+            "source": {
+                "type": "base64",
+                "media_type": "application/pdf",
+                "data": _pdf(f"Contact {_EMAIL}"),
+            },
+            "title": f"Notes for {_EMAIL}",
+        }
+        gif = _image_block(_png(image_format="GIF"), "image/gif")
+        with ConversationVeil() as room:
+            masked, other = veil_request(
+                {"messages": [{"role": "user", "content": [document, gif]}]},
+                "anthropic",
+                room,
+                attachments="mask",
+                recognizer=nothing,
+            )["messages"][0]["content"]
+            self.assertEqual(masked["title"], f"Notes for {room.veil(_EMAIL)}")
+            output = PdfReader(BytesIO(base64.b64decode(masked["source"]["data"])))
+            self.assertNotIn(_EMAIL, output.pages[0].extract_text())
+            self.assertEqual(len(output.pages[0].images), 1)
+            self.assertEqual(other, {"type": "text", "text": "[VeilKit: image omitted]"})
+
+        def found(_png):
+            return [ocr.Word(_EMAIL, (40, 100, 300, 140), 1)]
+
+        scanned = {
+            "type": "document",
+            "source": {
+                "type": "base64",
+                "media_type": "application/pdf",
+                "data": _scanned_pdf(),
+            },
+        }
+        for recognizer, expected in ((nothing, (255, 255, 255)), (found, (0, 0, 0))):
+            with self.subTest(expected=expected), ConversationVeil() as room:
+                (block,) = veil_request(
+                    {"messages": [{"role": "user", "content": [scanned]}]},
+                    "anthropic",
+                    room,
+                    attachments="mask",
+                    recognizer=recognizer,
+                )["messages"][0]["content"]
+                page = PdfReader(BytesIO(base64.b64decode(block["source"]["data"])))
+                (image,) = page.pages[0].images
+                with image.image.convert("RGB") as pixels:
+                    self.assertEqual(pixels.size, (600, 240))
+                    self.assertEqual(pixels.getpixel((100, 120)), expected)
+
+        with ConversationVeil() as room:
+            (failed,) = veil_request(
+                {"messages": [{"role": "user", "content": [_image_block(_png())]}]},
+                "anthropic",
+                room,
+                attachments="mask",
+                recognizer=broken,
+            )["messages"][0]["content"]
+            self.assertEqual(
+                failed,
+                {"type": "text", "text": "[VeilKit: image omitted because masking failed]"},
+            )
+
+
+class ServerToolTests(unittest.TestCase):
+    def test_tool_search_reference_inside_tool_result(self):
+        reference = {"type": "tool_reference", "tool_name": "WebSearch"}
+        with ConversationVeil() as room:
+            result = veil_request(
+                {
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": "toolu_a",
+                                    "content": [reference],
+                                }
+                            ],
+                        }
+                    ]
+                },
+                "anthropic",
+                room,
+            )
+            self.assertEqual(result["messages"][0]["content"][0]["content"], [reference])
+            for block in (
+                reference | {"name": "WebSearch"},
+                {"type": "tool_reference", "tool_name": 4111111111111111},
+            ):
+                with self.subTest(block=block), self.assertRaises(UnsafePayloadError):
+                    veil_request(
+                        {
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": [
+                                        {
+                                            "type": "tool_result",
+                                            "tool_use_id": "toolu_a",
+                                            "content": [block],
+                                        }
+                                    ],
+                                }
+                            ]
+                        },
+                        "anthropic",
+                        room,
+                    )
+
+    def test_web_search_tool_and_echo_of_upstream_results(self):
+        tool = {"type": "web_search_20250305", "name": "web_search", "max_uses": 8}
+        result = {
+            "type": "web_search_result",
+            "url": "https://example.test/page",
+            "title": f"Page for {_EMAIL}",
+            "encrypted_content": "synthetic-encrypted-content",
+            "page_age": None,
+        }
+        citation = {
+            "type": "web_search_result_location",
+            "url": "https://example.test/page",
+            "title": "Page",
+            "encrypted_index": "synthetic-encrypted-index",
+            "cited_text": f"Write to {_EMAIL}",
+        }
+        history = [
+            {"role": "user", "content": "Perform a web search for the query: veilkit"},
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "server_tool_use",
+                        "id": "srvtoolu_a",
+                        "name": "web_search",
+                        "input": {"query": "veilkit"},
+                        "caller": {"type": "direct"},
+                    },
+                    {
+                        "type": "web_search_tool_result",
+                        "tool_use_id": "srvtoolu_a",
+                        "content": [result],
+                        "caller": {"type": "direct"},
+                    },
+                    {"type": "text", "text": "Found it.", "citations": [citation]},
+                ],
+            },
+        ]
+        with ConversationVeil() as room:
+            payload = {"tools": [tool], "messages": history}
+            with self.assertRaises(UnsafePayloadError):
+                veil_request(payload, "anthropic", room)
+            remember_response({"content": history[1]["content"]}, room)
+            veiled = veil_request(payload, "anthropic", room)
+            self.assertEqual(veiled["tools"], [tool])
+            call, search, text = veiled["messages"][1]["content"]
+            self.assertEqual(call["input"], {"query": "veilkit"})
+            self.assertEqual(
+                search["content"][0]["encrypted_content"], result["encrypted_content"]
+            )
+            self.assertEqual(search["content"][0]["title"], f"Page for {room.veil(_EMAIL)}")
+            self.assertEqual(
+                text["citations"][0]["encrypted_index"], citation["encrypted_index"]
+            )
+            self.assertNotIn(_EMAIL, json.dumps(veiled))
+            error = {
+                "type": "web_search_tool_result",
+                "tool_use_id": "srvtoolu_a",
+                "content": {
+                    "type": "web_search_tool_result_error",
+                    "error_code": "max_uses_exceeded",
+                },
+            }
+            veil_request(
+                {"messages": [{"role": "assistant", "content": [error]}]},
+                "anthropic",
+                room,
+            )
+            for variant in (
+                tool | {"name": "search"},
+                tool | {"max_uses": 0},
+                tool | {"allowed_domains": [_EMAIL]},
+                tool | {"user_location": "Seoul"},
+                tool | {"citations": True},
+                {"type": "web_fetch_20250910", "name": "web_fetch"},
+            ):
+                with self.subTest(tool=variant), self.assertRaises(UnsafePayloadError):
+                    veil_request(
+                        {"tools": [variant], "messages": history[:1]},
+                        "anthropic",
+                        room,
+                    )
+            for block in (
+                result | {"encrypted_content": "other"},
+                citation | {"encrypted_index": "other"},
+            ):
+                with self.subTest(block=block), self.assertRaises(UnsafePayloadError):
+                    veil_request(
+                        {
+                            "messages": [
+                                {
+                                    "role": "assistant",
+                                    "content": [
+                                        {
+                                            "type": "web_search_tool_result",
+                                            "tool_use_id": "srvtoolu_a",
+                                            "content": [block],
+                                        }
+                                    ],
+                                }
+                            ]
+                        },
                         "anthropic",
                         room,
                     )
