@@ -368,6 +368,83 @@ class GatewayTests(unittest.TestCase):
         )
         self.assertEqual((status, len(upstream.calls)), (502, 2))
 
+    def test_claude_code_tool_follow_up_reaches_upstream(self):
+        def respond(data):
+            if len(upstream.calls) > 1:
+                return json_result({"content": [{"type": "text", "text": "done"}]})
+            token = gateway.room.veil(_EMAIL)
+            return json_result(
+                {
+                    "content": [
+                        {"type": "thinking", "thinking": "", "signature": "synthetic"},
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_cc",
+                            "name": "Write",
+                            "input": {"content": token},
+                            "caller": {"type": "direct"},
+                        },
+                    ]
+                }
+            )
+
+        upstream, gateway = self.pair(respond)
+        opening = {"role": "user", "content": _EMAIL}
+        status, raw = self.request_json(
+            gateway, "/v1/messages?beta=true", {"messages": [opening]}
+        )
+        self.assertEqual(status, 200)
+        thinking, call = json.loads(raw)["content"]
+        self.assertEqual(call["input"], {"content": _EMAIL})
+        addition = {
+            "type": "tool_addition",
+            "tool": {
+                "type": "tool_definition",
+                "definition": {
+                    "name": "Read",
+                    "description": "Read a local file.",
+                    "input_schema": {"type": "object"},
+                },
+            },
+            "cache_control": {"type": "ephemeral", "ttl": "1h"},
+        }
+        follow_up = {
+            "messages": [
+                opening,
+                {"role": "assistant", "content": [thinking, call]},
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_cc",
+                            "content": f"Wrote {_EMAIL}",
+                        }
+                    ],
+                },
+                {"role": "system", "content": [addition]},
+            ]
+        }
+        status, _ = self.request_json(gateway, "/v1/messages?beta=true", follow_up)
+        self.assertEqual(status, 200)
+        sent = upstream.calls[-1][2]["messages"]
+        self.assertEqual(sent[1]["content"][1]["caller"], {"type": "direct"})
+        self.assertEqual(sent[3]["content"], [addition])
+
+        removal = {"type": "tool_removal", "tool": {"type": "tool_reference", "name": "Read"}}
+        next_turn = {
+            "messages": [
+                *follow_up["messages"],
+                {"role": "assistant", "content": [{"type": "text", "text": "done"}]},
+                {"role": "user", "content": _EMAIL},
+                {"role": "system", "content": [removal]},
+            ]
+        }
+        status, _ = self.request_json(gateway, "/v1/messages?beta=true", next_turn)
+        self.assertEqual(status, 200)
+        self.assertEqual(upstream.calls[-1][2]["messages"][-1]["content"], [removal])
+        self.assertNotIn(_EMAIL, repr(upstream.calls))
+
     def test_openai_full_stream_restores_refusal_and_custom_tool_input(self):
         for path, payload in (
             ("/v1/responses", {"input": _EMAIL}),

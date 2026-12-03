@@ -256,6 +256,18 @@ Compared with the macOS rows, the default fixed text workloads took 10–36% les
 
 This rerun did not cover the E0 holdout, whose evaluator and corpus are outside the repository. It also did not cover the dense finance and numeric chain inputs, the November document and image round trips, the five-line and five-cell KR finance round trips, or the container memory run, whose fixtures are not in the repository. `benchmarks/ko_prose/benchmark.py` imports the Unix `resource` module. The Windows run supplied the peak working set through a stand-in module.
 
+### Claude Code tool-use blocks
+
+The gateway change that accepts Claude Code's tool-use blocks was compared on the same PC against `ddb2df8`. The two snapshots ran in separate processes in alternating order. Requests without the new blocks add one lookup per protocol object.
+
+| Workload | Rounds | Previous → current p50 | Previous → current p95 |
+| --- | ---: | ---: | ---: |
+| Gateway overhead, 32 KiB loopback request | 4 × 60 pairs | 9.23–9.65 → 8.91–9.09 ms | 14.04–24.87 → 10.36–16.35 ms |
+| `veil_request`, 39,573-byte follow-up without the new blocks | 4 × 60 | 9.65–10.03 → 9.47–9.96 ms | 10.73–11.80 → 10.97–15.98 ms |
+| `veil_request`, 44,608-byte follow-up with the new blocks | 4 × 60 | rejected → 12.07–12.48 ms | rejected → 13.05–16.97 ms |
+
+The follow-up fixture has a 17 KB system prompt, 15 tool definitions, a tool call that writes a synthetic phone number and email, and its result. The second shape adds `caller`, three tool definitions in `tool_addition` blocks and three `tool_removal` blocks. Each run checked outside the timer that neither synthetic value remained. Default fixed-text detection and the repeated-name Office runs, whose code did not change, stayed within run-to-run variation over two alternating rounds. [Loopback fixture](benchmarks/llm_gateway/latency.py) · [Tool-use fixture](benchmarks/llm_gateway/tool_request.py)
+
 ## CPU-only memory on a macOS host
 
 The memory runs used a **Linux ARM64 container on macOS ARM64, Apple M2 Pro**, with a decimal 1 GB limit, a two-core CPU quota, and no swap or GPU. Peak cgroup memory includes the workload and charged filesystem cache. The fixture was a synthetic XLSX with 100,000 data rows, eight columns, and one unique email per row. Each job masked detected PII, persisted the encrypted keyset, and restored the workbook. The Rust path exported values only. Concurrent workers used threads and shared one RocksDB store in the same process.

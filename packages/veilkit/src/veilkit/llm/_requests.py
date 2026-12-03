@@ -95,6 +95,45 @@ def _fail() -> UnsafePayloadError:
     return UnsafePayloadError("The model request contains unsupported or unsafe data.")
 
 
+# Claude Code changes its deferred tools with these blocks; nested types are valid only here.
+_TOOL_CHANGES = {
+    "tool_addition": ("tool_definition", "definition"),
+    "tool_removal": ("tool_reference", "name"),
+}
+
+
+def _tool_change(value: dict, conversation: ConversationVeil, level: int) -> dict:
+    kind = value["type"]
+    nested, field = _TOOL_CHANGES[kind]
+    tool = value.get("tool")
+    if (
+        not value.keys() <= {"type", "tool", "cache_control"}
+        or not isinstance(tool, dict)
+        or tool.keys() != {"type", field}
+        or tool["type"] != nested
+        or not isinstance(value.get("cache_control", {}), dict)
+    ):
+        raise _fail()
+    if field == "name":
+        if not isinstance(tool[field], str) or conversation.veil(tool[field]) != tool[field]:
+            raise _fail()
+        changed = tool[field]
+    else:
+        if not isinstance(tool[field], dict):
+            raise _fail()
+        # Checked like an entry of the request's top-level tools list.
+        changed = _transform(tool[field], conversation, protocol=True, level=level + 2)
+    result = {"type": kind, "tool": {"type": nested, field: changed}}
+    if "cache_control" in value:
+        result |= _transform(
+            {"cache_control": value["cache_control"]},
+            conversation,
+            protocol=True,
+            level=level,
+        )
+    return result
+
+
 def _signed_thinking(value: dict) -> str:
     thinking, signature = value.get("thinking"), value.get("signature")
     if not isinstance(thinking, str) or not isinstance(signature, str) or not signature:
@@ -161,6 +200,8 @@ def _transform(
 
     if protocol:
         kind = value.get("type")
+        if isinstance(kind, str) and kind in _TOOL_CHANGES:
+            return _tool_change(value, conversation, level)
         # Schemas use type names as constraints and are validated in a separate branch.
         if (
             kind is not None and (not isinstance(kind, str) or kind not in _SAFE_TYPES)
@@ -203,6 +244,11 @@ def _transform(
             ):
                 raise _fail()
             transformed[key] = field
+        elif protocol and key == "caller":
+            # Only client-side tool calls; programmatic callers depend on server tools.
+            if kind != "tool_use" or field != {"type": "direct"}:
+                raise _fail()
+            transformed[key] = {"type": "direct"}
         elif protocol and key in _OPTIONS and isinstance(field, dict):
             if field.get("type") not in _OPTIONS[key]:
                 raise _fail()

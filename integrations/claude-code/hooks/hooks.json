@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/display.py\"",
+            "command": "\"${VEILKIT_PYTHON:-python3}\" \"${CLAUDE_PLUGIN_ROOT}/hooks/display.py\"",
             "timeout": 3
           }
         ]

@@ -40,7 +40,7 @@ Markdown rejects a mask that would change the CommonMark structure. For example,
 
 Use `veilkit.llm.ConversationVeil` and `veil_request` for text-based Anthropic Messages, OpenAI Responses, and Chat Completions. One conversation reuses tokens across turns and can restore them from streamed text with `StreamUnveiler`.
 
-Run `python -m veilkit.gateway --help` to configure a loopback gateway. It forwards the client's authentication, masks text based on VeilKit's detection policy, and rejects unsupported attachment blocks. Claude Code defaults to display restoration and uses its local hook. Codex defaults to leaving tokens in the response. The API-key example and synthetic gateway fixtures are included. Existing subscription login compatibility requires a live client check. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+Run `python -m veilkit.gateway --help` to configure a loopback gateway. It forwards the client's authentication, masks text based on VeilKit's detection policy, and rejects unsupported attachment blocks. It accepts what Claude Code adds during tool use: `caller` set to `{"type": "direct"}` on `tool_use`, and `tool_addition` and `tool_removal` blocks in their exact shapes. Claude Code defaults to display restoration and uses its local hook. Codex defaults to leaving tokens in the response. The API-key example and synthetic gateway fixtures are included. Existing subscription login compatibility requires a live client check. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
 
 ## Local keysets for AI chat
 

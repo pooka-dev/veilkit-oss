@@ -40,7 +40,7 @@ Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 
 
 `veilkit.llm.ConversationVeil`과 `veil_request`로 Anthropic Messages, OpenAI Responses, Chat Completions의 텍스트를 가립니다. 같은 대화에서 토큰을 재사용하며 스트리밍 응답은 `StreamUnveiler`로 복원합니다.
 
-`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code가 도구를 쓸 때 덧붙이는 `tool_use`의 `caller`(`{"type": "direct"}`만)와 정해진 형태의 `tool_addition`, `tool_removal` 블록은 허용합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
 
 ## AI 채팅용 로컬 키셋
 

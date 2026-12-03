@@ -302,6 +302,116 @@ class RequestTests(unittest.TestCase):
                     room,
                 )
 
+    def test_claude_code_direct_caller_and_tool_addition(self):
+        schema = {"type": "object", "properties": {"file_path": {"type": "string"}}}
+        definition = {
+            "name": "Read",
+            "description": f"Read files for {_EMAIL}",
+            "input_schema": schema,
+        }
+        with ConversationVeil() as room:
+            result = veil_request(
+                {
+                    "messages": [
+                        {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "id": "toolu_a",
+                                    "name": "Write",
+                                    "input": {"content": _PHONE},
+                                    "caller": {"type": "direct"},
+                                }
+                            ],
+                        },
+                        {
+                            "role": "system",
+                            "content": [
+                                {
+                                    "type": "tool_addition",
+                                    "tool": {
+                                        "type": "tool_definition",
+                                        "definition": definition,
+                                    },
+                                    "cache_control": {"type": "ephemeral", "ttl": "1h"},
+                                },
+                                {
+                                    "type": "tool_removal",
+                                    "tool": {"type": "tool_reference", "name": "Read"},
+                                },
+                            ],
+                        },
+                    ]
+                },
+                "anthropic",
+                room,
+            )
+            encoded = json.dumps(result, ensure_ascii=False)
+            self.assertNotIn(_EMAIL, encoded)
+            self.assertNotIn(_PHONE, encoded)
+            call, addition = (message["content"][0] for message in result["messages"])
+            self.assertEqual(
+                result["messages"][1]["content"][1],
+                {"type": "tool_removal", "tool": {"type": "tool_reference", "name": "Read"}},
+            )
+            self.assertEqual(call["caller"], {"type": "direct"})
+            self.assertEqual(addition["tool"]["type"], "tool_definition")
+            self.assertEqual(addition["tool"]["definition"]["name"], "Read")
+            self.assertEqual(addition["tool"]["definition"]["input_schema"], schema)
+            self.assertEqual(
+                addition["tool"]["definition"]["description"],
+                f"Read files for {room.veil(_EMAIL)}",
+            )
+
+            rejected = [
+                {"type": "tool_use", "id": "toolu_b", "name": "Write", "input": {}, "caller": caller}
+                for caller in (
+                    {"type": "code_execution_20250825", "tool_id": "srvtoolu_a"},
+                    {"type": "direct", "tool_id": "srvtoolu_a"},
+                    "direct",
+                    None,
+                )
+            ]
+            rejected += [
+                {"type": "text", "text": "synthetic", "caller": caller}
+                for caller in ({"type": "direct"}, "direct", {}, None)
+            ]
+            rejected += [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_a",
+                    "content": [{"type": "tool_reference", "tool_name": "lookup_01012345678"}],
+                },
+                {"type": "tool_definition", "definition": definition},
+                {"type": "tool_reference", "name": "Read"},
+                {"type": "tool_removal", "tool": {"type": "tool_reference", "name": "Read"}, "n": 4111111111111111},
+                {
+                    "type": "tool_removal",
+                    "tool": {"type": "tool_reference", "name": "Read"},
+                    "cache_control": 4111111111111111,
+                },
+                {"type": "tool_removal", "tool": {"type": "tool_reference", "name": "Read", "tool_name": "Read"}},
+                {"type": "tool_removal", "tool": {"type": "tool_definition", "definition": definition}},
+                {"type": "tool_addition", "tool": {"type": "tool_definition", "definition": "Read"}},
+                {
+                    "type": "tool_addition",
+                    "tool": {"type": "tool_definition", "definition": {**definition, "name": _EMAIL}},
+                },
+                {
+                    "type": "tool_addition",
+                    "tool": {"type": "tool_definition", "definition": {**definition, "file_id": "file_a"}},
+                },
+                {"type": "tool_removal", "tool": {"type": "tool_reference", "name": _EMAIL}},
+            ]
+            for block in rejected:
+                with self.assertRaises(UnsafePayloadError):
+                    veil_request(
+                        {"messages": [{"role": "assistant", "content": [block]}]},
+                        "anthropic",
+                        room,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
