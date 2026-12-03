@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from ..ocr import Recognizer
@@ -258,6 +258,8 @@ class _Request:
                 result[key] = self.transform(field, protocol=False, level=level + 1)
             elif key == "cache_control":
                 self._cache_control(value, result, level)
+            elif key == "max_uses":
+                result[key] = self.transform(field, protocol=True, level=level + 1)
             else:
                 result[key] = field
         return result
@@ -365,8 +367,9 @@ class _Request:
         if type(value) in (int, float):
             if type(value) is float and not math.isfinite(value):
                 raise _fail()
-            # Tool arguments can carry unquoted financial or numeric identifiers.
-            if not protocol:
+            # Message and tool fields can carry unquoted card or account numbers.
+            # Top-level settings such as a random seed are not message data.
+            if not protocol or level > 1:
                 raw = str(value)
                 if self.room.veil(raw) != raw:
                     raise _fail()
@@ -380,7 +383,13 @@ class _Request:
             ]
         if not isinstance(value, dict):
             if isinstance(value, _Pending):
-                return value
+                # The second pass veils cache control with what later fields taught.
+                return replace(
+                    value,
+                    cache_control=self.transform(
+                        value.cache_control, protocol=True, level=level
+                    ),
+                )
             raise _fail()
 
         if protocol:

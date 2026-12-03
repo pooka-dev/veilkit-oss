@@ -245,6 +245,15 @@ class RequestTests(unittest.TestCase):
                 "function": {"name": "lookup", "arguments": {"card": card}},
             },
             {"type": "function", "function": {"name": "lookup", "arguments": card}},
+            {"type": "tool_use", "id": "toolu_a", "name": "lookup", "input": [card]},
+            {"type": "text", "text": {"value": card}},
+            {"type": "text", "text": "synthetic", "extra": card},
+            {"type": "tool_result", "tool_use_id": "toolu_a", "content": [card]},
+            {
+                "type": "web_search_tool_result",
+                "tool_use_id": "srvtoolu_a",
+                "content": {"type": "web_search_tool_result_error", "error_code": card},
+            },
         )
         with ConversationVeil() as room:
             for block in rejected:
@@ -645,19 +654,28 @@ class AttachmentTests(unittest.TestCase):
                 {
                     "role": "user",
                     "content": [
-                        _image_block(png),
+                        # The name is found only after the image block is first seen.
+                        _image_block(png)
+                        | {"cache_control": {"type": "ephemeral", "ttl": "Rowan Example"}},
                         {"type": "text", "text": "Client: Rowan Example"},
                     ],
                 }
             ]
         }
         with ConversationVeil(detector=names) as room:
-            for _ in range(2):
-                result = veil_request(
+            first, second = (
+                veil_request(
                     payload, "anthropic", room, attachments="mask", recognizer=recognize
                 )
-            image, text = result["messages"][0]["content"]
+                for _ in range(2)
+            )
+            self.assertEqual(first, second)
+            image, text = first["messages"][0]["content"]
             self.assertEqual(text["text"], f"Client: {room.veil('Rowan Example')}")
+            self.assertEqual(
+                image["cache_control"],
+                {"type": "ephemeral", "ttl": room.veil("Rowan Example")},
+            )
             self.assertEqual(image["source"]["media_type"], "image/png")
             with _pixels(image["source"]["data"]) as pixels:
                 self.assertEqual(pixels.getpixel((40, 12)), (0, 0, 0))
@@ -883,6 +901,7 @@ class ServerToolTests(unittest.TestCase):
             for variant in (
                 tool | {"name": "search"},
                 tool | {"max_uses": 0},
+                tool | {"max_uses": 4111111111111111},
                 tool | {"allowed_domains": [_EMAIL]},
                 tool | {"user_location": "Seoul"},
                 tool | {"citations": True},

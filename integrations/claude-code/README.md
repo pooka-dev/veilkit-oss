@@ -73,8 +73,10 @@ Install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html)
 with its language data and put the `tesseract` command on `PATH`. The Windows
 installer uses `C:\Program Files\Tesseract-OCR`, which it does not add to
 `PATH`. Select
-languages with `--ocr-languages eng+kor`. The gateway checks Tesseract when it
-starts and exits if it is missing. OCR can miss small, rotated or handwritten
+languages with `--ocr-languages eng+kor`. Mask mode also needs VeilKit's
+`image` and `pdf` extras, for example `'./packages/veilkit[image,pdf]'`. The
+gateway checks Tesseract and the extras when it starts and exits if one is
+missing. OCR can miss small, rotated or handwritten
 text, so keep the default for files that must not leave the machine.
 `--attachments reject` refuses requests with attachments, as earlier releases
 did.
