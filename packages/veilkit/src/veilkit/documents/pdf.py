@@ -115,7 +115,7 @@ def page_kinds(data: bytes) -> tuple[_PageKind, ...]:
 
 
 def _manual_regions(
-    regions: Iterable[Region], page_count: int
+    regions: Iterable[Region], page_count: int, *, empty: bool = False
 ) -> dict[int, list[Region]]:
     selected: dict[int, list[Region]] = {}
     for index, region in enumerate(regions):
@@ -139,7 +139,7 @@ def _manual_regions(
                 "PDF region must have positive width and height inside the page"
             )
         selected.setdefault(region.page, []).append(region)
-    if not selected:
+    if not selected and not empty:
         raise ValueError("Supply at least one PDF redaction region")
     return selected
 
@@ -408,10 +408,25 @@ def redact(
         raise ValueError(
             "Supply either explicit PDF regions or a text detection policy"
         )
+    return _redact(data, regions, policy, detector)
+
+
+def _redact(
+    data: bytes,
+    regions: Iterable[Region] | None,
+    policy: DetectionPolicy | None,
+    detector: Detector | None,
+    *,
+    empty: bool = False,
+) -> bytes:
     remaining_pixels = _MAX_DOCUMENT_PIXELS
     remaining_text = _MAX_CHARACTERS
     with _LOCK, _open(_input(data)) as source, pdfium.PdfDocument.new() as output:
-        selected = None if regions is None else _manual_regions(regions, len(source))
+        selected = (
+            None
+            if regions is None
+            else _manual_regions(regions, len(source), empty=empty)
+        )
         for index in range(len(source)):
             with closing(source[index]) as page:
                 width, height, pixels = _raster_size(page, remaining_pixels)

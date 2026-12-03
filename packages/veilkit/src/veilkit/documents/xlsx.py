@@ -8,7 +8,10 @@ from functools import partial
 from io import BytesIO
 from math import isfinite
 from typing import Literal
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from defusedxml.common import DefusedXmlException
+from defusedxml.ElementTree import ParseError, fromstring
 from openpyxl import load_workbook
 from openpyxl.cell.cell import Cell
 from openpyxl.cell.rich_text import CellRichText, TextBlock
@@ -20,6 +23,8 @@ from openpyxl.styles.numbers import (
 )
 from openpyxl.utils.datetime import to_excel
 from openpyxl.workbook import Workbook
+from openpyxl.writer.excel import ExcelWriter
+from openpyxl.xml.constants import ARC_CORE, DCTERMS_NS
 
 from .._detection import Detector, DictionaryMatcher, _uses_numbers
 from .._edits import EditText, apply_edits
@@ -180,10 +185,47 @@ def _selected_cells(
                 yield number, cell
 
 
-def _save(workbook: Workbook) -> bytes:
+_EPOCH = datetime(1980, 1, 1)
+
+
+class _Archive(ZipFile):
+    """Give rewritten parts the source timestamps instead of the current time."""
+
+    def __init__(self, file: BytesIO, source: bytes) -> None:
+        with ZipFile(BytesIO(source)) as archive:
+            self._times = {item.filename: item.date_time for item in archive.infolist()}
+            self.invented_times = _invented_times(archive)
+        super().__init__(file, "w", ZIP_DEFLATED, allowZip64=True)
+
+    def open(self, name, mode="r", pwd=None, *, force_zip64=False):
+        if mode == "w" and isinstance(name, ZipInfo):
+            name.date_time = self._times.get(name.filename, _EPOCH.timetuple()[:6])
+        return super().open(name, mode, pwd, force_zip64=force_zip64)
+
+
+def _invented_times(archive: ZipFile) -> tuple[str, ...]:
+    """Name the core times that openpyxl set to the current time on load."""
+    try:
+        core = fromstring(archive.read(ARC_CORE), forbid_dtd=True)
+    except KeyError:
+        return ("created", "modified")
+    except (DefusedXmlException, ParseError):
+        return ()
+    return tuple(
+        name
+        for name in ("created", "modified")
+        if core.find(f"{{{DCTERMS_NS}}}{name}") is None
+    )
+
+
+def _save(workbook: Workbook, source: bytes) -> bytes:
     _prepare_workbook_for_write(workbook)
     output = BytesIO()
-    workbook.save(output)
+    archive = _Archive(output, source)
+    for name in archive.invented_times:
+        setattr(workbook.properties, name, _EPOCH)
+    # Workbook.save also stamps the current time as the modified property.
+    ExcelWriter(workbook, archive).save()
     result = output.getvalue()
     check_zip(result)
     return result
@@ -217,7 +259,7 @@ def _rewrite(
             cell.value = updated
             # openpyxl can infer formulas or errors from restored strings.
             cell.data_type = "s"
-        return _save(workbook)
+        return _save(workbook, data)
     finally:
         workbook.close()
 

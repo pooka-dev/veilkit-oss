@@ -294,6 +294,9 @@ def _english_accounts(
             yield candidate
 
 
+_CARD_FIRST_DIGITS = frozenset("234569")
+
+
 def _card_candidate(
     text: str,
     match: re.Match[str],
@@ -302,12 +305,15 @@ def _card_candidate(
 ) -> PiiMatch | None:
     start, end = match.span()
     digits = match[0].replace("-", "").replace(" ", "")
-    valid = _luhn(digits)
+    # Issued card numbers start with 2-6 or 9; other Luhn-valid numbers are
+    # usually timestamps or counters and need the same cue as a checksum miss.
+    checksum = _luhn(digits)
+    valid = checksum and digits[0] in _CARD_FIRST_DIGITS
     if valid and (not has_issuer or not korean):
         return PiiMatch(start, end, "CARD")
     if not valid and (
         not korean
-        or len(digits) != 16
+        or (len(digits) != 16 and not checksum)
         or _EXTRA_CARD_GROUP.match(text, end)
         or (
             start >= 2

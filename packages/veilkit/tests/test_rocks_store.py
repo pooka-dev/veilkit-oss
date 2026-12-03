@@ -186,7 +186,9 @@ with RocksDBKeysetStore(argv[1], key=b'f' * 32):
                 [sys.executable, "-c", script, str(self.path)],
                 check=False,
                 capture_output=True,
-                text=True,
+                # The Windows ANSI code page cannot decode every RocksDB message.
+                encoding="utf-8",
+                errors="replace",
                 timeout=20,
             )
             self.assertNotEqual(competing.returncode, 0)
@@ -273,7 +275,8 @@ os._exit(0)
             [sys.executable, "-c", script, str(self.path)],
             check=True,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=20,
         )
         name, first_record_end = json.loads(result.stdout)

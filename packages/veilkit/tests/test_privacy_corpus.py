@@ -38,12 +38,12 @@ class DetectionCorpusTests(unittest.TestCase):
     def test_unique_inputs_and_labels(self):
         cases = list(corpus(full=_FULL_CORPUS))
         factor = 20 if _FULL_CORPUS else 1
-        self.assertEqual(len(cases), 500 * factor)
+        self.assertEqual(len(cases), 520 * factor)
         self.assertEqual(len({case.name for case in cases}), len(cases))
         self.assertEqual(len({case.text for case in cases}), len(cases))
         self.assertEqual(
             Counter(len(list(case.spans())) for case in cases),
-            {0: 140 * factor, 1: 320 * factor, 3: 40 * factor},
+            {0: 160 * factor, 1: 320 * factor, 3: 40 * factor},
         )
 
     def test_sample_covers_every_value_and_context_per_family(self):
@@ -53,7 +53,7 @@ class DetectionCorpusTests(unittest.TestCase):
             family, value, context = re.fullmatch(r"(.+)_([0-9]{2})_(.+)", case.name).groups()
             values.setdefault(family, set()).add(value)
             contexts.setdefault(family, set()).add(context)
-        self.assertEqual(len(values), 25)
+        self.assertEqual(len(values), 26)
         expected_values = {f"{index:02d}" for index in range(20)}
         expected_contexts = {name for name, _, _ in _CONTEXTS}
         for family in values:

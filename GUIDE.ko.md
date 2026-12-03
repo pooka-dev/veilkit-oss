@@ -40,7 +40,7 @@ Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 
 
 `veilkit.llm.ConversationVeil`과 `veil_request`로 Anthropic Messages, OpenAI Responses, Chat Completions의 텍스트를 가립니다. 같은 대화에서 토큰을 재사용하며 스트리밍 응답은 `StreamUnveiler`로 복원합니다.
 
-`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 지원하지 않는 첨부 블록은 차단합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+`python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 이미지·PDF·파일·오디오 블록은 기본적으로 `[VeilKit: image omitted]` 같은 텍스트 안내로 바꿔 모델이 첨부가 빠졌다는 것을 알 수 있게 합니다. `--attachments reject`를 지정하면 이전 버전처럼 요청을 거부합니다. `--attachments mask`는 `image`, `pdf` extras가 필요하며 인라인 PNG·JPEG·WebP·PDF에 Tesseract OCR을 실행해 텍스트에서 가릴 값을 덮고 새 PNG나 이미지 전용 PDF를 보냅니다. 검사할 수 없는 첨부와 가리기에 실패한 첨부는 생략합니다. `veil_request`도 `attachments=`와 OCR `recognizer=`로 같은 동작을 선택합니다. Claude Code가 도구를 쓸 때 덧붙이는 `caller`(`{"type": "direct"}`만), 정해진 형태의 `tool_addition`·`tool_removal` 블록, 도구 검색 결과의 `tool_reference`, Anthropic 웹 검색 도구와 같은 대화에서 업스트림이 발급한 검색 결과를 허용합니다. Claude Code는 표시 복원이 기본이고 Codex는 응답에 토큰을 남깁니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
 
 ## AI 채팅용 로컬 키셋
 
@@ -125,7 +125,7 @@ assert unveil(masked.text, masked.keyset_id, store) == text
 | `CA` | 캐나다 우편번호, 북미 전화번호, 라벨이 붙은 사회보험번호(SIN) |
 | `AU` | 호주 전화번호, 라벨이 붙은 납세자 번호(TFN) |
 
-한국 금융기관과 카드사 이름은 번호 앞과 뒤에서 문맥 단서로 쓸 수 있습니다. 강한 은행명이나 계좌 필드 라벨이 있으면 공백 구분 계좌도 탐지합니다. 번호와 붙은 기관명은 같은 구간에 넣고 조사는 남깁니다. Luhn 검증에 실패한 16자리는 강한 카드 단서가 번호에 붙어 있을 때 탐지합니다. [KDPII 기준선과 평가](benchmarks/kdpii/README.ko.md)
+한국 금융기관과 카드사 이름은 번호 앞과 뒤에서 문맥 단서로 쓸 수 있습니다. 강한 은행명이나 계좌 필드 라벨이 있으면 공백 구분 계좌도 탐지합니다. 번호와 붙은 기관명은 같은 구간에 넣고 조사는 남깁니다. Luhn 검증에 실패한 16자리는 강한 카드 단서가 번호에 붙어 있을 때 탐지합니다. Luhn을 통과해도 카드 결제망이 쓰는 첫 자리 2–6, 9로 시작하지 않는 숫자(13자리 밀리초 타임스탬프 등)도 같은 조건을 적용합니다. [KDPII 기준선과 평가](benchmarks/kdpii/README.ko.md)
 
 KR 정책에서 `DetectionPolicy(korean_finance=True)`를 지정하면 텍스트와 문서에 확장 계좌·카드 탐지를 적용합니다. 숫자 묶음과 인접 금융기관·결제망을 확인하고 명시된 계좌 필드를 보존합니다. 완전한 카드 번호 뒤에 명시된 유효기간이나 수량이 있고 전체 숫자열이 Luhn을 통과하지 않으면 뒤쪽 표기를 남길 수 있습니다. 이 옵션은 기본값이 `False`이며 별도 의존성 없이 동작합니다. [공개 API 정확도와 처리 시간](PERFORMANCE.md#korean-phone-and-financial-detection)
 

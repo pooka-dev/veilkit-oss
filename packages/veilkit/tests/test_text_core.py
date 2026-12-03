@@ -190,6 +190,19 @@ class DetectionTests(unittest.TestCase):
                 self.assertEqual(match.kind, "CARD")
                 self.assertEqual(text[match.start : match.end], card)
 
+    def test_card_without_a_network_first_digit_needs_a_strong_cue(self):
+        # Checksum-valid like some timestamps and counters, at 13, 15 and 16 digits.
+        for number in ("1700000000004", "100000000000009", "0000000000000000"):
+            with self.subTest(number=number):
+                self.assertEqual(list(detect_pii(f"주문 {number}")), [])
+                text = f"카드번호 {number}"
+                (match,) = detect_pii(text)
+                self.assertEqual(
+                    (match.kind, text[match.start : match.end]), ("CARD", number)
+                )
+        # Only a 16-digit number may fail the checksum.
+        self.assertEqual(list(detect_pii("카드번호 100000000000008")), [])
+
 
 class KeysetTests(unittest.TestCase):
     def setUp(self):

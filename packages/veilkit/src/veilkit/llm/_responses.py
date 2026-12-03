@@ -9,6 +9,7 @@ from ._conversation import ConversationVeil, StreamUnveiler
 
 Mode = Literal["display", "full", "none"]
 Path = tuple[int | str, ...]
+_OPAQUE = frozenset({"encrypted_content", "encrypted_index"})
 
 
 def restore_response(value: Any, room: ConversationVeil, mode: Mode) -> Any:
@@ -35,7 +36,7 @@ def restore_response(value: Any, room: ConversationVeil, mode: Mode) -> Any:
                 key: visit(
                     item,
                     (enabled or (tool and key == "input" and mode == "display"))
-                    and (tool_data or key != "encrypted_content"),
+                    and (tool_data or key not in _OPAQUE),
                     escaped=not tool_data and key in {"arguments", "partial_json"},
                     tool_data=tool_data or (tool and key == "input"),
                 )

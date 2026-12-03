@@ -39,6 +39,9 @@ class ConversationVeil:
         self._originals: list[str] = []
         self._known: KnownValueMatcher | None = None
         self._upstream_values: set[tuple[str, str, bytes]] = set()
+        # Attachment masking caches; cleared with the conversation.
+        self._media: dict = {}
+        self._revision = 0
         self._closed = False
         self._pid = getpid()
         self._lock = RLock()
@@ -47,37 +50,42 @@ class ConversationVeil:
         if self._closed or getpid() != self._pid:
             raise KeysetClosedError("The model conversation is closed.")
 
+    def _ranges(self, text: str) -> list[tuple[int, int]]:
+        """Return the spans to veil. Call with the lock held and the room open."""
+        # The implicit-policy and known-value matchers need a token boundary.
+        source = _TOKEN.sub(lambda token: "\0" * len(token[0]), text)
+        spans = [
+            (hit.start, hit.end)
+            for hit in detect(
+                source if self._policy is None else text,
+                policy=self._policy,
+                dictionary=self._dictionary,
+            )
+        ]
+        kinds = self._policy.kinds if self._policy is not None else None
+        if self._detector is not None and (kinds is None or kinds):
+            spans.extend(
+                (hit.start, hit.end)
+                for hit in _detect_custom(text, self._detector, kinds)
+            )
+        if self._known is not None:
+            spans.extend(self._known.residues(source))
+        ranges: list[tuple[int, int]] = []
+        for start, end in sorted(spans):
+            if source is not text and source[start:end] != text[start:end]:
+                continue
+            if ranges and start < ranges[-1][1]:
+                ranges[-1] = (ranges[-1][0], max(ranges[-1][1], end))
+            else:
+                ranges.append((start, end))
+        return ranges
+
     def veil(self, text: str) -> str:
         """Mask detected values and known originals without rewriting existing tokens."""
         self._require_open()
         with self._lock:
             self._require_open()
-            # The implicit-policy and known-value matchers need a token boundary.
-            source = _TOKEN.sub(lambda token: "\0" * len(token[0]), text)
-            spans = [
-                (hit.start, hit.end)
-                for hit in detect(
-                    source if self._policy is None else text,
-                    policy=self._policy,
-                    dictionary=self._dictionary,
-                )
-            ]
-            kinds = self._policy.kinds if self._policy is not None else None
-            if self._detector is not None and (kinds is None or kinds):
-                spans.extend(
-                    (hit.start, hit.end)
-                    for hit in _detect_custom(text, self._detector, kinds)
-                )
-            if self._known is not None:
-                spans.extend(self._known.residues(source))
-            ranges: list[tuple[int, int]] = []
-            for start, end in sorted(spans):
-                if source is not text and source[start:end] != text[start:end]:
-                    continue
-                if ranges and start < ranges[-1][1]:
-                    ranges[-1] = (ranges[-1][0], max(ranges[-1][1], end))
-                else:
-                    ranges.append((start, end))
+            ranges = self._ranges(text)
             added = dict.fromkeys(
                 text[start:end]
                 for start, end in ranges
@@ -90,6 +98,7 @@ class ConversationVeil:
                     self._originals.append(original)
                     self._ordinals[original] = len(self._originals)
                 self._known = KnownValueMatcher(self._originals)
+                self._revision += 1
 
             parts = []
             cursor = 0
@@ -137,6 +146,7 @@ class ConversationVeil:
             self._originals.clear()
             self._known = None
             self._upstream_values.clear()
+            self._media.clear()
 
     def _received(self, kind: str, field: str, value: str) -> None:
         fingerprint = (kind, field, sha256(value.encode()).digest())
@@ -162,6 +172,7 @@ class ConversationVeil:
             del self._ordinals[value]
         del self._originals[offset:]
         self._known = KnownValueMatcher(self._originals) if self._originals else None
+        self._revision += 1
 
     def __enter__(self) -> Self:
         self._require_open()
