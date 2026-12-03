@@ -263,9 +263,17 @@ class RequestTests(unittest.TestCase):
                         "anthropic",
                         room,
                     )
+            for key in ("system", "user", "x_custom"):
+                with self.subTest(key=key), self.assertRaises(UnsafePayloadError):
+                    veil_request(
+                        {key: card, "messages": [{"role": "user", "content": "Hi"}]},
+                        "anthropic",
+                        room,
+                    )
             accepted = veil_request(
                 {
                     "max_tokens": card,
+                    "seed": card,
                     "thinking": None,
                     "messages": [
                         {
@@ -285,7 +293,7 @@ class RequestTests(unittest.TestCase):
                 "openai-chat",
                 room,
             )
-            self.assertEqual(accepted["max_tokens"], card)
+            self.assertEqual((accepted["max_tokens"], accepted["seed"]), (card, card))
             arguments = accepted["messages"][0]["tool_calls"][0]["function"]["arguments"]
             self.assertEqual(arguments, {"count": 3, "email": room.veil(_EMAIL)})
 

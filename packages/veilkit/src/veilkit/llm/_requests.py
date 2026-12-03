@@ -105,6 +105,23 @@ _VALUE_TYPES = {
 _DATA_FIELDS = frozenset(
     {"input", "metadata", "input_schema", "parameters", "schema", "arguments"}
 )
+# Numeric request settings stay unchecked: a random seed can pass Luhn.
+_SETTINGS = frozenset(
+    {
+        "max_tokens",
+        "max_output_tokens",
+        "max_completion_tokens",
+        "max_tool_calls",
+        "temperature",
+        "top_p",
+        "top_k",
+        "top_logprobs",
+        "seed",
+        "n",
+        "frequency_penalty",
+        "presence_penalty",
+    }
+)
 _CALLERS = frozenset({"tool_use", "server_tool_use", "web_search_tool_result"})
 _WEB_SEARCH = re.compile(r"web_search_[0-9]{8}")
 _WEB_SEARCH_KEYS = frozenset(
@@ -367,12 +384,10 @@ class _Request:
         if type(value) in (int, float):
             if type(value) is float and not math.isfinite(value):
                 raise _fail()
-            # Message and tool fields can carry unquoted card or account numbers.
-            # Top-level settings such as a random seed are not message data.
-            if not protocol or level > 1:
-                raw = str(value)
-                if self.room.veil(raw) != raw:
-                    raise _fail()
+            # A number can carry an unquoted card or account number.
+            raw = str(value)
+            if self.room.veil(raw) != raw:
+                raise _fail()
             return value
         if isinstance(value, list):
             return [
@@ -428,7 +443,16 @@ class _Request:
         for key, field in value.items():
             if not isinstance(key, str) or self.room.veil(key) != key:
                 raise _fail()
-            if protocol and key in _CONTROL_KEYS and isinstance(field, str):
+            if (
+                protocol
+                and level == 0
+                and key in _SETTINGS
+                and type(field) in (int, float)
+            ):
+                if not math.isfinite(field):
+                    raise _fail()
+                transformed[key] = field
+            elif protocol and key in _CONTROL_KEYS and isinstance(field, str):
                 if self.room.veil(field) != field:
                     raise _fail()
                 transformed[key] = field
