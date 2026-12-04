@@ -158,6 +158,10 @@ def check_cpu_dependencies(python: Path, wheel: Path, wheelhouse: Path) -> None:
                 )
 
 
+# Veilkit's code is MIT; en_financial.tsv has APRA (CC BY 4.0) and OSFI (OGL-Canada 2.0) names.
+CORE_LICENSE = "MIT AND CC-BY-4.0 AND OGL-Canada-2.0"
+
+
 def check_core_metadata(wheel: Path) -> None:
     # Context lexicons are runtime data for the core detector.
     lexicons = {
@@ -168,13 +172,24 @@ def check_core_metadata(wheel: Path) -> None:
     metadata_dir = wheel.name.removesuffix("-py3-none-any.whl") + ".dist-info"
     metadata_files = {
         f"{metadata_dir}/{name}"
-        for name in ("licenses/LICENSE", "METADATA", "WHEEL", "RECORD", "top_level.txt")
+        for name in (
+            "licenses/LICENSE",
+            "licenses/THIRD_PARTY_NOTICES.txt",
+            "METADATA",
+            "WHEEL",
+            "RECORD",
+            "top_level.txt",
+        )
     }
     with ZipFile(wheel) as archive:
         metadata = BytesParser().parsebytes(archive.read(f"{metadata_dir}/METADATA"))
         members = set(archive.namelist())
         if missing := package_data - members:
             raise ValueError(f"Missing core wheel data: {', '.join(sorted(missing))}")
+        if f"{metadata_dir}/licenses/THIRD_PARTY_NOTICES.txt" not in members:
+            raise ValueError("Missing core wheel data notices")
+        if metadata.get("License-Expression") != CORE_LICENSE:
+            raise ValueError(f"Unexpected core wheel license: {metadata.get('License-Expression')}")
         for name in sorted(members):
             if name.endswith("/"):
                 continue
