@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The Veilkit Python distribution is MIT. Its base install has no third-party runtime dependencies. Optional Python dependencies are installed as separate upstream distributions. The table describes the locked dependencies for local verification. Each upstream distribution carries its own terms and may contain separate notices for its bundled components.
+Veilkit's code is MIT. The Veilkit Python distribution also packages institution names under CC BY 4.0 and the Open Government Licence – Canada ([English financial institution names](#english-financial-institution-names)), so its license expression is `MIT AND CC-BY-4.0 AND OGL-Canada-2.0`. Its base install has no third-party runtime dependencies. Optional Python dependencies are installed as separate upstream distributions. The table describes the locked dependencies for local verification. Each upstream distribution carries its own terms and may contain separate notices for its bundled components.
 
 | Installation | Dependency licenses |
 | --- | --- |
@@ -52,3 +52,9 @@ The packaged [regional financial lexicon](packages/veilkit/src/veilkit/_lexicons
 - Source [FDIC BankFind Suite](https://api.fdic.gov/banks/docs/) and [NCUA list of active federally insured credit unions](https://ncua.gov/analysis/credit-union-corporate-call-report-data). US federal public data.
 - Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Source [Office of the Superintendent of Financial Institutions, Who we regulate](https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5).
 - © Australian Prudential Regulation Authority 2024. Source [APRA register of authorised deposit-taking institutions](https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The wheel carries these notices in `licenses/THIRD_PARTY_NOTICES.txt` ([source](packages/veilkit/THIRD_PARTY_NOTICES.txt)).
+
+## Korean financial institution names
+
+The [Korean financial lexicon](packages/veilkit/src/veilkit/_lexicons/kr_financial.tsv) lists individual Open Banking participant names ([KFTC](https://openapi.kftc.or.kr/service/openBanking)) and card issuer names ([CREFIA](https://m.crefia.or.kr/)) transcribed as factual identifiers. No database export from either source is included. The other entries were written for Veilkit.
