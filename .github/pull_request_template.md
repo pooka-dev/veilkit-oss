@@ -34,7 +34,6 @@ _The commit list is filled in automatically when the PR is opened or pushed._
 
 ## Checklist
 
-- [ ] Worked on the current branch without creating a worktree or a new branch
 - [ ] Ran the repository's lint and tests locally (see AGENTS.md or README)
 - [ ] Added or updated tests for the change
 - [ ] Updated the current spec and ADR, or recorded why none applies
