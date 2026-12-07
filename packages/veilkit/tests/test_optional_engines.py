@@ -35,7 +35,11 @@ class NativeInstallHintTests(OptionalTests):
     def test_missing_native_formats_wheel_names_the_matching_release(self):
         with (
             patch.dict("sys.modules", {"veilkit_native_formats": None}),
-            self.assertRaisesRegex(ImportError, 'pip install "veilkit-native-formats=='),
+            self.assertRaisesRegex(
+                ImportError,
+                r"download the veilkit-native-formats wheel for v\S+ from "
+                r"https://github\.com/pooka-dev/veilkit-oss/releases/tag/v\S+",
+            ),
         ):
             csv.pseudonymize(b"email\nuser@example.org\n", self.store)
 
@@ -47,7 +51,8 @@ class NativeInstallHintTests(OptionalTests):
         with patch.object(_native_formats, "version", side_effect=PackageNotFoundError):
             self.assertEqual(
                 _native_formats.install_hint("veilkit-native-xlsx"),
-                "pip install veilkit-native-xlsx",
+                "download the matching veilkit-native-xlsx wheel from "
+                "https://github.com/pooka-dev/veilkit-oss/releases",
             )
 
 

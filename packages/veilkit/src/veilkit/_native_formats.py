@@ -3,15 +3,22 @@
 from importlib.metadata import PackageNotFoundError, version
 
 
-def install_hint(project: str) -> str:
-    """Return a pip command for the native wheel released with this Veilkit version.
+_RELEASES_URL = "https://github.com/pooka-dev/veilkit-oss/releases"
 
-    A source checkout reports its manifest version, which may not be on an index.
+
+def install_hint(project: str) -> str:
+    """Return a GitHub Release download hint for the matching native wheel.
+
+    A source checkout reports its manifest version, which may not be published yet.
     """
     try:
-        return f'pip install "{project}=={version("veilkit")}"'
+        release = f"v{version('veilkit')}"
     except PackageNotFoundError:
-        return f"pip install {project}"
+        return f"download the matching {project} wheel from {_RELEASES_URL}"
+    return (
+        f"download the {project} wheel for {release} from "
+        f"{_RELEASES_URL}/tag/{release}"
+    )
 
 
 def load():

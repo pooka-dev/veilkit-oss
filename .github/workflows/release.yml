@@ -1,9 +1,13 @@
 name: Release
 
-# Builds the wheels and sdist and attaches them to an existing GitHub Release. Production Release publishes
-# the release itself; run this manually on the tag when assets are needed:
+# Runs the full multi-platform release matrix on release tags (auto-triggered by prod-release.yml
+# via the GitHub App token) or manually via workflow_dispatch (rehearsal on develop, or rerun on a tag):
+#   gh workflow run release.yml --ref develop
 #   gh workflow run release.yml --ref vX.Y.Z
 on:
+  push:
+    # Canary pre-release tags (sandbox-release.yml) are not package releases.
+    tags: ['v*', '!v*-canary.*']
   workflow_dispatch:
 
 permissions:
@@ -23,7 +27,7 @@ jobs:
 
   github-release:
     name: Publish the GitHub Release
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-canary.')
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -46,17 +50,34 @@ jobs:
           current_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)
           [[ "$current_commit" == "$SOURCE_COMMIT" ]]
           prerelease=false
-          if [[ "$VERSION" == *rc* ]]; then prerelease=true; fi
-          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+          latest=true
+          if [[ "$VERSION" == *rc* ]]; then
+            prerelease=true
+            latest=false
+          fi
+          set +e
+          release_json=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets 2>"$RUNNER_TEMP/release-view.err")
+          view_status=$?
+          set -e
+          if [[ $view_status -eq 0 ]]; then
+            draft=$(jq -r '.isDraft' <<< "$release_json")
+            asset_count=$(jq -r '.assets | length' <<< "$release_json")
             if [[ "$draft" == false ]]; then
+              if [[ "$asset_count" -eq 0 ]]; then
+                gh release upload "$TAG" ./*.whl ./*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY"
+                exit 0
+              fi
               gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output "$RUNNER_TEMP/published-checksums"
               cmp SHA256SUMS "$RUNNER_TEMP/published-checksums"
               exit 0
             fi
             gh release upload "$TAG" ./*.whl ./*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
-          else
+          elif grep -qi 'release not found' "$RUNNER_TEMP/release-view.err"; then
             gh release create "$TAG" ./*.whl ./*.tar.gz SHA256SUMS \
               --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes \
               --title "Veilkit $VERSION" --prerelease="$prerelease"
+          else
+            cat "$RUNNER_TEMP/release-view.err" >&2
+            exit "$view_status"
           fi
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$prerelease"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$prerelease" --latest="$latest"

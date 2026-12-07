@@ -6,7 +6,7 @@ name: Sandbox Release
 # X.Y.Z = latest stable patch+1. Notes = commits since the previous tag, grouped by conventional type.
 # If the commit already has a canary tag (re-run), tagging is skipped.
 # If only docs / ci commits landed since the previous tag, release.mjs skips the canary.
-# Canary tags are pushed with GITHUB_TOKEN. release.yml runs only manually.
+# Canary tags are pushed with GITHUB_TOKEN, so they never trigger release.yml (which also excludes v*-canary.* tags).
 
 on:
   push:

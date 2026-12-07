@@ -1,6 +1,6 @@
 # Optional native format engines
 
-Install the release that matches your Veilkit version, for example `python -m pip install 'veilkit-native-formats==X.Y.Z'`. Wheels target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64.
+Download the release wheel and `SHA256SUMS` that match your Veilkit version from [GitHub Releases](https://github.com/pooka-dev/veilkit-oss/releases), verify the checksum, and install the local `.whl` file alongside Veilkit. Wheels target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64.
 
 To build from source, use Rust 1.94.1 or later, Python 3.11 or later, and `uvx`. Build and install from the repository root.
 

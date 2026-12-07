@@ -35,21 +35,19 @@ Each core check verifies the wheel and sdist against their SHA-256 entries. It i
 
 The check resolves the all and Office extras without installing them and checks for acceleration runtime dependencies and bundled model weights. Python network and subprocess operations are rejected during the installed SDK examples.
 
-For the automated branch flow, set the repository variable `RELEASE_ENABLED` to `true`. **Sandbox Release** runs on pushes to `develop` and can also be dispatched on that branch. The canary prerelease records its source commit in `verified-source.txt`. Use the separate **Release** workflow to run the build matrix.
+For the automated branch flow, set the repository variable `RELEASE_ENABLED` to `true`. **Sandbox Release** runs on pushes to `develop` and can also be dispatched on that branch. The canary prerelease stays lightweight and records its source commit in `verified-source.txt` without running the full multi-platform build matrix. Before cutting a stable release, rehearse the full build matrix on `develop` or on the target canary tag (`gh workflow run release.yml --ref vX.Y.Z-canary.N`).
 
-Run **Production Release** on `develop` and select the version bump and canary. The job updates the package versions and pushes the stable tag and `main` with a force-with-lease check before publishing the GitHub Release. The GitHub App specified by `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` needs repository contents write access and permission to update the protected branch and tag refs.
+Run **Production Release** (`prod-release.yml`) on `develop` and select the version bump and canary. The job updates the package versions, pushes the stable tag and `main` with a force-with-lease check, and creates a **draft** GitHub Release with generated notes. The GitHub App specified by `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` needs repository `Contents: Read and write`, `Workflows: Read and write` (whenever commits between `main` and the canary touch `.github/workflows/`), and bypass permission for the protected branch and tag refs so that its tag push automatically triggers **Release** (`release.yml`).
 
-To attach package assets to the published release, dispatch **Release** at the stable tag. Download `veilkit-release-bundle` from that run after the build and checks pass, verify `SHA256SUMS`, and upload the distributions and checksum file. Set `tag` to the published tag and `run_id` to the matching completed run ID.
+When **Release** (`release.yml`) runs on a non-canary version tag (`v*`), it runs the full multi-platform build and verification matrix, uploads the verified distributions and `SHA256SUMS` to the draft GitHub Release, and publishes the release automatically.
+
+- **Transient failure or `GITHUB_TOKEN` fallback**: re-run **Release** manually on the tag to finish attaching assets and publishing:
 
 ```sh
-gh workflow run release.yml --repo pooka-dev/veilkit-oss --ref "$tag"
-gh run download "$run_id" --repo pooka-dev/veilkit-oss --name veilkit-release-bundle --dir dist
-cd dist
-shasum -a 256 -c SHA256SUMS
-gh release upload "$tag" --repo pooka-dev/veilkit-oss ./*.whl ./*.tar.gz SHA256SUMS
+gh workflow run release.yml --ref "$tag"
 ```
 
-On Linux, use `sha256sum -c SHA256SUMS` to verify the bundle. The manual workflow builds the artifacts. The upload command adds them to the published release.
+- **Real build or test defect on a tag**: leave the draft GitHub Release unpublished (do not publish broken assets or reuse the failed tag), fix the issue on `develop` using a deploy-triggering commit type (`fix:` or `build:`, since `release.mjs` skips `docs:`/`ci:`-only changes for canaries), rehearse **Release** on the new canary tag, and run **Production Release** again with `bump=patch` to ship the next version (copy any unreleased notes from the unpublished draft into the new release notes, because generated notes only cover commits after the failed tag).
 
 For a versioned GitHub Release with package assets, download its wheel and `SHA256SUMS`. Activate a fresh Python environment, verify the wheel, and install it. The commands below use `0.1.0` as an example. [GitHub Releases](https://github.com/pooka-dev/veilkit-oss/releases)
 
@@ -69,7 +67,9 @@ Run the [English](README.md#run-the-quickstart) or [Korean](README.ko.md#%EC%8B%
 
 ## Publish the Python core to a package index
 
-Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher with the settings below for each project: `veilkit`, `veilkit-native-formats` and `veilkit-native-xlsx`. Use the same settings for all three. For subsequent uploads, the same configured publishers can publish newer versions.
+PyPI publishing currently targets the core `veilkit` package first. Native wheels (`veilkit-native-formats` and `veilkit-native-xlsx`) remain available from the matching GitHub Release until their separate PyPI publishers are enabled.
+
+Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/manage/account/publishing/) and [PyPI](https://pypi.org/manage/account/publishing/). For the first upload, add a pending publisher for `veilkit` with the settings below (when enabling native PyPI publishing later, add the same settings for `veilkit-native-formats` and `veilkit-native-xlsx`). For subsequent uploads, the configured publisher can publish newer versions.
 
 | Setting | Value |
 | --- | --- |
@@ -78,14 +78,14 @@ Configure a Trusted Publisher separately on [TestPyPI](https://test.pypi.org/man
 | Workflow name | `pypi.yml` |
 | Environment | `testpypi` on TestPyPI, `pypi` on PyPI |
 
-From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist and, with `native` selected, the native wheels from the GitHub Release using a short-lived PyPI credential. Files already on the index with the same SHA-256 are skipped. Clear `native` for a release without native wheels or before the native publishers are configured. If the first upload creates one project and stops with a 403 for another, run the workflow again. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+From Actions, run **Publish to PyPI** on the default branch, `develop`, with the published GitHub Release tag. Leave `native` cleared (`false`, the default) to publish the core `veilkit` wheel and sdist only. Select `testpypi` to rehearse the registry upload, then select `pypi` to publish. The workflow verifies and submits the exact core wheel and sdist (and, only when `native` is enabled, the native wheels) from the GitHub Release using a short-lived PyPI credential. Files already on the index with the same SHA-256 are skipped. If a multi-package first upload creates one project and stops with a 403 for another, run the workflow again. [Trusted Publishing setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
-After publishing, install the stable version or pin a specific version. Veilkit is `0.x`, so applications should allow patch releases only with `~=`. Install the native wheels from the same release for CSV, Markdown, the umya XLSX engine, `xlsx_bulk` and the Rust PNG engine. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64. The 0.2.0 release has native wheels for Linux x64 and macOS ARM64 only. On Intel Macs, cryptography 49 and later publish no wheels, so pin `cryptography<49` or install a Rust toolchain to build it.
+After publishing, install the stable version or pin a specific version. Veilkit is `0.x`, so applications should allow patch releases only with `~=`. For CSV, Markdown, the umya XLSX engine, `xlsx_bulk` and the Rust PNG engine, download the matching native wheels (`veilkit-native-formats`, `veilkit-native-xlsx`) and `SHA256SUMS` from the same GitHub Release, verify the checksums, and install the local `.whl` files alongside Veilkit. They target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64. The 0.2.0 release has native wheels for Linux x64 and macOS ARM64 only. On Intel Macs, cryptography 49 and later publish no wheels, so pin `cryptography<49` or install a Rust toolchain to build it.
 
 ```sh
 python -m pip install 'veilkit[encryption]'
 python -m pip install 'veilkit[encryption]~=0.2.0'
-python -m pip install 'veilkit[encryption]==X.Y.Z' 'veilkit-native-formats==X.Y.Z' 'veilkit-native-xlsx==X.Y.Z'
+python -m pip install 'veilkit[encryption]==X.Y.Z' ./veilkit_native_formats-X.Y.Z-*.whl ./veilkit_native_xlsx-X.Y.Z-*.whl
 ```
 
 For a TestPyPI smoke check of the dependency-free import:
