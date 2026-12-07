@@ -4,24 +4,15 @@ Veilkit's code is MIT (see LICENSE). The context lexicons in veilkit/_lexicons
 contain public financial institution names from the sources below. Veilkit
 normalized legal suffixes, capitalization and spacing, and filtered and
 deduplicated the names. veilkit/_lexicons/SOURCES.json records the URL,
-terms and SHA-256 of each licensed snapshot (FDIC, NCUA, OSFI, APRA), and the
-page and date checked for the Korean lists (KFTC, CREFIA).
+terms and SHA-256 of each source snapshot (FDIC, NCUA), and the page and
+date checked for the Korean lists (KFTC, CREFIA).
 
 en_financial.tsv
 - Source: FDIC BankFind Suite (https://api.fdic.gov/banks/docs/) and the NCUA
   list of active federally insured credit unions
   (https://ncua.gov/analysis/credit-union-corporate-call-report-data).
   US federal government data, not subject to copyright in the United States
-  (17 U.S.C. 105).
-- Contains information licensed under the Open Government Licence - Canada
-  (https://open.canada.ca/en/open-government-licence-canada).
-  Source: Office of the Superintendent of Financial Institutions, Who we
-  regulate (https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5).
-- (c) Australian Prudential Regulation Authority 2024. Source: APRA register of
-  authorised deposit-taking institutions
-  (https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions),
-  licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-  Institution names normalized by Veilkit.
+  (17 U.S.C. 105). Institution names normalized by Veilkit.
 
 kr_financial.tsv
 - Individual Open Banking participant names (KFTC,
