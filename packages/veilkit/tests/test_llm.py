@@ -7,9 +7,17 @@ from unittest.mock import patch
 from uuid import UUID
 
 from PIL import Image
-from pypdf import PdfReader
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen.canvas import Canvas
+
+try:
+    from pypdf import PdfReader
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+except ModuleNotFoundError as error:
+    if error.name not in {"pypdf", "reportlab"}:
+        raise
+    PdfReader = ImageReader = Canvas = None
+
+_HAS_PDF_DEV = PdfReader is not None and ImageReader is not None and Canvas is not None
 from veilkit import DetectionPolicy, KeysetClosedError, PiiMatch, ocr
 from veilkit.llm import (
     ConversationVeil,
@@ -553,7 +561,13 @@ class AttachmentTests(unittest.TestCase):
                             "source": {
                                 "type": "base64",
                                 "media_type": "application/pdf",
-                                "data": _pdf(_EMAIL),
+                                "data": (
+                                    _pdf(_EMAIL)
+                                    if _HAS_PDF_DEV
+                                    else base64.b64encode(
+                                        b"%PDF-1.4\n" + _EMAIL.encode()
+                                    ).decode()
+                                ),
                             },
                         },
                         {
@@ -720,6 +734,9 @@ class AttachmentTests(unittest.TestCase):
             with _pixels(part["image_url"]["url"].removeprefix(prefix)) as pixels:
                 self.assertEqual(pixels.getpixel((40, 12)), (0, 0, 0))
 
+    @unittest.skipUnless(
+        _HAS_PDF_DEV, "Install the dev dependency group for PDF fixtures"
+    )
     def test_mask_rasterizes_pdf_and_falls_back_to_omission(self):
         def nothing(_png):
             return []
