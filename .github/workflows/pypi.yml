@@ -14,10 +14,10 @@ on:
         default: testpypi
         options: [testpypi, pypi]
       native:
-        description: Also publish veilkit-native-formats and veilkit-native-xlsx wheels
+        description: Also publish veilkit-native-formats and veilkit-native-xlsx wheels (requires separate PyPI publishers)
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read

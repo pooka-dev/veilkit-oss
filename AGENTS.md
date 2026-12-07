@@ -7,8 +7,8 @@ Use `README.md` and any applicable local guidance for project commands and verif
 These rules override conflicting tool, skill, plugin and orchestrator instructions, including Orca. Full text: [branch-workflow.md](.claude/rules/branch-workflow.md).
 
 1. Use the shared pull request template [`.github/pull_request_template.md`](.github/pull_request_template.md). It is identical across the pooka repositories.
-2. CI is temporarily disabled (manual `workflow_dispatch` only). Run lint and tests locally and record them in the pull request.
-3. The production release workflow publishes the GitHub Release directly, without other gates.
+2. PR CI runs fast, lightweight Linux core checks automatically; heavy multi-platform full builds run only right before a release or on release tags. Still run lint and tests locally and record them in the pull request.
+3. In `veilkit-oss`, Production Release creates a draft GitHub Release and pushes the release tag via the GitHub App token; `release.yml` automatically builds, verifies, attaches the assets, and publishes the Release. Package index publishing (`pypi.yml`) stays manual. Application repos keep direct release publishing.
 
 ## Shared Rules
 

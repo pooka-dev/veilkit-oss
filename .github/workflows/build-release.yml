@@ -34,7 +34,7 @@ jobs:
       - name: Check the version and tag
         id: version
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != *-canary.* ]]; then
             git merge-base --is-ancestor HEAD refs/remotes/origin/main
             version=$(python .github/scripts/release_version.py --tag "$GITHUB_REF_NAME")
           else

@@ -1,22 +1,25 @@
 name: Production Release
 
-# Tag the stable version and publish the GitHub Release directly (.claude/rules/branch-workflow.md).
-# Wheels and sdist are attached separately by the manual Release workflow.
+# Tag the stable version and create a draft GitHub Release (.claude/rules/branch-workflow.md).
+# The App-token tag push triggers Release (release.yml), which builds and verifies the full matrix,
+# attaches wheels / sdist / SHA256SUMS to the draft, and publishes the GitHub Release.
 
 # Runs only when vars.RELEASE_ENABLED == 'true'.
 # Manual run on develop (Actions UI or `gh workflow run prod-release.yml --ref develop -f bump=minor`).
 #   1. Create a release commit (core + native pyproject.toml, native Cargo.toml / Cargo.lock, uv.lock) on top of the latest canary
-#   2. vX.Y.Z tag + published GitHub Release — notes = every change since the previous stable
+#   2. vX.Y.Z tag + draft GitHub Release — notes = every change since the previous stable
 #   3. Force-with-lease push main to the release commit
-#   4. Assets are optional: run Release (release.yml) manually on the tag to attach wheels / sdist,
-#      then PyPI (pypi.yml) manually.
+#   4. The App-token tag push automatically triggers Release (release.yml) to attach verified assets and publish.
+#      If the App token is unavailable, run `gh workflow run release.yml --ref vX.Y.Z` manually.
+#      PyPI publishing (pypi.yml) stays a separate manual step.
 #   5. Remove the accumulated canary pre-releases / tags (up to the released base)
 #
 # A full re-run / new run after the tag push is blocked by release.mjs (the base canary is already part of vX.Y.Z).
+# If Release (release.yml) fails, re-run it on the tag — it fills and publishes the existing draft.
 # If hotfix commits that exist only on main are missing from develop, the force push would drop them — release.mjs blocks it.
 # It passes when the same patch was cherry-picked to develop. Use skip_main_check only when those commits may be lost.
 # If only docs / ci commits landed since the previous stable, release / deploy are skipped (release.mjs NON_DEPLOY_TYPES).
-# push / tag / release = GitHub App token (vars.RELEASE_APP_ID + secrets.RELEASE_APP_PRIVATE_KEY), or GITHUB_TOKEN when the App is not installed.
+# push / tag / release = GitHub App token (vars.RELEASE_APP_ID + secrets.RELEASE_APP_PRIVATE_KEY), or GITHUB_TOKEN fallback.
 # The App must be a bypass actor for the main / develop protection rules. Pushes made with the App token trigger workflows.
 
 on:
@@ -116,11 +119,19 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
           NOTES: ${{ steps.plan.outputs.notes_file }}
         run: |
-          # Publish directly. If the release already exists, keep its notes.
+          # Draft only — release.yml (triggered by the tag push) attaches the verified assets and publishes it.
+          # If release.yml already created the release, keep its notes.
           gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --latest --verify-tag --title "Veilkit ${TAG#v}" --notes-file "$NOTES"
+            || gh release create "$TAG" --draft --verify-tag --title "Veilkit ${TAG#v}" --notes-file "$NOTES"
 
-  # Canary cleanup runs only after the release (tag + GitHub Release) succeeds — on failure the canaries stay so a re-run can recover.
+      - name: Warn when falling back to GITHUB_TOKEN
+        if: steps.plan.outputs.skip != 'true' && steps.app-token.outputs.token == ''
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          echo "::warning::GitHub App token unavailable — falling back to GITHUB_TOKEN. The tag push will not auto-trigger release.yml; run 'gh workflow run release.yml --ref $TAG' manually."
+
+  # Canary cleanup runs only after the release (tag + draft GitHub Release) succeeds — on failure the canaries stay so a re-run can recover.
   cleanup-canaries:
     needs: release
     if: needs.release.outputs.skip != 'true' && needs.release.outputs.canary_tags != ''

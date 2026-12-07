@@ -10,6 +10,20 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND CC-BY-4.0 AND OGL-Canada-2.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
+keywords = ["pii", "redaction", "pseudonymization", "privacy", "masking", "dlp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Text Processing",
+    "Typing :: Typed",
+]
 dependencies = []
 
 [project.optional-dependencies]
@@ -36,7 +50,11 @@ dev = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/pooka-dev/veilkit-oss"
 Repository = "https://github.com/pooka-dev/veilkit-oss"
+Documentation = "https://github.com/pooka-dev/veilkit-oss/blob/main/GUIDE.md"
+Changelog = "https://github.com/pooka-dev/veilkit-oss/blob/main/CHANGELOG.md"
+Issues = "https://github.com/pooka-dev/veilkit-oss/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -105,7 +105,11 @@ class BulkWheelBoundaryTests(unittest.TestCase):
 
     def test_missing_native_wheel_does_not_break_default_xlsx(self):
         with patch.dict(sys.modules, {"veilkit_native_xlsx": None}):
-            with self.assertRaisesRegex(ImportError, 'pip install "veilkit-native-xlsx=='):
+            with self.assertRaisesRegex(
+                ImportError,
+                r"download the veilkit-native-xlsx wheel for v\S+ from "
+                r"https://github\.com/pooka-dev/veilkit-oss/releases/tag/v\S+",
+            ):
                 xlsx_bulk.pseudonymize(self.data, self.store)
             self._assert_empty_store()
             result = xlsx.pseudonymize(self.data, self.store)
