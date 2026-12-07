@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Local, reversible pseudonymization of sensitive text"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT AND CC-BY-4.0 AND OGL-Canada-2.0"
+license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 keywords = ["pii", "redaction", "pseudonymization", "privacy", "masking", "dlp"]
 classifiers = [

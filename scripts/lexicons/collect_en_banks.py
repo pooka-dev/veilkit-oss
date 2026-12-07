@@ -34,24 +34,6 @@ SOURCES = {
         "terms": "https://ncua.gov/news/publication-search/information-resource-management/annual-information-resource-management-strategic-plan",
         "attribution": "Source: NCUA list of active federally insured credit unions. Names normalized by VeilKit.",
     },
-    "osfi": {
-        "region": "CA",
-        "file": "osfi.csv",
-        "url": "https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5/resource/945045fa-2de0-47d4-aad2-144d69467824/download/who_we_regulate_fi_eng.csv",
-        "license": "OGL-CA-2.0",
-        "license_url": "https://open.canada.ca/en/open-government-licence-canada",
-        "terms": "https://open.canada.ca/en/open-government-licence-canada",
-        "attribution": "Contains information licensed under the Open Government Licence – Canada. Source: OSFI, Who we regulate.",
-    },
-    "apra": {
-        "region": "AU",
-        "file": "apra.html",
-        "url": "https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions",
-        "license": "CC-BY-4.0",
-        "license_url": "https://creativecommons.org/licenses/by/4.0/",
-        "terms": "https://www.apra.gov.au/copyright",
-        "attribution": "© Australian Prudential Regulation Authority 2024. Institution names normalized by VeilKit.",
-    },
     "boe_pra": {
         "region": "UK",
         "url": "https://www.bankofengland.co.uk/prudential-regulation/authorisations/which-firms-does-the-pra-regulate",
@@ -71,7 +53,7 @@ SOURCES = {
         "disabled_reason": "Statistics reuse requires unmodified data and excludes third-party data without permission.",
     },
 }
-ALLOWED = {"US-PD", "OGL-CA-2.0", "CC-BY-4.0"}
+ALLOWED = {"US-PD"}
 REGIONS = ("AU", "CA", "EU", "UK", "US")
 SUFFIX = re.compile(
     r"(?:[ ,]+(?:n\.?\s*a\.?|national association|corp\.?|corporation|inc\.?|incorporated|llc|"
@@ -104,11 +86,6 @@ def fdic(data: bytes) -> list[str]:
     return [row["NAME"] for row in rows]
 
 
-def osfi(data: bytes) -> list[str]:
-    rows = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
-    return [row["Company Name"] for row in rows if row["FI Group Name"] == "Banks"]
-
-
 def ncua(data: bytes) -> list[str]:
     from openpyxl import load_workbook
 
@@ -132,45 +109,8 @@ def ncua(data: bytes) -> list[str]:
         return [row[column] for row in rows if isinstance(row[column], str)]
 
 
-def apra(data: bytes) -> list[str]:
-    from lxml import html
-
-    root = html.fromstring(data)
-    headings = {
-        "Australian-owned authorised deposit-taking institutions",
-        "Foreign subsidiary banks",
-        "Branches of foreign banks",
-    }
-    tables = root.xpath(
-        '//table[.//th[translate(normalize-space(.),"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="entity name"]]'
-    )
-    cells = [
-        cell
-        for table in tables
-        if any(
-            title.text_content().strip() in headings
-            for title in table.xpath("preceding::h2[1]")
-        )
-        for cell in table.xpath(".//tr/td[1]")
-    ]
-    return [
-        name
-        for cell in cells
-        if (
-            name := next(
-                (
-                    item.strip()
-                    for item in cell.xpath("./text()|./p[1]//text()")
-                    if item.strip()
-                ),
-                "",
-            )
-        )
-    ]
-
-
 def collect(snapshots: Path, as_of: date) -> tuple[bytes, dict]:
-    adapters = {"fdic": fdic, "ncua": ncua, "osfi": osfi, "apra": apra}
+    adapters = {"fdic": fdic, "ncua": ncua}
     rows: dict[tuple[str, str, str], str] = {}
     records = {}
     for source, meta in SOURCES.items():

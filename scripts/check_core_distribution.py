@@ -158,8 +158,8 @@ def check_cpu_dependencies(python: Path, wheel: Path, wheelhouse: Path) -> None:
                 )
 
 
-# Veilkit's code is MIT; en_financial.tsv has APRA (CC BY 4.0) and OSFI (OGL-Canada 2.0) names.
-CORE_LICENSE = "MIT AND CC-BY-4.0 AND OGL-Canada-2.0"
+# Packaged lexicons hold MIT entries, US federal public data and factual names only.
+CORE_LICENSE = "MIT"
 
 
 def check_core_metadata(wheel: Path) -> None:

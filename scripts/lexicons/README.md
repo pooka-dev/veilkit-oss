@@ -6,12 +6,12 @@
 | --- | --- | --- |
 | `fdic.csv` | [FDIC BankFind API](https://api.fdic.gov/banks/docs/) | Active institution names from the NAME field |
 | `ncua.zip` | [NCUA active credit union list](https://ncua.gov/analysis/credit-union-corporate-call-report-data) · [NCUA public data policy](https://ncua.gov/news/publication-search/information-resource-management/annual-information-resource-management-strategic-plan) | Credit Union name column of the quarterly workbook |
-| `osfi.csv` | [OSFI open data](https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5) · [OGL Canada](https://open.canada.ca/en/open-government-licence-canada) | Company Name for the Banks group |
-| `apra.html` | [APRA ADI register](https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions) · [Copyright terms](https://www.apra.gov.au/copyright) | Entity names for domestic ADIs, foreign subsidiaries and foreign branches |
 
 The [source manifest](../../packages/veilkit/src/veilkit/_lexicons/SOURCES.json) lists exact URLs, fetch date, snapshot hashes and reasons for excluding the PRA, EBA and ECB directories. Obtain the files from those URLs and retain the snapshots outside the repository for an exact rebuild. URLs that point to current registers can yield newer data.
 
-Install VeilKit's development or document environment with `openpyxl` and `lxml`. Run the collector from the repository root.
+The collector accepts only US federal public data. It does not collect the Australian (APRA, CC BY 4.0) or Canadian (OSFI, Open Government Licence – Canada) registers, because their attribution terms would add to the wheel's MIT license expression. `AU` and `CA` keep the shared account and routing cues.
+
+Install VeilKit's development or document environment with `openpyxl`. Run the collector from the repository root.
 
 ```sh
 python scripts/lexicons/collect_en_banks.py --snapshots /path/to/snapshots --as-of 2026-12-01

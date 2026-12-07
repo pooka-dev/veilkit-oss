@@ -48,30 +48,6 @@
       "sha256": "317ae66d9d3b1f5ffd6e73c6e3683a03424bcf4477b42b7fd9d2180de3b66695",
       "rows": 4214
     },
-    "osfi": {
-      "region": "CA",
-      "file": "osfi.csv",
-      "url": "https://open.canada.ca/data/dataset/b27ec3ef-7338-4e76-a6fd-128339a92df5/resource/945045fa-2de0-47d4-aad2-144d69467824/download/who_we_regulate_fi_eng.csv",
-      "license": "OGL-CA-2.0",
-      "license_url": "https://open.canada.ca/en/open-government-licence-canada",
-      "terms": "https://open.canada.ca/en/open-government-licence-canada",
-      "attribution": "Contains information licensed under the Open Government Licence – Canada. Source: OSFI, Who we regulate.",
-      "checked_on": "2026-12-01",
-      "sha256": "b3b921cb79605bc0aee5b207ac9d3033cb1ed0e1b3126f35eaa457c1fbbd0822",
-      "rows": 79
-    },
-    "apra": {
-      "region": "AU",
-      "file": "apra.html",
-      "url": "https://www.apra.gov.au/registers/list-registered-authorised-deposit-taking-institutions",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "terms": "https://www.apra.gov.au/copyright",
-      "attribution": "© Australian Prudential Regulation Authority 2024. Institution names normalized by VeilKit.",
-      "checked_on": "2026-12-01",
-      "sha256": "1988ad626ca5c43d7066d9f3b5d3da906b4a4acd762b9093896451866b721cc0",
-      "rows": 124
-    },
     "boe_pra": {
       "region": "UK",
       "url": "https://www.bankofengland.co.uk/prudential-regulation/authorisations/which-firms-does-the-pra-regulate",
@@ -97,6 +73,6 @@
   "sha256": {
     "generic.tsv": "5abe01acc326845dd9cf52c90ba3d5b825c0ed9ae9423be23c88bf27f76e1750",
     "kr_financial.tsv": "1768bf26d63b2ab90d19cea5b2840c7fea8b744c299ed7bda88cd30ebecee957",
-    "en_financial.tsv": "a0dd7ccbd0b10608e37c691f0a89950f1c42ad337b2ac93f976efe8c50e1ea74"
+    "en_financial.tsv": "889ad1b7e9482f3214a75a58b744e8e319c767cb40a04156af8d66212150562b"
   }
 }
