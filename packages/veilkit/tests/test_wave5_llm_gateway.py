@@ -943,6 +943,20 @@ class GatewayWave5Tests(unittest.TestCase):
         _, default = _settings(["--provider", "anthropic", "--upstream", "https://x.test"])
         self.assertEqual(default, Policy())
 
+    def test_cli_repeat_kinds(self):
+        base = ["--provider", "anthropic", "--upstream", "https://x.test"]
+        self.assertIsNone(_settings(base)[0].repeat_kinds)
+        self.assertEqual(
+            _settings([*base, "--repeat-kinds", "email, Date,EMAIL"])[0].repeat_kinds,
+            ("EMAIL", "DATE"),
+        )
+        self.assertEqual(_settings([*base, "--repeat-kinds", "none"])[0].repeat_kinds, ())
+        for bad in ("bad kind!", " , ", "none,EMAIL"):
+            with self.subTest(bad=bad), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    _settings([*base, "--repeat-kinds", bad])
+                self.assertEqual(raised.exception.code, 2)
+
     def test_cli_rejects_bad_values_without_echoing_file_contents(self):
         base = ["--provider", "anthropic", "--upstream", "https://api.example.test"]
         with tempfile.TemporaryDirectory() as directory:

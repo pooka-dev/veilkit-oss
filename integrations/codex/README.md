@@ -10,8 +10,8 @@ python3 -m veilkit.gateway --provider openai --upstream https://api.openai.com
 
 The gateway applies VeilKit's universal rules. Add `--regions KR` or a
 comma-separated list such as `--regions KR,US` for national identifiers and
-local phone formats. `--packs`, `--glossary`, `--allow` and `--token-mode`
-work as described in the [Claude Code guide](../claude-code/README.md#behavior).
+local phone formats. `--packs`, `--glossary`, `--allow`, `--token-mode` and
+`--repeat-kinds` work as described in the [Claude Code guide](../claude-code/README.md#behavior).
 
 [config.example.toml](config.example.toml) shows the Responses provider. The
 gateway defaults to `tools`: the model's text keeps tokens, and function call

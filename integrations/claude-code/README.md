@@ -56,6 +56,10 @@ national identifiers and local phone formats. Other policy options:
 - `--allow allow.txt` never masks the values listed one per line.
 - `--token-mode semantic` sends tokens such as `VK_1a2b3c4d_EMAIL_1` instead of
   `[[veilkit:...]]` tokens.
+- `--repeat-kinds EMAIL,PERSON` limits which kinds are masked again wherever
+  a masked value reappears without its detection context. The default covers
+  every kind except amounts, rates, fiscal periods, business metrics, dates
+  and bare numbers; `none` turns repeats off.
 
 Invalid values stop the gateway with an argument error. The error names the
 line of a bad glossary entry but never prints file contents.

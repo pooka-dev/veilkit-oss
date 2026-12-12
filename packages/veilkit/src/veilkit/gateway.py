@@ -539,6 +539,28 @@ def _key_patterns(value: str) -> tuple[str, ...]:
     return patterns
 
 
+def _repeat_kinds(value: str) -> tuple[str, ...]:
+    if value.strip().lower() == "none":
+        return ()
+    try:
+        kinds = tuple(
+            dict.fromkeys(
+                _validate_kind(part.strip().upper(), "repeat kind")
+                for part in value.split(",")
+                if part.strip()
+            )
+        )
+        if "NONE" in kinds:
+            raise ValueError
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "List kinds such as EMAIL,PHONE,DATE, or none."
+        ) from None
+    if not kinds:
+        raise argparse.ArgumentTypeError("List at least one kind, or none.")
+    return kinds
+
+
 def _entries(path: str, name: str) -> list[tuple[int, str]]:
     """Return numbered lines other than blank lines and # comments."""
     try:
@@ -634,6 +656,15 @@ def _parser() -> argparse.ArgumentParser:
         metavar="GLOB,GLOB",
         help="Tool-data keys whose numbers are always replaced, such as amount,*_id.",
     )
+    parser.add_argument(
+        "--repeat-kinds",
+        type=_repeat_kinds,
+        default=None,
+        metavar="KIND,KIND",
+        help="Kinds whose masked values are masked again wherever they reappear, "
+        "or none. The default is every kind except amounts, rates, fiscal "
+        "periods, business metrics, dates and bare numbers.",
+    )
     return parser
 
 
@@ -673,6 +704,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         token_mode=args.token_mode,
         numeric_mode=args.numeric_args,
         numeric_keys=args.numeric_keys,
+        repeat_kinds=args.repeat_kinds,
     ) as gateway:
         print(f"VeilKit listening on 127.0.0.1:{gateway.server_port}.")
         try:
