@@ -10,6 +10,8 @@ SQLite 키셋은 기본적으로 AES-256-GCM을 사용합니다. `[encryption]`�
 
 평문은 `SQLiteKeysetStore(path, plaintext=True)`로 명시적으로 선택합니다. veilkit 0.3 이하에서 만든 키셋 저장소는 0.4에서 열 수 없습니다. 열면 `ValueError`가 발생하며 저장된 키셋은 바뀌지 않습니다.
 
+키를 바꾸거나 평문 저장소를 암호화하거나 SQLite와 RocksDB 사이에서 키셋을 옮기려면 두 0.4 저장소를 열고 `copy_keysets(source, destination)`를 호출하세요. 예: `copy_keysets(SQLiteKeysetStore(old_path, key=old_key), SQLiteKeysetStore(new_path, key=new_key))`. 대상 저장소는 비어 있어야 합니다. 복사는 전부 되거나 하나도 되지 않고, 이미 발급한 토큰은 그대로 복원되며, 만료된 키셋은 건너뛰고, 복사한 키셋 수를 돌려줍니다. 암호화 저장소를 평문 저장소로 복사하려면 `allow_plaintext=True`가 필요합니다.
+
 `[rocksdb]`는 디렉터리당 한 인스턴스를 쓰는 암호화 저장소를 추가합니다. 복원 위치는 `unveil_with_spans`, 편집된 산문의 조사·관사 보정은 `veilkit.prose.ProsePolisher`로 선택합니다.
 
 `unveil_with_spans(...).report.unrestored`는 복원 후에도 남은 토큰을 복원된 문자열의 위치와 이유로 알려 줍니다. 이유는 이 키셋이 텍스트로 복원할 수 없는 `missing`, 다른 키셋의 `other_keyset`, 손상된 `malformed`입니다. 보고에는 원래 값이 들어가지 않습니다. 남은 토큰이 없으면 `report.complete`가 참입니다. 0.4에서 0.3 이름 `detect_pii`, `pseudonymize`, `restore`, `restore_with_spans`, `PiiMatch`, `DetectionPolicy`, `PII_KINDS`, `PseudonymizedText`/`PseudonymizedFile`과 `mode="pii"`를 제거했습니다.
@@ -42,7 +44,7 @@ Markdown은 가린 결과가 기존 참조 링크를 새로 활성화하는 등 
 
 `python -m veilkit.gateway --help`에서 루프백 게이트웨이 설정을 확인할 수 있습니다. 클라이언트 인증을 공급자에게 전달하고 VeilKit 탐지 정책으로 텍스트를 가립니다. 기본은 Universal 규칙이며 `--regions KR,US`나 `Gateway(..., policy=Policy.kr())`로 지역을 더합니다. 이미지·PDF·파일·오디오 블록은 기본적으로 `[VeilKit: image omitted]` 같은 텍스트 안내로 바꿔 모델이 첨부가 빠졌다는 것을 알 수 있게 합니다. `--attachments reject`를 지정하면 이전 버전처럼 요청을 거부합니다. `--attachments mask`는 `image`, `pdf` extras가 필요하며 인라인 PNG·JPEG·WebP·PDF에 Tesseract OCR을 실행해 텍스트에서 가릴 값을 덮고 새 PNG나 이미지 전용 PDF를 보냅니다. 검사할 수 없는 첨부와 가리기에 실패한 첨부는 생략합니다. `veil_request`도 `attachments=`와 OCR `recognizer=`로 같은 동작을 선택합니다. Claude Code가 도구를 쓸 때 덧붙이는 `caller`(`{"type": "direct"}`만), 정해진 형태의 `tool_addition`·`tool_removal` 블록, 도구 검색 결과의 `tool_reference`, Anthropic 웹 검색 도구와 같은 대화에서 업스트림이 발급한 검색 결과를 허용합니다. Claude Code는 표시 복원이 기본이며, 로컬 훅이 표시 묶음 경계에서 잘린 토큰도 복원합니다. OpenAI 기본값은 `tools`입니다. 모델 텍스트에는 토큰이 남고 함수 호출 인수는 복원되어 Codex가 원래 값으로 로컬 도구를 실행합니다. `--mode none`은 모든 곳에 토큰을 남기고 `--mode full`은 텍스트도 복원합니다.
 
-`ConversationVeil(numeric_mode="preserve_type", numeric_keys=("amount", "*_id"))`와 `--numeric-args preserve_type --numeric-keys amount,*_id`는 도구 호출 데이터의 민감한 숫자와 일치하는 키 아래 숫자를 요청 실패 대신 대화 범위의 합성 숫자로 보냅니다. 합성 숫자는 타입·부호·자릿수·소수 자릿수를 유지하며, 도구 호출 입력의 JSON 숫자로만 복원하고 텍스트에서는 복원하지 않습니다. 합성 숫자로 계산한 값과 모델이 셸 명령 같은 문자열에 옮겨 적은 숫자는 복원되지 않으므로, JSON 숫자 인수를 받는 도구에 이 모드를 씁니다. 이미 가린 값은 `repeat_kinds`의 종류만 이후 대화 텍스트에서 반복해 가리며, 기본값은 `CURRENCY`, `DATE` 같은 `veilkit.llm.CONTEXTUAL_KINDS`를 제외합니다. 게이트웨이는 `--packs`, `--glossary PATH`(줄마다 `용어` 또는 `용어<TAB>종류`), `--allow PATH`, `--token-mode semantic`도 받습니다. 토큰에서 복원한 값은 클라이언트가 다시 보내면 종류와 관계없이 이후 요청 텍스트에서 다시 가립니다. `ConversationVeil.restore_with_report(text)`는 복원되지 않은 대화 토큰과 텍스트에 남은 합성 숫자(`synthetic_number`)를 원문 없이 보고합니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
+`ConversationVeil(numeric_mode="preserve_type", numeric_keys=("amount", "*_id"))`와 `--numeric-args preserve_type --numeric-keys amount,*_id`는 도구 호출 데이터의 민감한 숫자와 일치하는 키 아래 숫자를 요청 실패 대신 대화 범위의 합성 숫자로 보냅니다. 합성 숫자는 타입·부호·자릿수·소수 자릿수를 유지하며, 도구 호출 입력의 JSON 숫자로만 복원하고 텍스트에서는 복원하지 않습니다. 합성 숫자로 계산한 값과 모델이 셸 명령 같은 문자열에 옮겨 적은 숫자는 복원되지 않으므로, JSON 숫자 인수를 받는 도구에 이 모드를 씁니다. 이미 가린 값은 `repeat_kinds`의 종류만 이후 대화 텍스트에서 반복해 가리며, 기본값은 `CURRENCY`, `DATE` 같은 `veilkit.llm.CONTEXTUAL_KINDS`를 제외합니다. 게이트웨이는 `--packs`, `--glossary PATH`(줄마다 `용어` 또는 `용어<TAB>종류`), `--allow PATH`, `--token-mode semantic`, `--repeat-kinds EMAIL,DATE`(또는 `none`)도 받습니다. 토큰에서 복원한 값은 클라이언트가 다시 보내면 종류와 관계없이 이후 요청 텍스트에서 다시 가립니다. `ConversationVeil.restore_with_report(text)`는 복원되지 않은 대화 토큰과 텍스트에 남은 합성 숫자(`synthetic_number`)를 원문 없이 보고합니다. API 키 예시와 모의 테스트를 제공하며, 기존 구독 로그인 연동은 실제 클라이언트에서 확인해야 합니다. [Claude Code](integrations/claude-code/README.md) · [Codex](integrations/codex/README.md)
 
 ## AI 채팅용 로컬 키셋
 
@@ -203,13 +205,13 @@ result = xlsx.veil(source_bytes, store, **scope, detector=detector)
 
 ### JSON 계획으로 문서 검토
 
-`analyze`, `approve`, `apply`는 명령행 실행과 검토 화면처럼 서로 다른 프로세스 사이에서 검토를 이어 갑니다. 계획과 승인은 후보 ID, 위치나 영역, 종류, 출처를 담은 JSON으로 직렬화하며 원문은 넣지 않습니다. `plan.to_json()`과 `ReviewPlan.from_json(...)`, `approval.to_json()`과 `ReviewApproval.from_json(...)`을 사용합니다.
+`veilkit.review`의 `analyze`, `approve`, `apply`는 명령행 실행과 검토 화면처럼 서로 다른 프로세스 사이에서 검토를 이어 갑니다. 계획과 승인은 후보 ID, 위치나 영역, 종류, 출처를 담은 JSON으로 직렬화하며 원문은 넣지 않습니다. `plan.to_json()`과 `ReviewPlan.from_json(...)`, `approval.to_json()`과 `ReviewApproval.from_json(...)`을 사용합니다.
 
 `media_type`은 `text`(`str` 입력), `docx`, `hwpx`, `pptx`, `xlsx`, `csv`, `markdown`, `json`, `env`, `pdf`, `image`입니다. 텍스트와 문서 후보는 텍스트 단위 `unit`(어댑터의 재작성 순서상 번호)과 그 단위 안의 시작 포함·끝 제외 범위를 가지며, 어댑터가 알려 주면 `part`와 `location` 표시도 붙습니다. JSON 키와 `.env` 변수 이름은 원문이므로 이 후보에는 `part`(`json`, JSONL 물리 줄 `line:N`, `env`)만 붙습니다. PDF와 이미지는 `recognizer=`가 필요하고 OCR 영역 후보를 만듭니다. 수동 추가는 `ReviewAddition(kind, region=ReviewRegion(...))`입니다. 후보 ID는 계획 순서대로 `c1`, `c2`…, 수동 추가는 승인 순서대로 `m1`, `m2`…입니다.
 
-`apply`는 다시 탐지하지 않습니다. `analyze`와 같은 탐지 인수와 단위 옵션(`options=`)을 넘깁니다. 키셋을 쓰기 전에 입력 SHA-256, `policy_version`, 정책과 탐지 인수의 지문, 단위 옵션 다이제스트, 모든 후보와 추가 범위가 그 단위 안에 있는지, 가릴 범위끼리의 겹침, 기존 토큰 경계를 확인합니다. 사용자 탐지기와 매처는 타입만 지문에 들어가므로 규칙 내용이 바뀌면 `policy_version`을 바꿉니다. 다른 프로세스나 사용자가 JSON을 고칠 수 있으면 `analyze`, `approve`, `apply`에 16바이트 이상의 `seal_key=`를 넘겨 HMAC-SHA256 서명을 붙이고 확인합니다.
+`apply`는 다시 탐지하지 않습니다. `analyze`와 같은 탐지 인수와 단위 옵션(`options=`)을 넘깁니다. 키셋을 쓰기 전에 입력 SHA-256, `policy_version`, 정책과 탐지 인수의 지문, 단위 옵션 다이제스트, 모든 후보와 추가 범위가 그 단위 안에 있는지, 가릴 범위끼리의 겹침, 기존 토큰 경계를 확인합니다. 사용자 탐지기와 매처는 타입만 지문에 들어가므로 규칙 내용이 바뀌면 `policy_version`을 바꿉니다. 다른 프로세스나 사용자가 JSON을 고칠 수 있으면 `analyze`, `approve`, `apply`(또는 `redact`)에 16바이트 이상의 `seal_key=`를 넘겨 HMAC-SHA256 서명을 붙이고 확인합니다.
 
-`ReviewOutcome`의 결정은 `veil`, `keep`, `propagated` 중 하나입니다. DOCX·HWPX·PPTX·XLSX는 가린 값의 반복을 공백·전각·단어 경계 변형까지 문서 전체에서 가리므로, `apply`는 출력과 입력을 비교해 범위가 바뀐 유지 후보를 `propagated`로 보고합니다. 텍스트 결과에는 출력 위치와 키 방식 순번이 있습니다. 가린 항목이 없으면 입력을 그대로 돌려주고 `keyset_id`는 `None`입니다. 검토는 `column_policies`, JSON `numeric_mode`, XLSX `numeric_mode`·`date_mode`, 숫자 셀이 텍스트 단위가 아니어서 `numbers`를 켠 XLSX를 지원하지 않습니다. PDF 검토는 승인한 영역만 덮은 래스터 PDF를 씁니다. [사용 예제](GUIDE.md#review-documents-with-a-json-plan)
+`ReviewOutcome`의 결정은 `veil`, `keep`, `propagated` 중 하나입니다. DOCX·HWPX·PPTX·XLSX는 가린 값의 반복을 공백·전각·단어 경계 변형까지 문서 전체에서 가리므로, `apply`는 출력과 입력을 비교해 범위가 바뀐 유지 후보를 `propagated`로 보고합니다. 텍스트 결과에는 출력 위치와 키 방식 순번이 있습니다. 가린 항목이 없으면 입력을 그대로 돌려주고 `keyset_id`는 `None`입니다. `veilkit.review.redact(source, approval, policy_version=...)`는 같은 확인을 거친 뒤 키셋 없이 단방향으로 적용하며 결과의 `keyset_id`는 `None`입니다. 텍스트와 문서 단위는 `options=`에 `style`, `label`, `preserve_newlines`, `width`를, PDF와 이미지 영역은 각 어댑터 `redact`의 옵션을 받습니다. 이 함수들은 일반적인 이름이 다른 가져오기와 겹치지 않도록 `veilkit.review`에 있고, `Review*` 클래스는 `veilkit`에서도 가져올 수 있습니다. 검토는 `column_policies`, JSON `numeric_mode`, XLSX `numeric_mode`·`date_mode`, 숫자 셀이 텍스트 단위가 아니어서 `numbers`를 켠 XLSX를 지원하지 않습니다. PDF 검토는 승인한 영역만 덮은 래스터 PDF를 씁니다. [사용 예제](GUIDE.md#review-documents-with-a-json-plan)
 
 ## 지원 포맷과 옵션
 
@@ -246,6 +248,14 @@ DOCX·HWPX·XLSX는 처음 탐지한 원문을 문서 전체의 지원 텍스트
 Shift_JIS, GBK, Big5, KOI8-R, Latin-1을 제외한 ISO-8859 계열 등 미지원 문자셋으로 퍼센트 인코딩된 이름은 본문에서 탐지했더라도 경고 없이 링크에 남을 수 있습니다. 리뷰 표본에서 ISO-8859-7 링크는 서유럽 디코더 추가 후 거절에서 통과로 바뀌었습니다. 나머지 미지원 표본은 이전에도 통과했습니다.
 
 차트에 직접 내장된 `embeddings/*.xlsx` 통합문서는 지원 셀·텍스트·외부 관계 대상에서 부모 문서가 탐지한 값의 잔류를 한 단계 검사한다. 내장 통합문서에만 있는 새 개인정보, 내부에 다시 내장된 파일, 내장 `.xlsm`과 `.docx`, OLE 개체, 임의 바이너리와 미리보기 이미지에는 사본 검증을 통과해도 평문이 남을 수 있다.
+
+#### 선택 밖 반복값
+
+`mode="all"`은 선택한 단위만 통째로 가립니다. `docx`, `hwpx`, `pptx`, `xlsx`(openpyxl, umya)의 `veil`이나 `redact`에 `repeat_all=True`를 더하면 선택하지 않은 셀·시트·슬라이드, 메모, 속성, 링크 대상, 차트 캐시처럼 파일의 다른 곳에 있는 같은 값도 같은 토큰으로 가립니다: `veilkit.xlsx.veil(data, store, columns=["Name"], mode="all", repeat_all=True)`. 가린 단위는 앞뒤 공백을 빼고 가리며, 문자나 숫자가 두 개 이상 있으면 알려진 값이 됩니다. 이 옵션은 `mode="all"`이 필요하고 `xlsx_bulk`는 받지 않습니다. 수식(조건부 서식 포함)·시트 이름·정의 이름·피벗 캐시·Word 필드 명령·차트 참조의 값은 바꾸지 않고 `ValueError`로 거부합니다. 큰 통합 문서에서는 시간이 두 배, 메모리가 세 배까지 늘 수 있습니다. DOCX·HWPX·PPTX의 `mode="all"`은 모든 문단을 가리므로 `Page` 같은 라벨도 알려진 값이 되어 거부될 수 있습니다. 좁힌 선택과 함께 쓰세요.
+
+### 파일명 가리기
+
+`veilkit.veil_filename(name, store)`는 파일명 하나의 값을 의미형 토큰으로 가리고 확장자(앞의 `.tar` 포함)는 둡니다. 탐지할 때 `_`는 공백으로 봅니다. `veil_filename("Minutes ann@example.org.pdf", store)`는 `Minutes VK_1a2b3c4d_EMAIL_1.pdf`를 담은 `VeiledText`를 돌려주고, `veilkit.unveil(result.text, result.keyset_id, store)`가 원래 이름을 돌려줍니다. 영문자·숫자·`_`에 붙은 값은 이어진 구간 전체가 토큰이 되므로, `Kim Minsu`를 찾는 탐지기를 넘기면 `Kim_Minsu_contract.docx`는 `VK_…_PERSON_1.docx`가 됩니다. 마지막 점부터는 항상 확장자로 보므로 `ann@example.co.uk`는 `ann@example.co`만 가리고 `.uk`는 남습니다. 경로 구분자, 제어 문자, `.`·`..`, 키 방식 토큰 프로필, 255 UTF-8 바이트를 넘는 결과는 `ValueError`입니다. 문서와 키셋을 공유하려면 의미형 `VeilSession`을 `store`로 넘깁니다.
 
 ### 편집 가능한 문서의 탐지 미리보기
 
