@@ -18,7 +18,7 @@ def _kiwi():
         from kiwipiepy import Kiwi
     except ImportError:
         raise ImportError(
-            "Install kiwipiepy for Korean noun detection or grammar repair"
+            "Install veilkit[ko] for Korean noun detection or grammar repair"
         ) from None
     return Kiwi(num_workers=1, integrate_allomorph=False, model_type="cong")
 

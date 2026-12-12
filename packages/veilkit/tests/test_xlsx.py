@@ -9,7 +9,7 @@ from unittest.mock import patch
 from xml.etree.ElementTree import Element, fromstring, tostring
 from zipfile import ZipFile
 
-from veilkit import DetectionPolicy, KeysetNotFoundError, SQLiteKeysetStore, unveil
+from veilkit import Policy, KeysetNotFoundError, SQLiteKeysetStore, unveil
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -75,7 +75,7 @@ class XlsxTests(unittest.TestCase):
             )
         self.assertEqual(
             xlsx.preview(source, rows=(2, 2), numbers=True,
-                         policy=DetectionPolicy(kinds=["EMAIL"])),
+                         policy=Policy(kinds=["EMAIL"])),
             (TextMatch("sheet:1", "A2", 0, 18, "EMAIL"),),
         )
 
@@ -83,7 +83,7 @@ class XlsxTests(unittest.TestCase):
         self.sheet["B2"] = "인터넷전화 070-0000-0000, 대표번호 1588-0000"
         self.sheet["B3"] = "주문번호: 1588-1111"
         source = _serialize(self.workbook)
-        policy = DetectionPolicy(regions=["KR"], kinds=["PHONE"])
+        policy = Policy(regions=["KR"], kinds=["PHONE"])
         self.assertEqual(
             xlsx.preview(source, policy=policy),
             (
@@ -121,7 +121,7 @@ class XlsxTests(unittest.TestCase):
             self.sheet[cell] = text
         self.sheet["C2"] = "범위 밖"
         source = _serialize(self.workbook)
-        options = {"policy": DetectionPolicy(korean_finance=True), "columns": (2, 2)}
+        options = {"policy": Policy.kr(korean_finance=True), "columns": (2, 2)}
         self.assertEqual(
             xlsx.preview(source, **options),
             tuple(
@@ -178,7 +178,7 @@ class XlsxTests(unittest.TestCase):
         self.sheet.append(["홍예시", -12.5, True, "=B2*2"])
         self.sheet["E2"] = ArrayFormula("E2:E2", "=B2*3")
         source = _serialize(self.workbook)
-        for mode in ("all_cells", "pii"):
+        for mode in ("all_cells", "detect"):
             with self.subTest(mode=mode):
                 result = xlsx.veil(
                     source, self.store, mode=mode, numbers=True, token_mode="length"
@@ -217,7 +217,7 @@ class XlsxTests(unittest.TestCase):
         data = _serialize(self.workbook)
         for kinds, numeric in ((["HEALTH"], False), (["HEALTH", "NUMBER"], True)):
             with self.subTest(kinds=kinds):
-                policy = DetectionPolicy(regions=["EU"], kinds=kinds, numbers=True)
+                policy = Policy(regions=["EU"], kinds=kinds, numbers=True)
                 result = xlsx.veil(data, self.store, policy=policy)
                 masked = load_workbook(BytesIO(result.data))
                 self.addCleanup(masked.close)
@@ -243,7 +243,7 @@ class XlsxTests(unittest.TestCase):
         self.workbook.create_sheet("Archive")["A2"] = "archived@example.org"
         source = _serialize(self.workbook)
 
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             source, self.store, sheet="Contacts", rows=(1, 2), columns=(1, 1)
         )
         masked = load_workbook(BytesIO(result.data))
@@ -261,7 +261,7 @@ class XlsxTests(unittest.TestCase):
         self.assertIn("B4:C4", protected.merged_cells)
         self.assertEqual(masked["Archive"]["A2"].value, "archived@example.org")
 
-        restored = xlsx.restore(
+        restored = xlsx.unveil(
             result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
         )
         reopened = load_workbook(BytesIO(restored))
@@ -278,7 +278,7 @@ class XlsxTests(unittest.TestCase):
         self.sheet["C1"].data_type = "s"
         self.sheet["D1"] = "=2+2"
         self.sheet["XFD1048576"] = "Ordinary label"
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             _serialize(self.workbook), self.store, header_rows=0, mode="all"
         )
         masked = load_workbook(BytesIO(result.data)).active
@@ -286,7 +286,7 @@ class XlsxTests(unittest.TestCase):
         self.assertEqual(masked["A1"].value, masked["XFD1048576"].value)
         self.assertEqual(masked["D1"].value, "=2+2")
 
-        restored = xlsx.restore(result.data, result.keyset_id, self.store)
+        restored = xlsx.unveil(result.data, result.keyset_id, self.store)
         sheet = load_workbook(BytesIO(restored)).active
         self.assertEqual(sheet["A1"].value, "Ordinary label")
         self.assertEqual(sheet["B1"].value, "=literal")
@@ -440,7 +440,7 @@ class XlsxTests(unittest.TestCase):
         ):
             xlsx_bulk.unveil(result.data, result.keyset_id, self.store)
 
-        legacy = xlsx.pseudonymize(data, self.store, mode="all", numbers=True)
+        legacy = xlsx.veil(data, self.store, mode="all", numbers=True)
         legacy_workbook = load_workbook(BytesIO(legacy.data))
         self.addCleanup(legacy_workbook.close)
         self.assertEqual(legacy_workbook.active["A2"].value, 42.5)
@@ -463,7 +463,7 @@ class XlsxTests(unittest.TestCase):
         )
         masked.active["D2"] = altered
         restored = load_workbook(
-            BytesIO(xlsx.restore(_serialize(masked), result.keyset_id, self.store))
+            BytesIO(xlsx.unveil(_serialize(masked), result.keyset_id, self.store))
         )
         self.addCleanup(restored.close)
         self.assertEqual(restored.active["A2"].value, 42.5)
@@ -480,11 +480,11 @@ class XlsxTests(unittest.TestCase):
                 " today",
             ]
         )
-        result = xlsx.pseudonymize(_serialize(self.workbook), self.store)
+        result = xlsx.veil(_serialize(self.workbook), self.store)
         masked = load_workbook(BytesIO(result.data), rich_text=True).active["A2"].value
         self.assertEqual(str(masked), f"Contact [[veilkit:{result.keyset_id}:1]] today")
         self.assertTrue(masked[1].font.b)
-        restored = xlsx.restore(result.data, result.keyset_id, self.store)
+        restored = xlsx.unveil(result.data, result.keyset_id, self.store)
         value = load_workbook(BytesIO(restored), rich_text=True).active["A2"].value
         self.assertEqual(str(value), "Contact user@example.org today")
         self.assertTrue(value[1].font.b)
@@ -500,9 +500,9 @@ class XlsxTests(unittest.TestCase):
             {"mode": "invalid"},
         ):
             with self.subTest(options=options), self.assertRaises(ValueError):
-                xlsx.pseudonymize(source, self.store, **options)
+                xlsx.veil(source, self.store, **options)
         with self.assertRaisesRegex(ValueError, "ZIP"):
-            xlsx.pseudonymize(b"not an xlsx file", self.store)
+            xlsx.veil(b"not an xlsx file", self.store)
 
     def test_rejects_oversized_merge_before_expanding_it(self):
         self.sheet.merge_cells("A1:B1")
@@ -517,7 +517,7 @@ class XlsxTests(unittest.TestCase):
                     data = data.replace(b'ref="A1:B1"', b'ref="A1:XFD1048576"')
                 target.writestr(name, data)
         with self.assertRaisesRegex(ValueError, "merged-cell limit"):
-            xlsx.pseudonymize(modified.getvalue(), self.store)
+            xlsx.veil(modified.getvalue(), self.store)
 
     def test_merge_budget_follows_worksheet_relationships(self):
         self.sheet.merge_cells("A1:C1")
@@ -551,7 +551,7 @@ class XlsxTests(unittest.TestCase):
                     patch.object(_xlsx_validation, "_MAX_MERGED_CELLS", 2),
                     self.assertRaisesRegex(ValueError, "merged-cell limit"),
                 ):
-                    xlsx.pseudonymize(modified.getvalue(), self.store)
+                    xlsx.veil(modified.getvalue(), self.store)
 
     def test_merge_budget_counts_each_workbook_reference_to_a_worksheet(self):
         self.sheet.merge_cells("A1:C1")
@@ -571,7 +571,7 @@ class XlsxTests(unittest.TestCase):
             patch.object(_xlsx_validation, "_MAX_MERGED_CELLS", 5),
             self.assertRaisesRegex(ValueError, "merged-cell limit"),
         ):
-            xlsx.pseudonymize(source, self.store)
+            xlsx.veil(source, self.store)
 
     def test_preflight_rejects_unsafe_or_malformed_xml_in_scanned_parts(self):
         source = _serialize(self.workbook)
@@ -593,7 +593,7 @@ class XlsxTests(unittest.TestCase):
                         ValueError, "^Invalid or unsupported XLSX workbook$"
                     ),
                 ):
-                    xlsx.pseudonymize(modified, self.store)
+                    xlsx.veil(modified, self.store)
 
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(
@@ -604,7 +604,7 @@ class XlsxTests(unittest.TestCase):
         address = "user@example.org"
         self.sheet["A2"] = "a" * (32767 - len(address) - 1) + " " + address
         with self.assertRaisesRegex(ValueError, "text limit"):
-            xlsx.pseudonymize(_serialize(self.workbook), self.store)
+            xlsx.veil(_serialize(self.workbook), self.store)
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(
                 connection.execute("SELECT count(*) FROM keysets").fetchone(), (0,)

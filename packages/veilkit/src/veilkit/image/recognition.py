@@ -1,7 +1,7 @@
 """Expose OCR matches in the coordinate system of the normalized image."""
 
 from .._detection import Detector, DictionaryMatcher
-from .._policy import DetectionPolicy
+from .._policy import Policy
 from ..ocr import Match, Recognizer, _matches
 from ._pixels import _png
 from .parsing import Region, parse
@@ -15,7 +15,7 @@ def preview_ocr(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
+    policy: Policy | None = None,
     detector: Detector | None = None,
 ) -> tuple[Match[Region], ...]:
     """Find candidate regions for review before applying an image mask."""

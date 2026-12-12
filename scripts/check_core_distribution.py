@@ -35,6 +35,10 @@ assert version("veilkit") == sys.argv[1]
 assert Path(veilkit.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
 source = "연락처 010-0000-0000, demo@example.com"
 assert [(source[m.start:m.end], m.kind) for m in veilkit.detect(source)] == [
+    ("demo@example.com", "EMAIL")
+]
+policy = veilkit.Policy.kr()
+assert [(source[m.start:m.end], m.kind) for m in veilkit.detect(source, policy=policy)] == [
     ("010-0000-0000", "PHONE"), ("demo@example.com", "EMAIL")
 ]
 assert not {"onnxruntime", "torch", "tensorflow", "cupy"}.intersection(sys.modules)
@@ -47,7 +51,7 @@ from veilkit import KeysetAuthenticationError, SQLiteKeysetStore, unveil, veil
 
 db = Path("keysets.sqlite3")
 key = token_bytes(32)
-masked = veil(source, SQLiteKeysetStore(db, key=key))
+masked = veil(source, SQLiteKeysetStore(db, key=key), policy=policy)
 assert masked.text.startswith("연락처 ")
 assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
 assert unveil(masked.text, masked.keyset_id, SQLiteKeysetStore(db, key=key)) == source
@@ -245,7 +249,7 @@ def check_core_distribution(
         )
         tests = Path(__file__).resolve().parents[1] / "packages/veilkit/tests"
         for name in (
-            "test_detection_policy_pickle.py",
+            "test_public_layout.py",
             "test_text_review_projection.py",
         ):
             subprocess.run(
@@ -302,7 +306,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--core-only",
         action="store_true",
-        help="Run the offline base wheel, pickle and projection checks",
+        help="Run the offline base wheel, public layout and projection checks",
     )
     arguments = parser.parse_args()
     check_core_distribution(

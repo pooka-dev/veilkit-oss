@@ -126,6 +126,24 @@ class ImageOCRTests(unittest.TestCase):
 
         self.assertEqual(self.image.preview_ocr(self.source, recognizer=separate), ())
 
+    def test_builtins_off_rejects_number_options_before_recognition(self):
+        from veilkit import Policy
+
+        def unused(_):
+            self.fail("recognizer ran")
+
+        for options in ({"numbers": True}, {"nouns": True}):
+            with (
+                self.subTest(options=options),
+                self.assertRaisesRegex(ValueError, "builtins"),
+            ):
+                self.image.preview_ocr(
+                    self.source,
+                    recognizer=unused,
+                    policy=Policy(builtins=False),
+                    **options,
+                )
+
     def test_nonfinite_confidence_is_rejected(self):
         for confidence in (float("nan"), float("inf"), float("-inf")):
             with (

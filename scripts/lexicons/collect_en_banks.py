@@ -61,6 +61,10 @@ SUFFIX = re.compile(
     re.IGNORECASE,
 )
 WEAK = {"bank", "credit union", "building society", "first", "citizens", "regions"}
+INSTITUTION = re.compile(
+    r"\b(?:bank|banc|bancorp|bancshares|banking|bankers?|savings|trust|"
+    r"credit union|fsb|fcu|federal)\b"
+)
 HINTS = (
     "account no",
     "account number",
@@ -70,6 +74,21 @@ HINTS = (
     "bsb",
     "transit number",
 )
+
+
+def strength(category: str, term: str, source: str) -> str:
+    """Return weak for names that read as ordinary words without an institution term."""
+    if category != "bank":
+        return "strong"
+    words = term.split()
+    if term in WEAK or len(words) == 1 or len(term) <= 6:
+        return "weak"
+    # NCUA names omit "credit union". Initials and split possessives become short words.
+    if not INSTITUTION.search(term) and (
+        source == "ncua" or any(len(word) == 1 for word in words)
+    ):
+        return "weak"
+    return "strong"
 
 
 def normalize(name: str) -> str:
@@ -145,12 +164,7 @@ def collect(snapshots: Path, as_of: date) -> tuple[bytes, dict]:
     writer = csv.writer(output, delimiter="\t", lineterminator="\n")
     writer.writerow(("term", "strength", "category", "region", "source_id"))
     for (region, category, term), source in sorted(rows.items()):
-        strength = (
-            "weak"
-            if category == "bank" and (term in WEAK or " " not in term)
-            else "strong"
-        )
-        writer.writerow((term, strength, category, region, source))
+        writer.writerow((term, strength(category, term, source), category, region, source))
     return output.getvalue().encode(), records
 
 

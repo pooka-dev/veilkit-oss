@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
+from .._type_preserving import _numeric_key
 from ..ocr import Recognizer
 from . import _attachments
 from ._conversation import ConversationVeil
@@ -202,6 +203,11 @@ class _Request:
         self.recognizer = recognizer
         self.notice = notice
         self.pending = False
+        # Tool-data numbers are collected in the first pass and replaced in the
+        # second, after every text field has registered its values.
+        self.numbers_ready = False
+        self.deferred = False
+        self.tool_numbers: set[tuple[str, int | float]] = set()
 
     def _cache_control(self, value: dict, result: dict, level: int) -> dict:
         if "cache_control" in value:
@@ -224,7 +230,7 @@ class _Request:
             raise _fail()
         if field == "name":
             changed = tool[field]
-            if not isinstance(changed, str) or self.room.veil(changed) != changed:
+            if not isinstance(changed, str) or self.room._veil(changed, restored=False) != changed:
                 raise _fail()
         else:
             if not isinstance(tool[field], dict):
@@ -241,7 +247,7 @@ class _Request:
         if (
             not value.keys() <= {"type", "tool_name", "cache_control"}
             or not isinstance(name, str)
-            or self.room.veil(name) != name
+            or self.room._veil(name, restored=False) != name
         ):
             raise _fail()
         return self._cache_control(
@@ -263,7 +269,8 @@ class _Request:
                 if field is not None and (
                     not isinstance(field, list)
                     or any(
-                        not isinstance(domain, str) or self.room.veil(domain) != domain
+                        not isinstance(domain, str)
+                        or self.room._veil(domain, restored=False) != domain
                         for domain in field
                     )
                 ):
@@ -367,6 +374,15 @@ class _Request:
             pending.cache_control
         )
 
+    def _number(self, value: int | float, nearest: str | None) -> int | float:
+        if not self.numbers_ready:
+            self.deferred = True
+            self.tool_numbers.add(_numeric_key(value))
+            # Register a detected number now so the second pass masks it in text.
+            self.room._veil(str(value), restored=False)
+            return value
+        return self.room._veil_number(value, nearest, self.tool_numbers)
+
     def transform(
         self,
         value: Any,
@@ -374,6 +390,8 @@ class _Request:
         protocol: bool,
         tool_text: bool = False,
         level: int = 0,
+        tool_data: bool = False,
+        nearest: str | None = None,
     ) -> Any:
         if level > 48:
             raise _fail()
@@ -384,15 +402,22 @@ class _Request:
         if type(value) in (int, float):
             if type(value) is float and not math.isfinite(value):
                 raise _fail()
+            if tool_data and self.room._numeric_mode == "preserve_type":
+                return self._number(value, nearest)
             # A number can carry an unquoted card or account number.
             raw = str(value)
-            if self.room.veil(raw) != raw:
+            if self.room._veil(raw, restored=False) != raw:
                 raise _fail()
             return value
         if isinstance(value, list):
             return [
                 self.transform(
-                    item, protocol=protocol, tool_text=tool_text, level=level + 1
+                    item,
+                    protocol=protocol,
+                    tool_text=tool_text,
+                    level=level + 1,
+                    tool_data=tool_data,
+                    nearest=nearest,
                 )
                 for item in value
             ]
@@ -431,7 +456,10 @@ class _Request:
                     "signature",
                 } or not self.room._may_echo(kind, "signed", _signed_thinking(value)):
                     raise _fail()
-                if self.room.veil(value["thinking"]) != value["thinking"]:
+                if (
+                    self.room._veil(value["thinking"], restored=False)
+                    != value["thinking"]
+                ):
                     raise _fail()
                 return value.copy()
             tool_text |= kind in _TOOL_TEXT_TYPES or value.get("role") in (
@@ -441,7 +469,7 @@ class _Request:
 
         transformed = {}
         for key, field in value.items():
-            if not isinstance(key, str) or self.room.veil(key) != key:
+            if not isinstance(key, str) or self.room._veil(key, restored=False) != key:
                 raise _fail()
             if (
                 protocol
@@ -453,7 +481,7 @@ class _Request:
                     raise _fail()
                 transformed[key] = field
             elif protocol and key in _CONTROL_KEYS and isinstance(field, str):
-                if self.room.veil(field) != field:
+                if self.room._veil(field, restored=False) != field:
                     raise _fail()
                 transformed[key] = field
             elif (
@@ -511,18 +539,28 @@ class _Request:
                     transformed[key] = self.room.veil(field)
                 else:
                     converted = self.transform(
-                        arguments, protocol=False, level=level + 1
+                        arguments, protocol=False, level=level + 1, tool_data=True
                     )
                     transformed[key] = json.dumps(
                         converted, ensure_ascii=False, separators=(",", ":")
                     )
             elif protocol and key in _DATA_FIELDS and isinstance(field, dict):
+                # Schemas and metadata keep the fail-closed number check.
                 transformed[key] = self.transform(
-                    field, protocol=False, level=level + 1
+                    field,
+                    protocol=False,
+                    level=level + 1,
+                    tool_data=key == "arguments"
+                    or (key == "input" and kind == "tool_use"),
                 )
             else:
                 transformed[key] = self.transform(
-                    field, protocol=protocol, tool_text=tool_text, level=level + 1
+                    field,
+                    protocol=protocol,
+                    tool_text=tool_text,
+                    level=level + 1,
+                    tool_data=tool_data,
+                    nearest=key,
                 )
         return transformed
 
@@ -541,6 +579,11 @@ def veil_request(
     ``attachments="reject"`` refuses them instead. ``attachments="mask"`` covers
     values found by ``recognizer`` in inline PNG, JPEG, WebP, and PDF data and
     omits other attachments.
+
+    A sensitive JSON number fails the request unless it is tool-call data in a
+    conversation created with ``numeric_mode="preserve_type"``; such numbers get
+    room-scoped synthetic values of the same type. Schemas, metadata, and
+    request settings never change.
     """
     if attachments not in ("omit", "reject", "mask"):
         raise ValueError("Choose omit, reject, or mask for attachments.")
@@ -560,15 +603,16 @@ def veil_request(
     )
     with conversation._lock:
         conversation._require_open()
-        entered = len(conversation._originals)
+        checkpoint = conversation._checkpoint()
         try:
             transformed = request.transform(payload, protocol=True)
-            if len(conversation._originals) != entered:
+            if request.deferred or conversation._checkpoint()[:2] != checkpoint[:2]:
                 # Later fields may identify a value that also appeared without a label.
+                request.numbers_ready = True
                 transformed = request.transform(transformed, protocol=True)
             if request.pending:
                 transformed = request.resolve(transformed)
             return transformed
         except Exception:
-            conversation._discard_added(entered)
+            conversation._rollback(checkpoint)
             raise

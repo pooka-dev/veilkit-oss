@@ -11,18 +11,18 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from veilkit import (
-    DetectionPolicy,
+    Policy,
     DictionaryMatcher,
     SQLiteKeysetStore,
     csv,
     detect,
-    detect_pii,
     markdown,
-    pseudonymize,
-    restore,
-    unveil,
     veil,
+    unveil,
 )
+
+# These samples use South Korean phone numbers.
+KR = Policy.kr()
 
 
 class OptionalTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class NativeInstallHintTests(OptionalTests):
                 r"https://github\.com/pooka-dev/veilkit-oss/releases/tag/v\S+",
             ),
         ):
-            csv.pseudonymize(b"email\nuser@example.org\n", self.store)
+            csv.veil(b"email\nuser@example.org\n", self.store)
 
     def test_install_hint_without_distribution_metadata(self):
         from importlib.metadata import PackageNotFoundError
@@ -63,20 +63,20 @@ class DictionaryTests(OptionalTests):
         matcher = DictionaryMatcher(["김예시", "예시이름", "ample.org", "public"])
         spans = [
             (source[match.start : match.end], match.kind)
-            for match in detect_pii(source, dictionary=matcher)
+            for match in detect(source, dictionary=matcher)
         ]
         self.assertEqual(
             spans, [("김예시이름", "DICTIONARY"), ("user@example.org", "EMAIL")]
         )
-        masked = pseudonymize(source, self.store, dictionary=matcher)
+        masked = veil(source, self.store, dictionary=matcher)
         self.assertNotIn("김예시", masked.text)
         self.assertIn("PUBLIC", masked.text)
-        self.assertEqual(restore(masked.text, masked.keyset_id, self.store), source)
+        self.assertEqual(unveil(masked.text, masked.keyset_id, self.store), source)
 
     def test_dictionary_overlap_joins_two_rule_spans_with_rule_priority(self):
         source = "user@example.org 010-0000-7319"
         matcher = DictionaryMatcher(["org 010"])
-        spans = detect_pii(source, dictionary=matcher)
+        spans = detect(source, dictionary=matcher, policy=KR)
         self.assertEqual(
             [(match.start, match.end, match.kind) for match in spans],
             [(0, len(source), "EMAIL")],
@@ -118,7 +118,7 @@ class NativeFormatTests(OptionalTests):
 
     def test_length_preserves_markdown_emphasis_and_code(self):
         source = b"**Diagnosis:** _sample condition_.\n\n`keep`\n"
-        policy = DetectionPolicy(regions=["EU"])
+        policy = Policy(regions=["EU"])
         length = len("sample condition")
         masked = markdown.veil(source, self.store, policy=policy, token_mode="length")
         self.assertEqual(
@@ -157,7 +157,7 @@ class NativeFormatTests(OptionalTests):
                 self.assertEqual(restored, b"")
 
     def test_policy_for_csv_and_markdown(self):
-        policy = DetectionPolicy(regions=["EU"])
+        policy = Policy(regions=["EU"])
         csv_data = b"Note,Amount\r\nCookie ID: sample-cookie,25.5\r\n"
         result = csv.veil(csv_data, self.store, policy=policy)
         self.assertNotIn(b"sample-cookie", result.data)
@@ -168,17 +168,17 @@ class NativeFormatTests(OptionalTests):
             b"## Regular heading\n\nDiagnosis: sample condition\n\n"
             b"Some **bold text** with \x60code\x60.\n"
         )
-        for mode in ("pii", "all"):
+        for mode in ("detect", "all"):
             with self.subTest(mode=mode):
                 result = markdown.veil(source, self.store, policy=policy, mode=mode)
                 self.assertNotIn(b"sample condition", result.data)
-                self.assertEqual(b"Regular heading" in result.data, mode == "pii")
+                self.assertEqual(b"Regular heading" in result.data, mode == "detect")
                 self.assertIn(b"**", result.data)
                 self.assertIn(b"\x60code\x60", result.data)
                 self.assertEqual(markdown.unveil(result.data, result.keyset_id, self.store), source)
 
     def test_markdown_detection_across_emphasis_and_whole_prose_boundaries(self):
-        policy = DetectionPolicy(regions=["EU"])
+        policy = Policy(regions=["EU"])
         for source in (
             b"**Diagnosis:** sample condition\n",
             b"Diagnosis: **sample condition**\n",
@@ -217,7 +217,7 @@ class NativeFormatTests(OptionalTests):
             ),
             self.assertRaisesRegex(ImportError, "veilkit-native-formats wheel released with"),
         ):
-            markdown.veil(b"Name: Avery Example", self.store, policy=DetectionPolicy())
+            markdown.veil(b"Name: Avery Example", self.store, policy=Policy())
 
     def test_number_detection_preserves_native_csv_and_markdown_syntax(self):
         csv_data = b'Amount,Unit\r\n"-1,234.56",kg\r\n'
@@ -241,36 +241,36 @@ class NativeFormatTests(OptionalTests):
             BOM_UTF8
             + 'a@example.org,note\r\n"김 user@example.org","one,\r\ntwo"\r\n'.encode()
         )
-        masked = csv.pseudonymize(source, self.store, columns=(1, 1))
+        masked = csv.veil(source, self.store, columns=(1, 1))
         records = list(std_csv.reader(StringIO(masked.data.decode("utf-8-sig"))))
         self.assertEqual(records[0], ["a@example.org", "note"])
         self.assertEqual(records[1][1], "one,\r\ntwo")
         self.assertNotIn(b"user@example.org", masked.data)
-        restored = csv.restore(masked.data, masked.keyset_id, self.store)
+        restored = csv.unveil(masked.data, masked.keyset_id, self.store)
         self.assertTrue(restored.startswith(BOM_UTF8))
         self.assertEqual(
             list(std_csv.reader(StringIO(restored.decode("utf-8-sig")))),
             list(std_csv.reader(StringIO(source.decode("utf-8-sig")))),
         )
         with self.assertRaisesRegex(ValueError, "inconsistent"):
-            csv.pseudonymize(b"one,two\none", self.store)
+            csv.veil(b"one,two\none", self.store)
         for malformed in (b'one,two\n"a@example.org"suffix,public\n', b'"unterminated'):
             with (
                 self.subTest(malformed=malformed),
                 self.assertRaisesRegex(ValueError, "quoting|Unclosed CSV field"),
             ):
-                csv.pseudonymize(malformed, self.store)
+                csv.veil(malformed, self.store)
 
     def test_markdown_roundtrip_keeps_code_and_link_markup(self):
         source = "## 메일 user@example.org\r\n\r\n**support@example.org**\r\n\r\n`code@example.org` [link](mailto:link@example.org)\r\n".encode()
-        output = markdown.pseudonymize(source, self.store)
+        output = markdown.veil(source, self.store)
         self.assertNotIn(b"user@example.org", output.data)
         self.assertNotIn(b"support@example.org", output.data)
         self.assertIn(
             b"`code@example.org` [link](mailto:link@example.org)", output.data
         )
         self.assertEqual(
-            markdown.restore(output.data, output.keyset_id, self.store), source
+            markdown.unveil(output.data, output.keyset_id, self.store), source
         )
 
     def test_csv_distinguishes_a_file_bom_from_a_literal_leading_bom(self):
@@ -280,8 +280,8 @@ class NativeFormatTests(OptionalTests):
             b'"' + BOM_UTF8 + b'header",email\r\npublic,user@example.org\r\n',
         ):
             with self.subTest(transport_bom=encoded.startswith(BOM_UTF8)):
-                output = csv.pseudonymize(encoded, self.store)
-                restored = csv.restore(output.data, output.keyset_id, self.store)
+                output = csv.veil(encoded, self.store)
+                restored = csv.unveil(output.data, output.keyset_id, self.store)
                 self.assertEqual(
                     restored.startswith(BOM_UTF8), encoded.startswith(BOM_UTF8)
                 )
@@ -294,7 +294,7 @@ class NativeFormatTests(OptionalTests):
         # The first ending is reused, so the later LF grows to CRLF on restore.
         near_limit = b"h\r\n" + b"x" * (16 * 1024 * 1024 - 4) + b"\n"
         with self.assertRaisesRegex(ValueError, "16 MiB output limit"):
-            csv.pseudonymize(near_limit, self.store, header=False, mode="all")
+            csv.veil(near_limit, self.store, header=False, mode="all")
 
     def test_csv_keeps_line_endings_and_a_missing_final_newline(self):
         for source in (
@@ -305,37 +305,55 @@ class NativeFormatTests(OptionalTests):
             b'"one\r\ntwo",email\na,user@example.org\n',
         ):
             with self.subTest(source=source):
-                masked = csv.pseudonymize(source, self.store)
+                masked = csv.veil(source, self.store)
                 self.assertNotIn(b"user@example.org", masked.data)
                 self.assertEqual(masked.data.endswith(b"\n"), source.endswith(b"\n"))
                 self.assertEqual(masked.data.count(b"\r\n"), source.count(b"\r\n"))
                 self.assertEqual(
-                    csv.restore(masked.data, masked.keyset_id, self.store), source
+                    csv.unveil(masked.data, masked.keyset_id, self.store), source
                 )
         exact = b"x" * (16 * 1024 * 1024 - 1) + b"\n"
-        masked = csv.pseudonymize(exact, self.store, header=False, mode="all")
+        masked = csv.veil(exact, self.store, header=False, mode="all")
         self.assertEqual(
-            csv.restore(masked.data, masked.keyset_id, self.store, header=False), exact
+            csv.unveil(masked.data, masked.keyset_id, self.store, header=False), exact
         )
 
     def test_markdown_tight_list_masks_literal_text(self):
         source = b"- user@example.org\n- `code@example.org`\n"
-        output = markdown.pseudonymize(source, self.store)
+        output = markdown.veil(source, self.store)
         self.assertNotIn(b"user@example.org", output.data)
         self.assertIn(b"`code@example.org`", output.data)
         self.assertEqual(
-            markdown.restore(output.data, output.keyset_id, self.store), source
+            markdown.unveil(output.data, output.keyset_id, self.store), source
         )
 
-    def test_markdown_inline_emphasis_stays_delimited_in_mid_word(self):
+    def test_markdown_mid_word_emphasis_keeps_its_markers(self):
+        # Detection reads the rendered word, so the whole word is veiled.
         source = b"prefix*user@example.org*suffix\n"
-        output = markdown.pseudonymize(source, self.store)
-        self.assertEqual(
-            output.data, f"prefix*veilkit-{output.keyset_id}-1-token*suffix\n".encode()
-        )
-        self.assertEqual(
-            markdown.restore(output.data, output.keyset_id, self.store), source
-        )
+        for policy in (None, Policy()):
+            with self.subTest(policy=policy):
+                output = markdown.veil(source, self.store, policy=policy)
+                token = "veilkit-" + output.keyset_id + "-{}-token"
+                self.assertEqual(
+                    output.data,
+                    "*".join(token.format(index) for index in (1, 2, 3)).encode()
+                    + b"\n",
+                )
+                self.assertEqual(
+                    markdown.unveil(output.data, output.keyset_id, self.store), source
+                )
+
+    def test_markdown_default_policy_reads_labels_across_emphasis(self):
+        for source in (b"**Name:** Avery Example\n", b"Name: **Avery** Example\n"):
+            for policy in (None, Policy()):
+                with self.subTest(source=source, policy=policy):
+                    output = markdown.veil(source, self.store, policy=policy)
+                    self.assertNotIn(b"Avery", output.data)
+                    self.assertNotIn(b"Example", output.data)
+                    self.assertEqual(
+                        markdown.unveil(output.data, output.keyset_id, self.store),
+                        source,
+                    )
 
     @unittest.skipUnless(find_spec("PIL"), "Install veilkit[image]")
     def test_native_png_matches_the_rotated_alpha_and_padding_oracle(self):

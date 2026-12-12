@@ -10,7 +10,7 @@ from os import environ
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect_pii, pseudonymize, restore_with_spans
+from veilkit import Policy, SQLiteKeysetStore, detect, veil, unveil_with_spans
 
 if __package__:
     from .privacy_corpus import _CONTEXTS, corpus
@@ -19,6 +19,8 @@ else:
 
 
 _FULL_CORPUS = environ.get("VEILKIT_FULL_CORPUS") == "1"
+# The corpus holds South Korean identifiers.
+_KR = Policy.kr()
 _MIN_CORPUS_CASES = int(environ.get("VEILKIT_MIN_CORPUS_CASES", "0"))
 
 
@@ -27,7 +29,7 @@ class DetectionCorpusTests(unittest.TestCase):
         checked = 0
         for checked, case in enumerate(corpus(full=_FULL_CORPUS), start=1):
             with self.subTest(case=case.name):
-                matches = detect_pii(case.text)
+                matches = detect(case.text, policy=_KR)
                 self.assertEqual(
                     [(m.start, m.end, m.kind) for m in matches], list(case.spans())
                 )
@@ -80,13 +82,13 @@ class EncryptedCorpusTests(unittest.TestCase):
             batch = self.cases[first:first + 100]
             with self.subTest(first=batch[0].name, last=batch[-1].name):
                 source = separator.join(case.text for case in batch)
-                result = pseudonymize(source, self.store())
+                result = veil(source, self.store(), policy=_KR)
                 ordinals = {}
                 expected = separator.join(
                     case.masked(result.keyset_id, ordinals) for case in batch
                 )
                 self.assertEqual(result.text, expected)
-                restored = restore_with_spans(result.text, result.keyset_id, self.store())
+                restored = unveil_with_spans(result.text, result.keyset_id, self.store())
                 self.assertEqual(restored.text, source)
                 offset = 0
                 spans = []
@@ -101,9 +103,9 @@ class EncryptedCorpusTests(unittest.TestCase):
         header = ("case", "header@example.test", "unchanged")
         rows = [header]
         rows.extend((c.name, c.text, "public@example.test") for c in self.cases)
-        result = adapter.pseudonymize(encode(rows), self.store(), columns=(2, 2))
+        result = adapter.veil(encode(rows), self.store(), columns=(2, 2), policy=_KR)
         masked = decode(result.data)
-        restored = decode(adapter.restore(result.data, result.keyset_id, self.store()))
+        restored = decode(adapter.unveil(result.data, result.keyset_id, self.store()))
         self.assertEqual(len(masked), len(rows))
         self.assertEqual(len(restored), len(rows))
         self.assertEqual(masked[0], header)

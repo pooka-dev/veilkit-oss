@@ -1,6 +1,6 @@
 # Optional Veilkit native XLSX engines
 
-Use `veilkit.documents.xlsx_bulk` to read and veil selected values in an XLSX workbook. Calamine reads the values and rust_xlsxwriter creates the masked output. The core persists and authenticates the keyset. In key mode, `mode="all"` veils whole text cells in Rust and `unveil` writes a workbook of restored values. `mode="pii"` applies the Python detector in batches. Length mode uses the Python batch callback for both scopes and restores the original workbook bytes.
+Use `veilkit.documents.xlsx_bulk` to read and veil selected values in an XLSX workbook. Calamine reads the values and rust_xlsxwriter creates the masked output. The core persists and authenticates the keyset. In key mode, `mode="all"` veils whole text cells in Rust and `unveil` writes a workbook of restored values. `mode="detect"` applies the Python detector in batches. The exporter reads text cells only, so a call or policy that selects numbers raises `ValueError`; use `veilkit.documents.xlsx` to veil numeric cells. Length mode uses the Python batch callback for both scopes and restores the original workbook bytes.
 
 Download the release wheel and `SHA256SUMS` that match your Veilkit version from [GitHub Releases](https://github.com/pooka-dev/veilkit-oss/releases), verify the checksum, and install the local `.whl` file alongside `veilkit[xlsx]==X.Y.Z`. Wheels target CPython 3.11 or later on Linux x64 and ARM64 (glibc 2.28 or later), macOS (universal2) and Windows x64.
 

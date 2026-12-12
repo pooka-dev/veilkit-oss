@@ -1,12 +1,22 @@
-"""Authenticate keyset payloads before they reach persistent storage."""
+"""Authenticate clean 0.4 keyset payloads before they reach persistent storage."""
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from ._keyset_store import (
+    _MAX_ORDINAL,
+    _VALID_DATA_TYPES,
+    _VALID_TOKEN_MODES,
+    KeysetEntry,
+    KeysetRecord,
+    _validate_record,
+)
 
 if TYPE_CHECKING:
     from cryptography.exceptions import InvalidTag
@@ -18,7 +28,7 @@ _KEY_BYTES = 32
 _KEY_SALT_BYTES = 32
 _NONCE_BYTES = 12
 _TAG_BYTES = 16
-_MAX_ORDINAL = (1 << 63) - 1
+_RECORD_FORMAT_VERSION = 4
 _SQLITE_NAMESPACE = b"veilkit/sqlite-keysets/v2"
 _SURROGATE = re.compile(r"[\ud800-\udfff]")
 _AUTHENTICATION_FAILED = "Encrypted keyset authentication failed."
@@ -51,26 +61,120 @@ def validate_key(key: bytes) -> None:
     _crypto_dependencies()
 
 
-def _validated_entries(entries: object) -> tuple[tuple[int, str], ...]:
-    if not isinstance(entries, (list, tuple)):
+def _serialize_record(record: KeysetRecord) -> bytes:
+    try:
+        valid = _validate_record(record)
+    except (TypeError, ValueError):
+        raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
+    encoded_entries = []
+    for entry in valid.entries:
+        item: dict[str, Any] = {"o": entry.ordinal, "v": entry.original}
+        if entry.kind is not None:
+            item["k"] = entry.kind
+        if entry.data_type != "text":
+            item["dt"] = entry.data_type
+        if entry.token is not None:
+            item["t"] = entry.token
+        if entry.transform is not None:
+            item["tr"] = entry.transform
+        encoded_entries.append(item)
+    payload: dict[str, Any] = {
+        "v": _RECORD_FORMAT_VERSION,
+        "m": valid.token_mode,
+        "s": valid.shared,
+        "e": encoded_entries,
+    }
+    if valid.token_prefix != "VK":
+        payload["p"] = valid.token_prefix
+    if valid.expires_at is not None:
+        payload["x"] = valid.expires_at
+    try:
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return text.encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError):
+        raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
+
+
+def _deserialize_record(keyset_id: str, plaintext: bytes) -> KeysetRecord:
+    try:
+        data = json.loads(plaintext.decode("utf-8"))
+    except (ValueError, RecursionError, UnicodeDecodeError):
+        raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
+    if not isinstance(data, dict) or data.get("v") != _RECORD_FORMAT_VERSION:
+        raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
+    token_mode = data.get("m", "key")
+    shared = data.get("s", False)
+    token_prefix = data.get("p", "VK")
+    expires_at = data.get("x")
+    raw_entries = data.get("e")
+    if (
+        token_mode not in _VALID_TOKEN_MODES
+        or type(shared) is not bool
+        or type(token_prefix) is not str
+        or re.fullmatch(r"[A-Z][A-Z0-9]{1,7}", token_prefix) is None
+        or (
+            expires_at is not None
+            and (type(expires_at) not in (int, float) or not math.isfinite(expires_at))
+        )
+        or not isinstance(raw_entries, list)
+    ):
         raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
 
     previous = 0
-    validated: list[tuple[int, str]] = []
-    for entry in entries:
-        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+    entries: list[KeysetEntry] = []
+    for item in raw_entries:
+        if not isinstance(item, dict):
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
-        ordinal, original = entry
+        ordinal = item.get("o")
+        original = item.get("v")
+        kind = item.get("k")
+        data_type = item.get("dt", "text")
+        token = item.get("t")
+        transform = item.get("tr")
         if (
             type(ordinal) is not int
             or not previous < ordinal <= _MAX_ORDINAL
-            or not isinstance(original, str)
+            or type(original) is not str
             or _SURROGATE.search(original) is not None
+            or (
+                kind is not None
+                and (
+                    type(kind) is not str
+                    or not kind.strip()
+                    or _SURROGATE.search(kind) is not None
+                )
+            )
+            or data_type not in _VALID_DATA_TYPES
+            or (
+                token is not None
+                and (
+                    type(token) is not str
+                    or not token
+                    or _SURROGATE.search(token) is not None
+                )
+            )
+            or (transform is not None and not isinstance(transform, dict))
         ):
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
         previous = ordinal
-        validated.append((ordinal, original))
-    return tuple(validated)
+        entries.append(
+            KeysetEntry(
+                ordinal=ordinal,
+                original=original,
+                kind=kind,
+                data_type=data_type,
+                token=token,
+                transform=transform,
+            )
+        )
+    return KeysetRecord(
+        keyset_id=keyset_id,
+        entries=tuple(entries),
+        token_mode=token_mode,
+        expires_at=float(expires_at) if expires_at is not None else None,
+        shared=shared,
+        token_prefix=token_prefix,
+    )
 
 
 class _KeysetCipher:
@@ -99,18 +203,13 @@ class _KeysetCipher:
         if self._decrypt(payload, self._key_check_aad) != b"":
             raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
 
-    def seal(self, keyset_id: str, entries: tuple[tuple[int, str], ...]) -> bytes:
-        valid_entries = _validated_entries(entries)
-        data = json.dumps(valid_entries, ensure_ascii=False, separators=(",", ":"))
-        return self._encrypt(data.encode("utf-8"), self._keyset_aad(keyset_id))
+    def seal_record(self, record: KeysetRecord) -> bytes:
+        encoded = _serialize_record(record)
+        return self._encrypt(encoded, self._keyset_aad(record.keyset_id))
 
-    def open(self, keyset_id: str, payload: bytes) -> tuple[tuple[int, str], ...]:
+    def open_record(self, keyset_id: str, payload: bytes) -> KeysetRecord:
         plaintext = self._decrypt(payload, self._keyset_aad(keyset_id))
-        try:
-            entries = json.loads(plaintext.decode("utf-8"))
-        except (ValueError, RecursionError):
-            raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
-        return _validated_entries(entries)
+        return _deserialize_record(keyset_id, plaintext)
 
     def _keyset_aad(self, keyset_id: str) -> bytes:
         try:

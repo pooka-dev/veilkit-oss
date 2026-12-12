@@ -37,6 +37,8 @@ phone = ["phonenumberslite>=9.0.0,<10"]
 hwpx = ["lxml>=5.4,<7"]
 image = ["Pillow>=13.0"]
 pdf = ["pypdfium2>=5.1.0,<6"]
+ko = ["kiwipiepy>=0.25.1,<0.26"]
+en = ["nltk>=3.10.4,<4"]
 all = ["veilkit[encryption,xlsx,docx,pptx,hwpx,image,pdf]"]
 
 [dependency-groups]

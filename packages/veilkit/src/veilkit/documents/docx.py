@@ -1,6 +1,7 @@
 """Veil text runs in a Word document."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from io import BytesIO
 from typing import Literal
 from zipfile import BadZipFile
@@ -12,13 +13,23 @@ from docx.oxml.exceptions import InvalidXmlError
 from docx.parts.hdrftr import FooterPart, HeaderPart
 from lxml.etree import XMLSyntaxError, _Element
 
+from .._custom_rules import Allowlist
 from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText, TextEdit
 from .._keyset_store import KeysetReader, KeysetWriter
-from .._policy import DetectionPolicy, MaskMode, _whole_mode
-from .._tokens import TokenMode
-from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
+from .._length import LengthWidth
+from .._policy import MaskMode, Policy, _whole_mode
+from .._tokens import TokenMode, TokenProfile
+from ..masking import (
+    RedactStyle,
+    VeiledFile,
+    _Pseudonymizer,
+    _extract_session,
+    _redact_file,
+    _veil_file,
+)
 from ..restoration import _unveil_file
+from ._office_values import inspect_surfaces
 from ._preview import TextMatch, document_detector, preview_units
 from ._shared import apply_text_node_edits, check_zip, text_groups
 
@@ -196,8 +207,9 @@ def preview(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
+    policy: Policy | None = None,
     detector: Detector | None = None,
+    allowlist: Allowlist | None = None,
 ) -> tuple[TextMatch, ...]:
     """Find matches in supported Word text units without writing a document."""
     detect = document_detector(
@@ -206,6 +218,7 @@ def preview(
         numbers=numbers,
         policy=policy,
         detector=detector,
+        allowlist=allowlist,
     )
     units = (
         (part, unit, "".join(run.text or "" for run in _read_runs(nodes)))
@@ -222,11 +235,15 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
-    mode: MaskMode = "pii",
-    token_mode: TokenMode = "key",
+    policy: Policy | None = None,
+    mode: MaskMode = "detect",
+    token_mode: TokenMode | None = None,
+    token_profile: TokenProfile | None = None,
+    preserve_newlines: bool = True,
+    width: LengthWidth = "codepoint",
     detector: Detector | None = None,
-) -> PseudonymizedFile:
+    allowlist: Allowlist | None = None,
+) -> VeiledFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
@@ -237,9 +254,56 @@ def veil(
         policy=policy,
         whole=_whole_mode(mode),
         token_mode=token_mode,
+        token_profile=token_profile,
+        preserve_newlines=preserve_newlines,
+        width=width,
         detector=detector,
+        allowlist=allowlist,
+        session=_extract_session(store),
     )
-    return _veil_file(data, store, _rewrite, veiler, kind="docx")
+    result = _veil_file(data, store, _rewrite, veiler, kind="docx")
+    report = inspect_surfaces(
+        data,
+        "docx",
+        covered=("body", "headers", "footers", "links", "properties"),
+    )
+    return replace(result, surface_report=report)
+
+
+def redact(
+    data: bytes,
+    *,
+    engine: Literal["python-docx"] = "python-docx",
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: Policy | None = None,
+    mode: MaskMode = "detect",
+    style: RedactStyle = "length",
+    label: str | None = None,
+    preserve_newlines: bool = True,
+    width: LengthWidth = "codepoint",
+    detector: Detector | None = None,
+    allowlist: Allowlist | None = None,
+) -> bytes:
+    """One-way redact detected text in a DOCX document without a keyset store."""
+    if engine != "python-docx":
+        raise ValueError("DOCX engine must be python-docx")
+    redactor = _Pseudonymizer(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        whole=_whole_mode(mode),
+        token_mode="length",
+        preserve_newlines=preserve_newlines,
+        width=width,
+        redact_style=style,
+        redact_label=label,
+        detector=detector,
+        allowlist=allowlist,
+    )
+    return _redact_file(data, _rewrite, redactor, kind="docx")
 
 
 def unveil(
@@ -249,14 +313,17 @@ def unveil(
     *,
     engine: Literal["python-docx"] = "python-docx",
     token_mode: TokenMode = "key",
+    token_profile: TokenProfile | None = None,
 ) -> bytes:
     """Restore Word text tokens or recover the original file in length mode."""
     if engine != "python-docx":
         raise ValueError("DOCX engine must be python-docx")
     return _unveil_file(
-        data, keyset_id, store, _rewrite, kind="docx", token_mode=token_mode
+        data,
+        keyset_id,
+        store,
+        _rewrite,
+        kind="docx",
+        token_mode=token_mode,
+        token_profile=token_profile,
     )
-
-
-pseudonymize = veil
-restore = unveil

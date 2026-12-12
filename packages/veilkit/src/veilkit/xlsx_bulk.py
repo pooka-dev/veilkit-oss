@@ -1,5 +1,5 @@
-"""Compatibility imports for the bulk XLSX adapter."""
+"""Short import path for the bulk XLSX adapter."""
 
-from .documents.xlsx_bulk import PseudonymizedFile, pseudonymize, restore, unveil, veil
+from .documents.xlsx_bulk import VeiledFile, unveil, veil
 
-__all__ = ["PseudonymizedFile", "pseudonymize", "restore", "unveil", "veil"]
+__all__ = ["VeiledFile", "unveil", "veil"]

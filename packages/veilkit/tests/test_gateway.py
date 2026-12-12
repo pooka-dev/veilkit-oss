@@ -15,8 +15,8 @@ from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
-from veilkit import ocr
-from veilkit.gateway import Gateway
+from veilkit import Policy, ocr
+from veilkit.gateway import Gateway, _regions
 
 _EMAIL = "gateway.synthetic@example.test"
 _SECRET = "synthetic-display-secret-not-for-production"
@@ -203,6 +203,24 @@ class GatewayTests(unittest.TestCase):
                 }
             },
         )
+
+    def test_regions_apply_to_every_conversation_room(self):
+        phone = "010-1234-5678"
+        _, universal = self.pair(lambda _: json_result({}))
+        self.assertIn(phone, universal.room.veil(f"call {phone}"))
+        _, korean = self.pair(lambda _: json_result({}), policy=Policy.kr())
+        for _ in range(2):
+            masked = korean.room.veil(f"call {phone}")
+            self.assertNotIn(phone, masked)
+            self.assertEqual(korean.room.restore(masked), f"call {phone}")
+            korean.clear_room()
+        with self.assertRaises(TypeError):
+            self.pair(lambda _: json_result({}), policy="KR")
+        self.assertEqual(_regions("kr, US"), ("KR", "US"))
+        self.assertEqual(_regions(""), ())
+        with self.assertRaises(Exception) as raised:
+            _regions("KR,JP")
+        self.assertIn("KR, US, UK, EU, CA, and AU", str(raised.exception))
 
     def test_unsupported_inputs_and_upstream_error_clear_room(self):
         upstream, gateway = self.pair(

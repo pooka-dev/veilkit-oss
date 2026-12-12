@@ -54,7 +54,7 @@ def _english_tags(text: str) -> Iterator[tuple[int, int, str]]:
     try:
         from nltk import pos_tag
     except ImportError:
-        raise ImportError("Install nltk for English noun masking") from None
+        raise ImportError("Install veilkit[en] for English noun masking") from None
 
     tokens = list(_EN_TOKENS.finditer(text))
     try:

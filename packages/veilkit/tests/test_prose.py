@@ -11,8 +11,8 @@ from veilkit import (
     RestoredSpan,
     SQLiteKeysetStore,
     markdown,
-    restore,
-    restore_with_spans,
+    unveil,
+    unveil_with_spans,
 )
 from veilkit.prose import ProsePolisher, _Patch, _safe_patches
 
@@ -57,9 +57,9 @@ class ExactSpanTests(unittest.TestCase):
         unknown = _token(999)
         other = f"[[veilkit:{'e' * 32}:1]]"
         source = f"🙂{_token(13)} {_token(1)}{_token(12)}{_token(1)} {unknown} {other}"
-        exact = restore_with_spans(source, _KEYSET, self.store)
+        exact = unveil_with_spans(source, _KEYSET, self.store)
         self.assertEqual(exact.text, f"🙂🙂빛 민준민준 {unknown} {other}")
-        self.assertEqual(exact.text, restore(source, _KEYSET, self.store))
+        self.assertEqual(exact.text, unveil(source, _KEYSET, self.store))
         self.assertEqual(
             exact.spans,
             (
@@ -121,7 +121,7 @@ class ProsePolishTests(unittest.TestCase):
         for source, expected in cases:
             with self.subTest(source=source):
                 self.assertEqual(
-                    self.english.restore(source, _KEYSET, self.store), expected
+                    self.english.unveil(source, _KEYSET, self.store), expected
                 )
 
     def test_english_abstains_on_ambiguous_pronunciation_and_identifier_context(self):
@@ -177,8 +177,8 @@ class ProsePolishTests(unittest.TestCase):
         for source in cases:
             with self.subTest(source=source):
                 self.assertEqual(
-                    self.english.restore(source, _KEYSET, self.store),
-                    restore(source, _KEYSET, self.store),
+                    self.english.unveil(source, _KEYSET, self.store),
+                    unveil(source, _KEYSET, self.store),
                 )
 
     def test_protected_raw_content_never_invokes_kiwi(self):
@@ -216,8 +216,8 @@ class ProsePolishTests(unittest.TestCase):
             for source in cases:
                 with self.subTest(source=source):
                     self.assertEqual(
-                        korean.restore(source, _KEYSET, self.store),
-                        restore(source, _KEYSET, self.store),
+                        korean.unveil(source, _KEYSET, self.store),
+                        unveil(source, _KEYSET, self.store),
                     )
 
     def test_korean_rejects_token_surface_tag_offset_and_length_disagreement(self):
@@ -238,7 +238,7 @@ class ProsePolishTests(unittest.TestCase):
                 patch("veilkit.prose._tokenize", return_value=tokens) as tokenize,
             ):
                 self.assertEqual(
-                    ProsePolisher("ko").restore(source, _KEYSET, self.store),
+                    ProsePolisher("ko").unveil(source, _KEYSET, self.store),
                     "민준는 확인했다.",
                 )
                 tokenize.assert_called_once_with("제주는 확인했다.")
@@ -251,7 +251,7 @@ class ProsePolishTests(unittest.TestCase):
         ]
         with patch("veilkit.prose._tokenize", return_value=tokens):
             self.assertEqual(
-                ProsePolisher("ko").restore(source, _KEYSET, self.store),
+                ProsePolisher("ko").unveil(source, _KEYSET, self.store),
                 "민준은 확인했다.",
             )
 
@@ -264,22 +264,22 @@ class ProsePolishTests(unittest.TestCase):
             f"A {token} arrived.\n\n`A {token} arrived.`\n\n"
             f"```text\nA {token} arrived.\n```\n\n[A {token}](https://example.org)\n"
         ).encode()
-        exact = markdown.restore(source, _KEYSET, self.store)
+        exact = markdown.unveil(source, _KEYSET, self.store)
         self.assertEqual(exact, source.replace(token.encode(), b"apple", 1))
         self.assertEqual(
-            markdown.restore(source, _KEYSET, self.store, polisher=self.english),
+            markdown.unveil(source, _KEYSET, self.store, polisher=self.english),
             exact.replace(b"A apple", b"An apple", 1),
         )
         for newline in ("\n", "\r\n", "\r"):
             source = (f"A {token} arrived.{newline}{newline}" * 2).encode()
             expected = (f"An apple arrived.{newline}{newline}" * 2).encode()
             self.assertEqual(
-                markdown.restore(source, _KEYSET, self.store, polisher=self.english),
+                markdown.unveil(source, _KEYSET, self.store, polisher=self.english),
                 expected,
             )
         blanks = b"\r\n" * 128
         self.assertEqual(
-            markdown.restore(
+            markdown.unveil(
                 blanks + f"A {token} arrived.\r\n".encode(),
                 _KEYSET,
                 self.store,
@@ -308,6 +308,6 @@ class ProsePolishTests(unittest.TestCase):
         ):
             encoded = formatted.encode()
             self.assertEqual(
-                markdown.restore(encoded, _KEYSET, self.store, polisher=self.english),
-                markdown.restore(encoded, _KEYSET, self.store),
+                markdown.unveil(encoded, _KEYSET, self.store, polisher=self.english),
+                markdown.unveil(encoded, _KEYSET, self.store),
             )

@@ -6,12 +6,15 @@ from functools import lru_cache
 from io import BytesIO
 from itertools import chain
 from typing import TYPE_CHECKING
+from urllib.parse import quote
+from uuid import uuid4
 from zipfile import ZipFile
 
 from lxml import etree
 
 from .._detection import _untokenized_ranges
 from .._edits import EditText, TextEdit, apply_edits
+from .._surfaces import SurfaceReport, _normalize_surface_items
 from ..known_values import KnownValueMatcher
 from . import _office_links
 from ._shared import (
@@ -28,6 +31,7 @@ if TYPE_CHECKING:
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 _HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
 _OPF = "{http://www.idpf.org/2007/opf/}"
@@ -84,6 +88,7 @@ _USER_TEXT = _PROPERTY_TEXT | {
     _W + "t",
     _W + "delText",
     _A + "t",
+    _P + "text",
     _S + "t",
     _S + "author",
     _HP + "stringParam",
@@ -150,7 +155,14 @@ def _word(root, edit, grouped):
     return changed
 
 
-def _rich_strings(root, edit, grouped):
+def _rich_strings(
+    root,
+    edit,
+    grouped,
+    *,
+    allow_phonetic: bool = False,
+    skip_cell_limit: bool = False,
+):
     changed = False
     for node in root.iter(_S + "si", _S + "is", _S + "text"):
         # Phonetic annotations have their own text and coordinate system.
@@ -160,9 +172,12 @@ def _rich_strings(root, edit, grouped):
             nodes = node.xpath("./s:t|./s:r/s:t", namespaces={"s": _S[1:-1]})
         grouped.update(nodes)
         if nodes and rewrite_text_nodes(nodes, edit):
-            if len("".join(child.text or "" for child in nodes).encode("utf-16-le")) > 65534:
+            if (
+                not skip_cell_limit
+                and len("".join(child.text or "" for child in nodes).encode("utf-16-le")) > 65534
+            ):
                 raise ValueError("Rewritten XLSX text exceeds the cell limit")
-            if node.find(_S + "rPh") is not None:
+            if not allow_phonetic and node.find(_S + "rPh") is not None:
                 raise ValueError("Cannot update repeated values in a phonetic XLSX string")
             changed = True
     return changed
@@ -226,19 +241,69 @@ _SCALARS = (
     | _HEADER_FOOTER
     | _REFERENCE_TEXT
     | {tag for tag, _ in _REFERENCE_ATTRIBUTES}
-    | {_S + "v", _C + "v", _S + "hyperlink", _S + "dataValidation", _HH + "trackChangeAuthor"}
+    | {
+        _S + "v",
+        _C + "v",
+        _S + "hyperlink",
+        _S + "dataValidation",
+        _HH + "trackChangeAuthor",
+        _P + "cmAuthor",
+    }
 )
 
 
-def _edit_xml(root, kind, edit, check_reference, custom_data):
-    grouped = set()
-    changed = {"docx": _word, "xlsx": _rich_strings, "hwpx": _hwpx}[kind](root, edit, grouped)
+def _pptx(root, edit, grouped):
+    changed = False
     for paragraph in root.iter(_A + "p"):
-        for nodes in text_groups(
-            child.find(_A + "t") if child.tag == _A + "r" else None for child in paragraph
-        ):
+        nodes = []
+        for child in paragraph:
+            if child.tag in (_A + "r", _A + "fld"):
+                node = child.find(_A + "t")
+                if node is not None:
+                    nodes.append(node)
+            elif child.tag not in (_A + "pPr", _A + "endParaRPr") and nodes:
+                grouped.update(nodes)
+                changed |= rewrite_text_nodes(nodes, edit)
+                nodes.clear()
+        if nodes:
             grouped.update(nodes)
             changed |= rewrite_text_nodes(nodes, edit)
+    return changed
+
+
+def _edit_xml(
+    root,
+    kind,
+    edit,
+    check_reference,
+    custom_data,
+    *,
+    allow_phonetic: bool = False,
+    skip_cell_limit: bool = False,
+):
+    grouped = set()
+    if kind == "xlsx":
+        changed = _rich_strings(
+            root,
+            edit,
+            grouped,
+            allow_phonetic=allow_phonetic,
+            skip_cell_limit=skip_cell_limit,
+        )
+    else:
+        changed = {
+            "docx": _word,
+            "hwpx": _hwpx,
+            "pptx": _pptx,
+        }[kind](root, edit, grouped)
+    if kind != "pptx":
+        for paragraph in root.iter(_A + "p"):
+            for nodes in text_groups(
+                child.find(_A + "t") if child.tag == _A + "r" else None
+                for child in paragraph
+            ):
+                grouped.update(nodes)
+                changed |= rewrite_text_nodes(nodes, edit)
     if custom_data and check_reference:
         nodes = root.iter()
     else:
@@ -260,8 +325,21 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
                 (tag == _S + "v" and parent.get("t") == "str")
                 or (
                     tag == _C + "v"
-                    and parent.getparent() is not None
-                    and parent.getparent().tag in {_C + "strCache", _C + "strLit"}
+                    and (
+                        parent.tag == _C + "tx"
+                        or (
+                            parent.getparent() is not None
+                            and (
+                                parent.getparent().tag in {_C + "strCache", _C + "strLit"}
+                                or (
+                                    parent.getparent().tag == _C + "lvl"
+                                    and parent.getparent().getparent() is not None
+                                    and parent.getparent().getparent().tag
+                                    == _C + "multiLvlStrCache"
+                                )
+                            )
+                        )
+                    )
                 )
             )
         )
@@ -293,6 +371,7 @@ def _edit_xml(root, kind, edit, check_reference, custom_data):
                 )
                 or (tag == _OPF + "meta" and attr == "content")
                 or (tag == _HH + "trackChangeAuthor" and attr == "name")
+                or (tag == _P + "cmAuthor" and attr in {"name", "initials"})
                 or (
                     etree.QName(tag).localname in {"docPr", "cNvPr"}
                     and attr in {"name", "descr", "title"}
@@ -312,6 +391,8 @@ def visit(
     edit_target: Callable[[str, str, str], str] | None = None,
     check_reference: Callable[[str], None] | None = None,
     inspect_embeddings: bool = False,
+    allow_phonetic: bool = False,
+    skip_cell_limit: bool = False,
 ) -> bytes:
     entries, expanded = check_zip(data)
     updates = {}
@@ -359,7 +440,13 @@ def visit(
                             changed = True
             else:
                 changed = _edit_xml(
-                    root, kind, edit, check_reference, name.startswith("customXml/")
+                    root,
+                    kind,
+                    edit,
+                    check_reference,
+                    name.startswith("customXml/"),
+                    allow_phonetic=allow_phonetic,
+                    skip_cell_limit=skip_cell_limit,
                 )
             if changed:
                 updates[name] = etree.tostring(root, encoding="UTF-8", xml_declaration=True)
@@ -376,6 +463,99 @@ def visit(
     return result
 
 
+def inspect_surfaces(
+    data: bytes,
+    kind: str,
+    *,
+    covered: tuple[str, ...] = (),
+    stripped: tuple[str, ...] = (),
+    omitted: tuple[str, ...] = (),
+    unsupported: tuple[str, ...] = (),
+    mask_charts: bool = False,
+    chart_numeric_preserved: bool = False,
+    allowed_chart_parts: set[str] | frozenset[str] | None = None,
+) -> SurfaceReport:
+    """Inspect an Office ZIP archive and build a SurfaceReport inventory."""
+    cov = list(covered)
+    strp = list(stripped)
+    omit = list(omitted)
+    unsup = list(unsupported)
+    with ZipFile(BytesIO(data)) as archive:
+        names = archive.namelist()
+        lower_names = [name.lower() for name in names]
+        if any(
+            name.startswith(("word/media/", "xl/media/", "ppt/media/", "bindata/"))
+            for name in lower_names
+        ):
+            unsup.append("embedded_media")
+        if any("/embeddings/" in f"/{name}" for name in lower_names):
+            unsup.append("embedded_objects")
+        if kind == "docx":
+            # Footnotes, comments, textboxes, and tracked changes are not scanned
+            # by Pass 1 (only repeated known originals are updated in Pass 2), so
+            # report them honestly as unsupported for independent detection.
+            if any(name.startswith("word/footnotes") for name in lower_names):
+                unsup.append("footnotes")
+            if any(name.startswith("word/comments") for name in lower_names):
+                unsup.append("comments")
+            if "word/document.xml" in names:
+                raw = archive.read("word/document.xml")
+                if b"txbxContent" in raw:
+                    unsup.append("textboxes")
+                if b":ins " in raw or b":ins>" in raw or b":del " in raw or b":del>" in raw:
+                    unsup.append("tracked_changes")
+        elif kind == "hwpx":
+            if any(name.startswith("preview/") for name in lower_names):
+                strp.append("Preview/")
+        elif kind == "pptx":
+            if any(name.startswith("ppt/charts/") for name in lower_names):
+                unsup.append("charts")
+            if any(name.startswith("ppt/diagrams/") for name in lower_names):
+                unsup.append("smartart")
+        elif kind == "xlsx":
+            chart_parts = [
+                name
+                for name in names
+                if name.lower().startswith("xl/charts/") and name.lower().endswith(".xml")
+            ]
+            if chart_parts:
+                if mask_charts:
+                    scoped_parts = (
+                        [p for p in chart_parts if p in allowed_chart_parts]
+                        if allowed_chart_parts is not None
+                        else chart_parts
+                    )
+                    if scoped_parts:
+                        cov.append("chart_caches")
+                        if not chart_numeric_preserved and any(
+                            b"numCache" in archive.read(part)
+                            or b"numLit" in archive.read(part)
+                            for part in scoped_parts
+                        ):
+                            unsup.append("chart_numeric_caches")
+                    if len(scoped_parts) < len(chart_parts):
+                        omit.append("unselected_charts")
+                else:
+                    unsup.append("charts")
+            if "xl/workbook.xml" in names:
+                raw = archive.read("xl/workbook.xml")
+                if b"definedName" in raw:
+                    unsup.append("defined_names")
+            for name in names:
+                low = name.lower()
+                if low.startswith("xl/worksheets/") and low.endswith(".xml"):
+                    raw = archive.read(name)
+                    if b"<f>" in raw or b"<f " in raw or b":f>" in raw or b":f " in raw:
+                        unsup.append("formulas")
+                        break
+    return SurfaceReport(
+        covered=_normalize_surface_items(cov),
+        stripped=_normalize_surface_items(strp),
+        omitted=_normalize_surface_items(omit),
+        unsupported=_normalize_surface_items(unsup),
+    )
+
+
 def protect(
     source: bytes,
     kind: str,
@@ -384,128 +564,261 @@ def protect(
 ) -> bytes:
     # A detector may be stateful. Retain its decisions from a single scan,
     # including partial spans which can overlap a longer known original.
-    detected: dict[str, set[tuple[int, int]]] = {}
+    detected: dict[str, dict[tuple[int, int], str]] = {}
     originals: set[str] = set()
     veiler.document_values = originals
 
-    def collect(text: str, whole: bool) -> list[TextEdit]:
-        edits = veiler.edits(text, whole)
-        if edits:
-            detected.setdefault(text, set()).update((start, end) for start, end, _ in edits)
-        return edits
-
-    candidate = rewrite(source, collect)
-    if not originals:
-        return candidate
-    matcher = KnownValueMatcher(originals)
-
-    # Prefixes, labels and token gaps recur across thousands of rows. Bound
-    # both retained text size and lifetime to this one document.
-    @lru_cache(maxsize=512)
-    def short_matches(text):
-        return matcher.residues(text)
-
-    def matches(text):
-        return short_matches(text) if len(text) <= 256 else matcher.residues(text)
-
-    def repeats(text):
-        for offset, limit in _untokenized_ranges(text):
-            for start, end in matches(text[offset:limit]):
-                yield offset + start, offset + end
-
-    # Expand a direct detection only when an overlapping known value reaches
-    # outside it. Disjoint occurrences belong to the document-wide pass.
-    replay_needed = False
-    effective = set()
-    for text, direct in detected.items():
-        expanded = sorted(direct)
-        # A space-free original cannot overlap across whitespace on either
-        # side. In that common case the initial writer already has full spans.
-        if any(
-            (start and (matcher._has_space_key or not text[start - 1].isspace()))
-            or (end < len(text) and (matcher._has_space_key or not text[end].isspace()))
-            for start, end in expanded
-        ):
-            found = iter(repeats(text))
-            repeat = next(found, None)
-            for index, (start, end) in enumerate(expanded):
-                while repeat and repeat[1] <= start:
-                    repeat = next(found, None)
-                while repeat and repeat[0] < end:
-                    start = min(start, repeat[0])
-                    end = max(end, repeat[1])
-                    if repeat[1] >= expanded[index][1]:
-                        break
-                    repeat = next(found, None)
-                expanded[index] = (start, end)
-        merged = []
-        for start, end in expanded:
-            if merged and start < merged[-1][1]:
-                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
-            else:
-                merged.append((start, end))
-        effective.update(
-            text[start:end]
-            for start, end in merged
-            if (start, end) not in direct or text[start:end] in originals
-        )
-        if set(merged) != direct:
-            replay_needed = True
-            detected[text] = set(merged)
-
-    if replay_needed:
-        originals = effective
-        matcher = KnownValueMatcher(originals)
-        short_matches.cache_clear()
-        veiler.ordinals.clear()
-
-        def replay(text: str, _: bool) -> list[TextEdit]:
-            return [
-                (start, end, veiler.token(text[start:end]))
-                for start, end in sorted(detected.get(text, ()))
-            ]
-
-        candidate = rewrite(source, replay)
-
-    additional = set()
-
-    def issue(value):
-        if value not in originals:
-            additional.add(value)
-        return veiler.token(value)
-
-    def replace(text: str, _: bool) -> list[TextEdit]:
-        return [(start, end, issue(text[start:end])) for start, end in repeats(text)]
-
-    def mask_link(target, member, identifier):
-        return _office_links.mask_target(target, member, identifier, repeats, issue, veiler)
-
-    candidate = visit(candidate, kind, replace, edit_target=mask_link)
-    if additional:
-        matcher = KnownValueMatcher(originals | additional)
-        short_matches.cache_clear()
-
-    def verify(text: str, _: bool) -> list[TextEdit]:
-        for start, end in _untokenized_ranges(text):
-            if matches(text[start:end]):
-                raise ValueError("Document contains a residual original value")
-        return []
-
-    def verify_link(target, member, identifier):
-        _office_links.check_target(target, verify)
-        return target
-
-    visit(
-        candidate,
-        kind,
-        verify,
-        check_reference=matcher.reject_residue,
-        edit_target=verify_link,
-        inspect_embeddings=True,
+    # Non-unique masks (length mode or one-way redact) can equal another original
+    # (e.g. "XXXX" or "[EMAIL]"). Wrap freshly emitted masks in per-call ASCII-safe
+    # sentinels across Pass 1..3 so Pass 2/3 (including percent-encoded URLs) never
+    # self-collide, then swap back cleanly in _finalize_sentinels.
+    use_sentinels = veiler.token_mode == "length" or getattr(
+        veiler, "_is_redactor", False
     )
-    return candidate
+    sentinel_map: dict[str, str] = {}
+    sentinel_re: re.Pattern[str] | None = None
+    sentinel_nonce = ""
+    original_kinds: dict[str, str] = {}
+    if use_sentinels:
+        sentinel_nonce = uuid4().hex[:16]
+        sentinel_re = re.compile(
+            rf"__VKS_{sentinel_nonce}_([1-9][0-9]*)__"
+        )
+
+    def wrap_sentinel(final: str) -> str:
+        if not use_sentinels:
+            return final
+        key = f"__VKS_{sentinel_nonce}_{len(sentinel_map) + 1}__"
+        sentinel_map[key] = final
+        return key
+
+    def final_length(text: str) -> int:
+        if not use_sentinels or sentinel_re is None or f"__VKS_{sentinel_nonce}_" not in text:
+            return len(text)
+        return len(
+            sentinel_re.sub(lambda m: sentinel_map.get(m[0], m[0]), text)
+        )
+
+    def final_utf16_units(text: str) -> int:
+        resolved = (
+            sentinel_re.sub(lambda m: sentinel_map.get(m[0], m[0]), text)
+            if (use_sentinels and sentinel_re is not None and f"__VKS_{sentinel_nonce}_" in text)
+            else text
+        )
+        return len(resolved.encode("utf-16-le")) // 2
+
+    def emit_mask(original: str, *, span_kind: str | None = None) -> str:
+        return wrap_sentinel(veiler.token(original, kind=span_kind))
+
+    extra_token = sentinel_re if use_sentinels else veiler.extra_token_pattern
+    if use_sentinels:
+        veiler._temp_extra_token = sentinel_re
+        veiler._mask_wrapper = wrap_sentinel
+        veiler._final_length_fn = final_length
+        veiler._final_utf16_units_fn = final_utf16_units
+
+    try:
+        def collect(text: str, whole: bool) -> list[TextEdit]:
+            if use_sentinels and f"__VKS_{sentinel_nonce}_" in text:
+                raise ValueError("Input contains internal sentinel sequence")
+            spans = veiler._matched_spans(text, whole)
+            edits = [
+                (start, end, emit_mask(text[start:end], span_kind=span_kind))
+                for start, end, span_kind in spans
+            ]
+            if spans:
+                entry = detected.setdefault(text, {})
+                for start, end, span_kind in spans:
+                    entry.setdefault((start, end), span_kind)
+                    val = text[start:end]
+                    original_kinds.setdefault(val, span_kind)
+                    original_kinds.setdefault(val.casefold(), span_kind)
+            return edits
+
+        candidate = rewrite(source, collect)
+        if not originals:
+            return _finalize_sentinels(
+            candidate, kind, sentinel_re, sentinel_map, sentinel_nonce
+        )
+        matcher = KnownValueMatcher(originals)
+
+        # Prefixes, labels and token gaps recur across thousands of rows. Bound
+        # both retained text size and lifetime to this one document.
+        @lru_cache(maxsize=512)
+        def short_matches(text):
+            return matcher.residues(text)
+
+        def matches(text):
+            return short_matches(text) if len(text) <= 256 else matcher.residues(text)
+
+        def repeats(text):
+            for offset, limit in _untokenized_ranges(text, extra_token=extra_token):
+                for start, end in matches(text[offset:limit]):
+                    yield offset + start, offset + end
+
+        # Expand a direct detection only when an overlapping known value reaches
+        # outside it. Disjoint occurrences belong to the document-wide pass.
+        replay_needed = False
+        effective = set()
+        for text, direct_map in detected.items():
+            direct = set(direct_map)
+            expanded = [
+                (start, end, direct_map[(start, end)])
+                for start, end in sorted(direct)
+            ]
+            # A space-free original cannot overlap across whitespace on either
+            # side. In that common case the initial writer already has full spans.
+            if any(
+                (start and (matcher._has_space_key or not text[start - 1].isspace()))
+                or (
+                    end < len(text)
+                    and (matcher._has_space_key or not text[end].isspace())
+                )
+                for start, end, _ in expanded
+            ):
+                found = iter(repeats(text))
+                repeat = next(found, None)
+                for index, (start, end, span_kind) in enumerate(expanded):
+                    while repeat and repeat[1] <= start:
+                        repeat = next(found, None)
+                    while repeat and repeat[0] < end:
+                        start = min(start, repeat[0])
+                        end = max(end, repeat[1])
+                        if repeat[1] >= expanded[index][1]:
+                            break
+                        repeat = next(found, None)
+                    expanded[index] = (start, end, span_kind)
+            merged: list[tuple[int, int, str]] = []
+            for start, end, span_kind in expanded:
+                if merged and start < merged[-1][1]:
+                    merged[-1] = (
+                        merged[-1][0],
+                        max(merged[-1][1], end),
+                        merged[-1][2],
+                    )
+                else:
+                    merged.append((start, end, span_kind))
+            effective.update(
+                text[start:end]
+                for start, end, _ in merged
+                if (start, end) not in direct or text[start:end] in originals
+            )
+            merged_spans = {(start, end) for start, end, _ in merged}
+            if merged_spans != direct:
+                replay_needed = True
+                detected[text] = {
+                    (start, end): span_kind for start, end, span_kind in merged
+                }
+
+        if replay_needed:
+            originals = effective
+            matcher = KnownValueMatcher(originals)
+            short_matches.cache_clear()
+            veiler.reset_pending()
+            sentinel_map.clear()
+
+            def replay(text: str, _: bool) -> list[TextEdit]:
+                return [
+                    (start, end, emit_mask(text[start:end], span_kind=span_kind))
+                    for (start, end), span_kind in sorted(
+                        detected.get(text, {}).items()
+                    )
+                ]
+
+            candidate = rewrite(source, replay)
+
+        additional = set()
+
+        def issue(value):
+            if value not in originals:
+                additional.add(value)
+            span_kind = original_kinds.get(value) or original_kinds.get(value.casefold())
+            return emit_mask(value, span_kind=span_kind)
+
+        def replace(text: str, _: bool) -> list[TextEdit]:
+            return [(start, end, issue(text[start:end])) for start, end in repeats(text)]
+
+        def mask_link(target, member, identifier):
+            return _office_links.mask_target(
+                target, member, identifier, repeats, issue, veiler
+            )
+
+        candidate = visit(
+            candidate,
+            kind,
+            replace,
+            edit_target=mask_link,
+            skip_cell_limit=use_sentinels,
+        )
+        if additional:
+            matcher = KnownValueMatcher(originals | additional)
+            short_matches.cache_clear()
+
+        def verify(text: str, _: bool) -> list[TextEdit]:
+            for start, end in _untokenized_ranges(text, extra_token=extra_token):
+                if matches(text[start:end]):
+                    raise ValueError("Document contains a residual original value")
+            return []
+
+        def verify_link(target, member, identifier):
+            _office_links.check_target(target, verify, extra_token=extra_token)
+            return target
+
+        visit(
+            candidate,
+            kind,
+            verify,
+            check_reference=matcher.reject_residue,
+            edit_target=verify_link,
+            inspect_embeddings=True,
+        )
+        return _finalize_sentinels(
+            candidate, kind, sentinel_re, sentinel_map, sentinel_nonce
+        )
+    finally:
+        veiler._temp_extra_token = None
+        veiler._mask_wrapper = None
+        veiler._final_length_fn = None
+        veiler._final_utf16_units_fn = None
 
 
-def restore_links(data, kind, keyset_id, originals):
-    restore = _office_links.restorer(keyset_id, originals)
+def _finalize_sentinels(
+    candidate: bytes,
+    kind: str,
+    sentinel_re: re.Pattern[str] | None,
+    sentinel_map: dict[str, str],
+    sentinel_nonce: str = "",
+) -> bytes:
+    if sentinel_re is None or not sentinel_map:
+        return candidate
+    marker = f"__VKS_{sentinel_nonce}_"
+
+    def swap_text(text: str, _: bool) -> list[TextEdit]:
+        if marker not in text:
+            return []
+        return [
+            (m.start(), m.end(), sentinel_map[m[0]])
+            for m in sentinel_re.finditer(text)
+            if m[0] in sentinel_map
+        ]
+
+    def swap_link(target: str, _member: str, _identifier: str) -> str:
+        if marker not in target:
+            return target
+        return sentinel_re.sub(
+            lambda m: quote(sentinel_map[m[0]], safe="")
+            if m[0] in sentinel_map
+            else m[0],
+            target,
+        )
+
+    return visit(
+        candidate, kind, swap_text, edit_target=swap_link, allow_phonetic=True
+    )
+
+
+def restore_links(data, kind, keyset_id, originals, *, semantic_prefix: str = "VK"):
+    restore = _office_links.restorer(
+        keyset_id, originals, semantic_prefix=semantic_prefix
+    )
     return visit(data, kind, None, edit_target=restore) if restore else data

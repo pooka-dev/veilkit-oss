@@ -4,7 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from veilkit import PiiMatch, SQLiteKeysetStore
+from veilkit import Match, SQLiteKeysetStore
 
 
 @unittest.skipUnless(all(find_spec(dep) for dep in ("docx", "openpyxl")), "Office extras required")
@@ -75,7 +75,7 @@ class RepeatScopeTests(unittest.TestCase):
                 self.store,
                 numbers=True,
                 detector=lambda text: (
-                    [PiiMatch(8, 14, "ID")] if text.startswith("private ") else []
+                    [Match(8, 14, "ID")] if text.startswith("private ") else []
                 ),
             )
 
@@ -240,7 +240,7 @@ class RepeatScopeTests(unittest.TestCase):
         result = docx.veil(
             data.getvalue(),
             self.store,
-            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == rows[0] else [],
+            detector=lambda t: [Match(3, 5, "PER")] if t == rows[0] else [],
         )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
@@ -258,9 +258,9 @@ class RepeatScopeTests(unittest.TestCase):
 
         def detector(text):
             if text.startswith("담당"):
-                return [PiiMatch(3, 7, "PER")]
+                return [Match(3, 7, "PER")]
             if text.startswith("결재"):
-                return [PiiMatch(3, 6, "PER")]
+                return [Match(3, 6, "PER")]
             return []
 
         result = docx.veil(data.getvalue(), self.store, detector=detector)
@@ -397,7 +397,7 @@ class RepeatScopeTests(unittest.TestCase):
                 data.getvalue(),
                 self.store,
                 header_rows=0,
-                detector=lambda t: [PiiMatch(0, len(t), "PER")] if t in {"가나 A", "A 다"} else [],
+                detector=lambda t: [Match(0, len(t), "PER")] if t in {"가나 A", "A 다"} else [],
             )
 
     def test_overlapping_link_views_add_the_issued_original_to_verification(self):
@@ -415,7 +415,7 @@ class RepeatScopeTests(unittest.TestCase):
         book.save(source)
 
         def detect(text):
-            return [PiiMatch(0, len(text), "NAME")] if text in seeds else []
+            return [Match(0, len(text), "NAME")] if text in seeds else []
 
         # The raw spelling and the query-space interpretation overlap. The
         # issued value "Ann John+Smith" appears verbatim in the sheet title.
@@ -440,7 +440,7 @@ class RepeatScopeTests(unittest.TestCase):
         result = docx.veil(
             data.getvalue(),
             self.store,
-            detector=lambda text: [PiiMatch(0, 4, "PER")] if text == "jane" else [],
+            detector=lambda text: [Match(0, 4, "PER")] if text == "jane" else [],
         )
         masked = Document(BytesIO(result.data))
         target = masked.part.rels[rel].target_ref
@@ -463,7 +463,7 @@ class RepeatScopeTests(unittest.TestCase):
         result = docx.veil(
             data.getvalue(),
             self.store,
-            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "성명 이사" else [],
+            detector=lambda t: [Match(3, 5, "PER")] if t == "성명 이사" else [],
         )
         masked = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         token = masked[0][3:]
@@ -499,7 +499,7 @@ class RepeatScopeTests(unittest.TestCase):
         result = docx.veil(
             data.getvalue(),
             self.store,
-            detector=lambda t: [PiiMatch(3, 5, "PER")] if t == "이름 김구" else [],
+            detector=lambda t: [Match(3, 5, "PER")] if t == "이름 김구" else [],
         )
         rows = [p.text for p in Document(BytesIO(result.data)).paragraphs]
         self.assertEqual(rows[1:], [t.replace("김구", rows[0][3:]) for t in forms])

@@ -1,7 +1,8 @@
 """Review and apply position-based veiling decisions for plain text."""
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from hmac import compare_digest, digest
 from os import getpid
@@ -12,18 +13,16 @@ from ._detection import (
     _TOKEN,
     Detector,
     DictionaryMatcher,
-    PiiMatch,
+    Match,
     _detect_custom,
     _merge_matches,
-    _untokenized_ranges,
-    _validate_options,
     detect,
 )
 from ._edits import TextEdit, apply_edits
 from ._keyset_store import KeysetWriter
-from ._policy import DetectionPolicy, MaskMode
+from ._policy import Policy, MaskMode
 from ._tokens import TokenMode, _validate_token_mode
-from .masking import _Pseudonymizer, _save_text_edits
+from .masking import _Pseudonymizer, _extract_session, _save_text_edits
 
 __all__ = [
     "ApprovedTextReview",
@@ -197,19 +196,21 @@ def _check_plan(text: str, plan: TextReviewPlan, policy_version: str) -> None:
 
 
 def _review_candidates(
-    builtins: list[PiiMatch], custom: list[PiiMatch]
+    builtins: list[Match],
+    custom: list[Match],
+    priority: tuple[str, ...] | None = None,
 ) -> tuple[TextReviewCandidate, ...]:
     if not custom:
         return tuple(
             TextReviewCandidate(m.start, m.end, m.kind, ("builtin",)) for m in builtins
         )
-    contributors: tuple[tuple[Source, Iterator[PiiMatch]], ...] = (
+    contributors: tuple[tuple[Source, Iterator[Match]], ...] = (
         ("builtin", iter(builtins)),
         ("custom", iter(custom)),
     )
     pending = [next(matches, None) for _, matches in contributors]
     result = []
-    for match in _merge_matches(builtins + custom):
+    for match in _merge_matches(builtins + custom, priority):
         sources = []
         for i, (source, matches) in enumerate(contributors):
             spans = pending[i]
@@ -231,8 +232,8 @@ def analyze_text(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
-    mode: MaskMode = "pii",
+    policy: Policy | None = None,
+    mode: MaskMode = "detect",
     token_mode: TokenMode = "key",
     detector: Detector | None = None,
 ) -> TextReviewPlan:
@@ -243,23 +244,19 @@ def analyze_text(
         raise ValueError("Text review modes must be strings")
     text = _as_text(text)
     input_sha256 = _input_digest(text)
-    if mode == "pii" and policy is None and not (nouns or numbers):
-        # Legacy policy-less detection can match digits inside existing tokens.
-        _validate_options(nouns, numbers)
-        builtins = [
-            PiiMatch(start + match.start, start + match.end, match.kind)
-            for start, end in _untokenized_ranges(text)
-            for match in detect(text[start:end], dictionary=dictionary)
-        ]
-    else:
-        builtins = detect(
-            text,
-            dictionary=dictionary,
-            nouns=nouns,
-            numbers=numbers,
-            policy=policy,
-            mode=mode,
-        )
+    builtins_policy = (
+        replace(policy, detectors=(), allowlist=None)
+        if policy is not None and (policy.detectors or policy.allowlist is not None)
+        else policy
+    )
+    builtins = detect(
+        text,
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=builtins_policy,
+        mode=mode,
+    )
     if mode == "all":
         candidates = tuple(
             TextReviewCandidate(m.start, m.end, m.kind, ("whole",)) for m in builtins
@@ -267,9 +264,22 @@ def analyze_text(
     else:
         kinds = None if policy is None else policy.kinds
         custom = []
+        if policy is not None and policy.detectors and (kinds is None or kinds):
+            for extra in policy.detectors:
+                custom.extend(_detect_custom(text, extra, kinds))
         if detector is not None and (kinds is None or kinds):
-            custom = _detect_custom(text, detector, kinds)
-        candidates = _review_candidates(builtins, custom)
+            custom.extend(_detect_custom(text, detector, kinds))
+        if custom:
+            custom.sort(key=lambda hit: hit.start)
+        candidates = _review_candidates(
+            builtins, custom, None if policy is None else policy.priority
+        )
+        if policy is not None and policy.allowlist is not None:
+            candidates = tuple(
+                cand
+                for cand in candidates
+                if not policy.allowlist.allows(text[cand.start : cand.end], cand.kind)
+            )
     seal = _plan_seal(
         _FORMAT_VERSION, input_sha256, policy_version, mode, token_mode, candidates
     )
@@ -280,10 +290,16 @@ def _valid_bounds(start: int, end: int, length: int) -> bool:
     return type(start) is int and type(end) is int and 0 <= start < end <= length
 
 
-def _ordered_spans(
-    plan: TextReviewPlan, added: tuple[TextReviewCandidate, ...]
-) -> list[TextReviewCandidate]:
-    return sorted(plan.candidates + added, key=lambda span: span.start)
+def _review_entries(
+    plan: TextReviewPlan,
+    kept: Iterable[tuple[int, int]],
+    added: tuple[TextReviewCandidate, ...],
+) -> list[tuple[TextReviewCandidate, bool]]:
+    # Keep decisions name detected candidates only. Manual ranges are always veiled.
+    kept = frozenset(kept)
+    entries = [(span, (span.start, span.end) not in kept) for span in plan.candidates]
+    entries.extend((span, True) for span in added)
+    return sorted(entries, key=lambda entry: entry[0].start)
 
 
 def approve_text_review(
@@ -292,9 +308,13 @@ def approve_text_review(
     *,
     policy_version: str,
     keep: Iterable[tuple[int, int]] = (),
-    add: Iterable[PiiMatch] = (),
+    add: Iterable[Match] = (),
 ) -> ApprovedTextReview:
-    """Approve the candidates, with exact keep exceptions and new disjoint ranges."""
+    """Approve the candidates, with exact keep exceptions and manual additions.
+
+    A manual range may overlap kept candidates, so it can adjust their boundaries.
+    The ranges that will be veiled must stay disjoint.
+    """
     if type(plan) is not TextReviewPlan:
         raise TypeError("Expected a TextReviewPlan")
     text = _as_text(text)
@@ -317,7 +337,7 @@ def approve_text_review(
     additions = []
     for match in add:
         if (
-            not isinstance(match, PiiMatch)
+            not isinstance(match, Match)
             or not _valid_bounds(match.start, match.end, len(text))
             or not isinstance(match.kind, str)
             or not str.strip(match.kind)
@@ -329,10 +349,12 @@ def approve_text_review(
             )
         )
     added = tuple(sorted(additions, key=lambda span: span.start))
-    tokens = iter(_TOKEN.finditer(text)) if plan.mode == "pii" else iter(())
+    tokens = iter(_TOKEN.finditer(text)) if plan.mode == "detect" else iter(())
     token = next(tokens, None)
     previous_end = 0
-    for span in _ordered_spans(plan, added):
+    for span, veiled in _review_entries(plan, kept, added):
+        if not veiled:
+            continue
         if span.start < previous_end:
             raise ValueError("Text review ranges overlap or are duplicated")
         previous_end = span.end
@@ -378,21 +400,51 @@ def _prepare_review_edits(
     approval: ApprovedTextReview,
     replace: Callable[[str, TextReviewCandidate], tuple[str, int | None]],
 ) -> tuple[list[TextEdit], tuple[TextReviewSpan, ...]]:
+    entries = _review_entries(approval.plan, approval.kept, approval.added)
     edits: list[TextEdit] = []
-    spans = []
+    ordinals: list[int | None] = []
+    starts: list[int] = []
+    ends: list[int] = []
+    output_starts: list[int] = []
+    output_ends: list[int] = []
     shift = 0
-    kept = approval.kept
-    for span in _ordered_spans(approval.plan, approval.added):
-        output_start = span.start + shift
-        output_end = span.end + shift
-        ordinal = None
-        decision: Decision = "keep"
-        if (span.start, span.end) not in kept:
-            decision = "veil"
+    for span, veiled in entries:
+        if veiled:
             replacement, ordinal = replace(text[span.start : span.end], span)
             edits.append((span.start, span.end, replacement))
-            output_end = output_start + len(replacement)
-            shift = output_end - span.end
+            ordinals.append(ordinal)
+            starts.append(span.start)
+            ends.append(span.end)
+            output_starts.append(span.start + shift)
+            shift += len(replacement) - (span.end - span.start)
+            output_ends.append(span.end + shift)
+
+    def output_offset(position: int, *, is_end: bool) -> int:
+        # A kept range under a manual range maps to the output that replaced it.
+        if is_end:
+            index = bisect_left(starts, position) - 1
+            if index >= 0 and position <= ends[index]:
+                return output_ends[index]
+        else:
+            index = bisect_right(starts, position) - 1
+            if index >= 0 and position < ends[index]:
+                return output_starts[index]
+        return position if index < 0 else position + output_ends[index] - ends[index]
+
+    spans = []
+    edit_index = 0
+    for span, veiled in entries:
+        decision: Decision = "keep"
+        ordinal = None
+        if veiled:
+            decision = "veil"
+            output_start = output_starts[edit_index]
+            output_end = output_ends[edit_index]
+            ordinal = ordinals[edit_index]
+            edit_index += 1
+        else:
+            output_start = output_offset(span.start, is_end=False)
+            output_end = output_offset(span.end, is_end=True)
         spans.append(
             TextReviewSpan(
                 span.start,
@@ -417,10 +469,15 @@ def apply_text_review(
 ) -> TextReviewResult:
     """Apply the approved edits once per call, without running detection again."""
     text = _validated_approval_text(text, approval, policy_version)
-    veiler = _Pseudonymizer(text, token_mode=approval.plan.token_mode)
+    session = _extract_session(store)
+    veiler = _Pseudonymizer(
+        text, token_mode=approval.plan.token_mode, session=session
+    )
 
-    def veiler_replacement(original: str, _: TextReviewCandidate) -> tuple[str, int | None]:
-        replacement = veiler.token(original)
+    def veiler_replacement(
+        original: str, candidate: TextReviewCandidate
+    ) -> tuple[str, int | None]:
+        replacement = veiler.token(original, kind=candidate.kind)
         return replacement, veiler.ordinals.get(original)
 
     edits, spans = _prepare_review_edits(text, approval, veiler_replacement)

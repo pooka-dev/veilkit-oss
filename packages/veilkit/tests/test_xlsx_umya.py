@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from veilkit import DetectionPolicy, SQLiteKeysetStore
+from veilkit import Policy, SQLiteKeysetStore
 
 try:
     import veilkit_native_xlsx
@@ -150,7 +150,7 @@ class UmyaTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "Invalid Office ZIP package"),
         ):
             xlsx.veil(
-                _workbook(), self.store, engine="umya", policy=DetectionPolicy(kinds=frozenset())
+                _workbook(), self.store, engine="umya", policy=Policy(kinds=frozenset())
             )
         save.assert_not_called()
 
@@ -173,7 +173,7 @@ class UmyaTests(unittest.TestCase):
         )
 
     def test_prunes_shared_strings_and_string_caches_with_hidden_sheet_intact(self):
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             _workbook(),
             self.store,
             engine="umya",
@@ -202,7 +202,7 @@ class UmyaTests(unittest.TestCase):
             self.assertEqual(masked["Hidden"].sheet_state, "veryHidden")
             self.assertEqual(masked["Hidden"]["A2"].value, "hidden live string")
 
-        restored = xlsx.restore(
+        restored = xlsx.unveil(
             result.data, result.keyset_id, self.store, engine="umya"
         )
         with closing(load_workbook(BytesIO(restored))) as book:
@@ -216,7 +216,7 @@ class UmyaTests(unittest.TestCase):
 
     def test_invalid_shared_string_reference_does_not_commit_keyset(self):
         with self.assertRaisesRegex(ValueError, "Invalid XLSX shared-string reference"):
-            xlsx.pseudonymize(_workbook(invalid_index=True), self.store, engine="umya")
+            xlsx.veil(_workbook(invalid_index=True), self.store, engine="umya")
         with closing(sqlite3.connect(self.path)) as conn:
             self.assertEqual(
                 conn.execute("SELECT count(*) FROM keysets").fetchone(), (0,)
@@ -224,16 +224,16 @@ class UmyaTests(unittest.TestCase):
 
     def test_nonstandard_workbook_part_never_reaches_umya(self):
         with self.assertRaisesRegex(ValueError, "standard XLSX workbook path"):
-            xlsx.pseudonymize(
+            xlsx.veil(
                 _workbook(workbook_part="xxl/workbook.xml"), self.store, engine="umya"
             )
 
     def test_rejects_qualified_native_elements_that_umya_would_skip(self):
         with self.assertRaisesRegex(ValueError, "default SpreadsheetML namespaces"):
-            xlsx.pseudonymize(_workbook(prefixed=True), self.store, engine="umya")
+            xlsx.veil(_workbook(prefixed=True), self.store, engine="umya")
 
     def test_shared_string_formula_cache_cannot_turn_into_a_plain_cell(self):
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             _workbook(formula_type="s"), self.store, engine="umya", columns=(1, 1)
         )
         with (
@@ -249,19 +249,19 @@ class UmyaTests(unittest.TestCase):
             data = BytesIO()
             book.save(data)
             with self.assertRaisesRegex(ValueError, "inline rich text"):
-                xlsx.pseudonymize(data.getvalue(), self.store, engine="umya")
+                xlsx.veil(data.getvalue(), self.store, engine="umya")
             book.active["A2"] = None
             book.active["B2"] = date(2026, 11, 28)
             data = BytesIO()
             book.save(data)
             with self.assertRaisesRegex(ValueError, "ISO date"):
-                xlsx.pseudonymize(
+                xlsx.veil(
                     data.getvalue(), self.store, columns=(1, 1), engine="umya"
                 )
 
     def test_rejects_shared_string_record_that_umya_would_skip(self):
         with self.assertRaisesRegex(ValueError, "empty shared-string record"):
-            xlsx.pseudonymize(_workbook(empty_item=True), self.store, engine="umya")
+            xlsx.veil(_workbook(empty_item=True), self.store, engine="umya")
 
     def test_rejects_unrecognized_error_that_umya_would_treat_as_text(self):
         for error in ("#SPILL!", "#GETTING_DATA"):
@@ -271,7 +271,7 @@ class UmyaTests(unittest.TestCase):
                 data = BytesIO()
                 book.save(data)
                 with self.assertRaisesRegex(ValueError, "Excel error value"):
-                    xlsx.pseudonymize(
+                    xlsx.veil(
                         data.getvalue(), self.store, engine="umya", mode="all"
                     )
 
@@ -282,7 +282,7 @@ class UmyaTests(unittest.TestCase):
                 data = BytesIO()
                 book.save(data)
                 with self.assertRaisesRegex(ValueError, "Excel formula type"):
-                    xlsx.pseudonymize(data.getvalue(), self.store, engine="umya")
+                    xlsx.veil(data.getvalue(), self.store, engine="umya")
 
     def test_cell_carriage_returns_survive_native_mask_and_restore(self):
         original = "line 1\r\nline 2\rline 3"
@@ -292,16 +292,16 @@ class UmyaTests(unittest.TestCase):
             book.active.append([_PII, original, formula])
             data = BytesIO()
             book.save(data)
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             data.getvalue(), self.store, engine="umya", columns=(1, 1)
         )
         with closing(load_workbook(BytesIO(result.data))) as book:
             self.assertEqual(book.active["B2"].value, original)
             self.assertEqual(book.active["C2"].value, formula)
-        result = xlsx.pseudonymize(
+        result = xlsx.veil(
             data.getvalue(), self.store, engine="umya", mode="all"
         )
-        restored = xlsx.restore(
+        restored = xlsx.unveil(
             result.data, result.keyset_id, self.store, engine="umya"
         )
         with closing(load_workbook(BytesIO(restored))) as book:

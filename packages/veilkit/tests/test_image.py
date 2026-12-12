@@ -23,7 +23,7 @@ from veilkit import (
     unveil,
     veil,
 )
-from veilkit._tokens import _artifact_keyset_digest, _image_pixel_value_prefix
+from veilkit._tokens import _artifact_keyset_digest
 from veilkit.image._pixels import _POINT
 
 
@@ -107,10 +107,12 @@ class ImageRestorationTests(unittest.TestCase):
 
         digest = _artifact_keyset_digest(masked.keyset_id, masked.data, kind="image")
         storage_id = digest[:32]
-        record = self.store._load(storage_id)["1"]
-        prefix = _image_pixel_value_prefix(storage_id) + digest
-        self.assertTrue(record.startswith(prefix))
-        patch_bytes = b64decode(record[len(prefix) + len(digest) :])
+        saved = self.store._load_record(storage_id)
+        self.assertEqual(len(saved.entries), 1)
+        self.assertEqual(saved.entries[0].data_type, "image_pixels")
+        record = saved.entries[0].original
+        self.assertTrue(record.startswith(digest))
+        patch_bytes = b64decode(record[len(digest) * 2 :])
         self.assertEqual(_POINT.unpack_from(patch_bytes), (1, 1))
         with Image.open(BytesIO(patch_bytes[_POINT.size :])) as patch:
             self.assertEqual(patch.getpixel((0, 0)), (72, 206, 162, 255))

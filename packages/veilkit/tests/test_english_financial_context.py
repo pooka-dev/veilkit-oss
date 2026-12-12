@@ -1,6 +1,6 @@
 import unittest
 
-from veilkit import DetectionPolicy, detect
+from veilkit import Policy, detect
 
 
 class EnglishFinancialContextTests(unittest.TestCase):
@@ -24,17 +24,17 @@ class EnglishFinancialContextTests(unittest.TestCase):
         ):
             with self.subTest(region=region):
                 self.assertEqual(detect(text), [])
-                self.assertEqual(detect(text, policy=DetectionPolicy()), [])
-                hits = detect(text, policy=DetectionPolicy(regions=(region,)))
+                self.assertEqual(detect(text, policy=Policy()), [])
+                hits = detect(text, policy=Policy(regions=(region,)))
                 self.assertEqual(
                     [(hit.kind, text[hit.start : hit.end]) for hit in hits],
                     [("ACCOUNT", expected)],
                 )
-                policy = DetectionPolicy(regions=(region,), kinds=("EMAIL",))
+                policy = Policy(regions=(region,), kinds=("EMAIL",))
                 self.assertEqual(detect(text, policy=policy), [])
 
     def test_number_boundaries_and_existing_phone(self):
-        us = DetectionPolicy(regions=("US",))
+        us = Policy(regions=("US",))
         phone = "Bank of America 987-654-3210"
         self.assertEqual(
             [(m.kind, phone[m.start : m.end]) for m in detect(phone, policy=us)],
@@ -49,7 +49,7 @@ class EnglishFinancialContextTests(unittest.TestCase):
         self.assertEqual(detect("Bank of America 123-45-678901-1234567", policy=us), [])
 
     def test_alphanumeric_and_decimal_boundaries(self):
-        us = DetectionPolicy(regions=("US",))
+        us = Policy(regions=("US",))
         for text in (
             "Bank of America; amount: 123456789012",
             "Bank of America 123456789012.34",
@@ -85,5 +85,5 @@ class EnglishFinancialContextTests(unittest.TestCase):
             ("AU", "Police & Nurses 123-45-678901"),
         ):
             with self.subTest(region=region):
-                matches = detect(text, policy=DetectionPolicy(regions=(region,)))
+                matches = detect(text, policy=Policy(regions=(region,)))
                 self.assertFalse(any(hit.kind == "ACCOUNT" for hit in matches))

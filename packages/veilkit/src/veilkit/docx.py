@@ -1,12 +1,11 @@
-"""Compatibility imports for the DOCX adapter."""
+"""Short import path for the DOCX adapter."""
 
 from .documents.docx import (
-    PseudonymizedFile,
+    VeiledFile,
     preview,
-    pseudonymize,
-    restore,
+    redact,
     unveil,
     veil,
 )
 
-__all__ = ["PseudonymizedFile", "preview", "pseudonymize", "restore", "unveil", "veil"]
+__all__ = ["VeiledFile", "preview", "redact", "unveil", "veil"]

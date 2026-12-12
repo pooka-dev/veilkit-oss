@@ -1,39 +1,48 @@
-"""Encrypted immutable keysets in a synchronous embedded key-value store."""
+"""Encrypted keysets in a synchronous embedded RocksDB key-value store."""
 
 from __future__ import annotations
 
-import json
 import os
 from contextlib import closing
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
 from threading import Lock
+from time import time
 from typing import TYPE_CHECKING, Self
 
 from ._keyset_crypto import (
-    _AUTHENTICATION_FAILED,
     _KEY_SALT_BYTES,
-    _SURROGATE,
     KeysetAuthenticationError,
     _KeysetCipher,
-    _validated_entries,
     validate_key,
 )
 from ._keyset_store import (
     _KEYSET_ID,
+    KeysetEntry,
     KeysetNotFoundError,
+    KeysetRecord,
+    _coerce_entries,
     _database_path,
+    _is_expired,
+    _record_from_entries,
     _require_encrypted_path,
+    _validate_expires_at,
+    _validate_record,
 )
-from ._tokens import _persistent_keyset_values
 
 if TYPE_CHECKING:
     from rocksdict import Rdict
 
 _NAMESPACE = b"veilkit/rocksdb-keysets/v1"
-_HEADER = _NAMESPACE + b"/metadata"
+# veilkit 0.3 and earlier wrote the metadata under the legacy header key.
+_LEGACY_HEADER = _NAMESPACE + b"/metadata"
+_HEADER = _NAMESPACE + b"/metadata/v2"
 _UNSUPPORTED = "This is not a complete Veilkit RocksDB keyset store."
+_LEGACY_STORE = (
+    "This keyset store was written by veilkit 0.3 or earlier, "
+    "which veilkit 0.4 cannot read."
+)
 _INFO_LOG_SIZE_BYTES = 2 * 1024 * 1024
 _INFO_LOG_FILE_COUNT = 4
 _PERIODIC_COMPACTION_SECONDS = 30 * 24 * 60 * 60
@@ -53,33 +62,6 @@ class _RocksCipher(_KeysetCipher):
     def __init__(self, key: bytes, salt: bytes) -> None:
         super().__init__(key, salt, namespace=_NAMESPACE)
 
-    def seal_originals(self, keyset_id: str, originals: tuple[str, ...]) -> bytes:
-        if any(type(value) is not str for value in originals):
-            raise ValueError("Keyset values must be valid UTF-8 text.")
-        try:
-            data = json.dumps(originals, ensure_ascii=False, separators=(",", ":"))
-            encoded = data.encode("utf-8")
-        except UnicodeEncodeError:
-            raise ValueError("Keyset values must be valid UTF-8 text.") from None
-        return self._encrypt(encoded, self._keyset_aad(keyset_id))
-
-    def open_mapping(self, keyset_id: str, payload: bytes) -> dict[str, str]:
-        plaintext = self._decrypt(payload, self._keyset_aad(keyset_id))
-        try:
-            data = json.loads(plaintext.decode("utf-8"))
-        except (ValueError, RecursionError):
-            raise KeysetAuthenticationError(_AUTHENTICATION_FAILED) from None
-        if not isinstance(data, list):
-            raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
-        if data and isinstance(data[0], list):
-            # Migrated keysets can have gaps in their ordinals.
-            entries = _validated_entries(data)
-        else:
-            if any(type(value) is not str or _SURROGATE.search(value) for value in data):
-                raise KeysetAuthenticationError(_AUTHENTICATION_FAILED)
-            entries = enumerate(data, start=1)
-        return {str(ordinal): original for ordinal, original in entries}
-
 
 def _record_key(keyset_id: str) -> bytes:
     if not isinstance(keyset_id, str) or _KEYSET_ID.fullmatch(keyset_id) is None:
@@ -93,15 +75,9 @@ class RocksDBKeysetStore:
     """Keep a local encrypted store open for one application's reads and writes."""
 
     def __init__(self, path: str | os.PathLike[str], *, key: bytes) -> None:
-        self._open(_database_path(path).resolve(), key, migrating=False)
+        self._open(_database_path(path).resolve(), key)
 
-    @classmethod
-    def _open_destination(cls, path: Path, key: bytes) -> Self:
-        store = cls.__new__(cls)
-        store._open(path, key, migrating=True)
-        return store
-
-    def _open(self, path: Path, key: bytes, *, migrating: bool) -> None:
+    def _open(self, path: Path, key: bytes) -> None:
         validate_key(key)
         _require_encrypted_path(path)
         try:
@@ -118,10 +94,8 @@ class RocksDBKeysetStore:
                 "RocksDB keyset storage requires veilkit[rocksdb]."
             ) from None
 
-        path.mkdir(mode=0o700, exist_ok=not migrating)
+        path.mkdir(mode=0o700, exist_ok=True)
         new = not (path / "CURRENT").is_file()
-        if migrating and not new:
-            raise FileExistsError("Migration destination already exists.")
         if new and any(path.iterdir()):
             raise ValueError(_UNSUPPORTED)
         options = Options(raw_mode=True)
@@ -138,6 +112,9 @@ class RocksDBKeysetStore:
                 Rdict(str(path), options, access_type=AccessType.read_only())
             ) as reader:
                 metadata = reader.get(_HEADER)
+                legacy = metadata is None and reader.get(_LEGACY_HEADER) is not None
+            if legacy:
+                raise ValueError(_LEGACY_STORE)
             if metadata is None:
                 raise ValueError(_UNSUPPORTED)
             salt = metadata[:_KEY_SALT_BYTES]
@@ -162,23 +139,17 @@ class RocksDBKeysetStore:
                     raise ValueError(_UNSUPPORTED)
                 salt = os.urandom(_KEY_SALT_BYTES)
                 cipher = _RocksCipher(key, salt)
-                if not migrating:
-                    database.put(_HEADER, salt + cipher.new_key_check())
+                database.put(_HEADER, salt + cipher.new_key_check())
                 _sync_directory(path.parent)
         except BaseException:
             database.close()
             raise
 
         self._cipher = cipher
-        self._salt = salt
         self._path = path
         self._owner_pid = os.getpid()
         self._lock = Lock()
         self._database: Rdict | None = database
-
-    def _publish_migration(self) -> None:
-        with self._lock:
-            self._require_open().put(_HEADER, self._salt + self._cipher.new_key_check())
 
     def _check_process(self) -> None:
         if os.getpid() != self._owner_pid:
@@ -190,33 +161,106 @@ class RocksDBKeysetStore:
             raise ValueError("This RocksDB keyset store is closed.")
         return database
 
-    def _put(self, record: bytes, payload: bytes) -> None:
+    def _put(self, record_key: bytes, payload: bytes) -> None:
         with self._lock:
             database = self._require_open()
-            if database.get(record) is not None:
+            if database.get(record_key) is not None:
                 raise FileExistsError("The keyset already exists.")
-            database.put(record, payload)
+            database.put(record_key, payload)
 
-    def _save(self, keyset_id: str, originals: tuple[str, ...]) -> None:
+    def _save_record(self, record: KeysetRecord) -> None:
         self._check_process()
-        record = _record_key(keyset_id)
-        originals = _persistent_keyset_values(keyset_id, originals)
-        self._put(record, self._cipher.seal_originals(keyset_id, originals))
+        valid = _validate_record(record)
+        key = _record_key(valid.keyset_id)
+        self._put(key, self._cipher.seal_record(valid))
 
-    def _save_entries(
-        self, keyset_id: str, entries: tuple[tuple[int, str], ...]
+    def _upsert_record(
+        self, record: KeysetRecord, *, expected_count: int | None = None
     ) -> None:
         self._check_process()
-        self._put(_record_key(keyset_id), self._cipher.seal(keyset_id, entries))
+        valid = _validate_record(record)
+        if not valid.shared:
+            raise ValueError("Only shared session records can be updated.")
+        key = _record_key(valid.keyset_id)
+        with self._lock:
+            database = self._require_open()
+            existing = database.get(key)
+            if existing is not None:
+                prior = self._cipher.open_record(valid.keyset_id, existing)
+                if not prior.shared:
+                    raise FileExistsError("Cannot overwrite an immutable keyset.")
+                if _is_expired(prior.expires_at):
+                    raise KeysetNotFoundError(
+                        "The requested keyset has expired and cannot be reused."
+                    )
+                if expected_count is not None and len(prior.entries) != expected_count:
+                    raise RuntimeError(
+                        "Concurrent modification detected on VeilSession; retry the operation"
+                    )
+            elif expected_count not in (None, 0):
+                raise KeysetNotFoundError("The requested keyset does not exist.")
+            database.put(key, self._cipher.seal_record(valid))
 
-    def _load(self, keyset_id: str) -> dict[str, str]:
-        record = _record_key(keyset_id)
+    def _load_record(self, keyset_id: str, *, now: float | None = None) -> KeysetRecord:
+        key = _record_key(keyset_id)
         self._check_process()
         with self._lock:
-            payload = self._require_open().get(record)
+            payload = self._require_open().get(key)
         if payload is None:
             raise KeysetNotFoundError("The requested keyset does not exist.")
-        return self._cipher.open_mapping(keyset_id, payload)
+        record = self._cipher.open_record(keyset_id, payload)
+        if _is_expired(record.expires_at, now):
+            raise KeysetNotFoundError("The requested keyset has expired.")
+        return record
+
+    def _save(
+        self, keyset_id: str, originals: tuple[str | KeysetEntry, ...]
+    ) -> None:
+        self._check_process()
+        entries = _coerce_entries(originals)
+        self._save_record(_record_from_entries(keyset_id, entries))
+
+    def _load(self, keyset_id: str) -> dict[str, str]:
+        record = self._load_record(keyset_id)
+        return {str(entry.ordinal): entry.original for entry in record.entries}
+
+    def exists(self, keyset_id: str) -> bool:
+        """Return True if the keyset exists and has not expired."""
+        try:
+            self._load_record(keyset_id)
+        except KeysetNotFoundError:
+            return False
+        return True
+
+    def delete(self, keyset_id: str) -> bool:
+        """Delete a keyset from the store. Return True if one was removed."""
+        key = _record_key(keyset_id)
+        self._check_process()
+        with self._lock:
+            database = self._require_open()
+            if database.get(key) is None:
+                return False
+            database.delete(key)
+            return True
+
+    def purge_expired(self, now: float | None = None) -> int:
+        """Delete expired keysets and return the number removed."""
+        validated_now = _validate_expires_at(now)
+        cutoff = time() if validated_now is None else validated_now
+        self._check_process()
+        with self._lock:
+            database = self._require_open()
+            expired_keys: list[bytes] = []
+            for raw_key, payload in database.items():
+                if raw_key == _HEADER or len(raw_key) != 16:
+                    continue
+                keyset_id = raw_key.hex()
+                record = self._cipher.open_record(keyset_id, payload)
+                if _is_expired(record.expires_at, cutoff):
+                    expired_keys.append(raw_key)
+            for raw_key in expired_keys:
+                database.delete(raw_key)
+            return len(expired_keys)
 
     def __enter__(self) -> Self:
         self._check_process()
