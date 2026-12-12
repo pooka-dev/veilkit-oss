@@ -26,17 +26,52 @@ from .masking import _Pseudonymizer, _extract_session, _save_text_edits
 
 __all__ = [
     "ApprovedTextReview",
+    "ReviewAddition",
+    "ReviewApproval",
+    "ReviewCandidate",
+    "ReviewOutcome",
+    "ReviewPlan",
+    "ReviewRegion",
+    "ReviewResult",
     "TextReviewCandidate",
     "TextReviewPlan",
     "TextReviewProjection",
     "TextReviewResult",
     "TextReviewSpan",
     "TextReviewValidationError",
+    "analyze",
     "analyze_text",
+    "apply",
     "apply_text_review",
+    "approve",
     "approve_text_review",
     "project_text_review",
+    "redact",
 ]
+# Serialized review plans live in _review_plan, which imports this module.
+_PLAN_NAMES = frozenset(
+    {
+        "ReviewAddition",
+        "ReviewApproval",
+        "ReviewCandidate",
+        "ReviewOutcome",
+        "ReviewPlan",
+        "ReviewRegion",
+        "ReviewResult",
+        "analyze",
+        "apply",
+        "approve",
+        "redact",
+    }
+)
+
+
+def __getattr__(name: str):
+    if name in _PLAN_NAMES:
+        from . import _review_plan
+
+        return getattr(_review_plan, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 _FORMAT_VERSION = 1
 _REVIEW_KEY = token_bytes(32)

@@ -23,15 +23,13 @@ from veilkit import (
     ReviewPlan,
     ReviewRegion,
     SQLiteKeysetStore,
-    analyze,
-    apply,
-    approve,
     env,
     image,
     ocr,
     unveil,
     veil,
 )
+from veilkit.review import analyze, apply, approve, redact
 from veilkit import json as vk_json
 from veilkit.documents import csv, docx, pdf
 
@@ -373,6 +371,70 @@ class ReviewJsonRound1Tests(unittest.TestCase):
         for kwargs in ({"numbers": True}, {"policy": Policy(numbers=True)}):
             with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, "numbers"):
                 analyze(output.getvalue(), media_type="xlsx", policy_version="v1", **kwargs)
+
+
+class ReviewNamespaceAndRedactTests(unittest.TestCase):
+    def test_functions_live_in_the_review_namespace(self) -> None:
+        import veilkit
+        import veilkit.review as review
+
+        for name in ("analyze", "approve", "apply"):
+            self.assertFalse(hasattr(veilkit, name))
+            self.assertNotIn(name, veilkit.__all__)
+            self.assertIn(name, review.__all__)
+        self.assertIn("redact", review.__all__)
+        self.assertIs(review.ReviewPlan, ReviewPlan)
+
+    def test_text_and_documents_are_redacted_without_a_keyset(self) -> None:
+        text = "Mail ann@example.org or bob@example.org"
+        plan = analyze(text, policy_version="v1")
+        approval = approve(plan, keep=["c2"], add=[ReviewAddition("WORD", unit=0, start=0, end=4)])
+        result = redact(text, ReviewApproval.from_json(approval.to_json()), policy_version="v1")
+        self.assertEqual(result.text, "XXXX XXXXXXXXXXXXXXX or bob@example.org")
+        self.assertIsNone(result.keyset_id)
+        self.assertEqual(
+            [(o.id, o.decision) for o in result.outcomes], [("m1", "veil"), ("c1", "veil"), ("c2", "keep")]
+        )
+        labeled = redact(text, approve(plan), policy_version="v1", options={"style": "label"})
+        self.assertEqual(labeled.text, "Mail [EMAIL] or [EMAIL]")
+        with self.assertRaisesRegex(ValueError, "input has changed"):
+            redact(text + " ", approval, policy_version="v1")
+        with self.assertRaises(ValueError):
+            redact(text, approval, policy_version="v1", options={"engine": "python-docx"})
+
+        source = _docx("Owner ann@example.org", "cc ann@example.org bob@example.org")
+        plan = analyze(source, media_type="docx", policy_version="v1")
+        result = redact(source, approve(plan, keep=["c3"]), policy_version="v1")
+        texts = [p.text for p in python_docx.Document(BytesIO(result.data)).paragraphs]
+        self.assertFalse(any("ann@example.org" in t for t in texts))
+        self.assertTrue(any("bob@example.org" in t for t in texts))
+        self.assertIsNone(result.keyset_id)
+
+        document = b'{"email": "ann@example.org", "nickname": ""}'
+        plan = analyze(document, media_type="json", policy_version="v1")
+        self.assertEqual(
+            redact(document, approve(plan), policy_version="v1").data,
+            b'{"email": "XXXXXXXXXXXXXXX", "nickname": ""}',
+        )
+
+    def test_regions_are_redacted_without_a_keyset(self) -> None:
+        source = _png()
+        plan = analyze(source, media_type="image", policy_version="v1", recognizer=_recognize)
+        result = redact(source, approve(plan), policy_version="v1", options={"style": "box"})
+        self.assertIsNone(result.keyset_id)
+        with Image.open(BytesIO(result.data)) as masked:
+            self.assertNotEqual(masked.convert("RGB").getpixel((30, 15)), (255, 255, 255))
+        kept = redact(source, approve(plan, keep=["c1"]), policy_version="v1")
+        self.assertEqual(kept.data, source)
+
+        source = _pdf()
+        plan = analyze(source, media_type="pdf", policy_version="v1", recognizer=_recognize)
+        result = redact(source, approve(plan), policy_version="v1")
+        self.assertIsNone(result.keyset_id)
+        self.assertTrue(result.data.startswith(b"%PDF"))
+        self.assertNotEqual(result.data, source)
+        with self.assertRaises(ValueError):
+            redact(source, approve(plan), policy_version="v1", options={"restore_mode": "original"})
 
 
 if __name__ == "__main__":

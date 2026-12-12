@@ -21,9 +21,6 @@ from ._review_plan import (
     ReviewPlan,
     ReviewRegion,
     ReviewResult,
-    analyze,
-    apply,
-    approve,
 )
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
@@ -102,11 +99,8 @@ __all__ = [
     "VeilSession",
     "VeiledFile",
     "VeiledText",
-    "analyze",
     "analyze_text",
-    "apply",
     "apply_text_review",
-    "approve",
     "approve_text_review",
     "detect",
     "project_text_review",

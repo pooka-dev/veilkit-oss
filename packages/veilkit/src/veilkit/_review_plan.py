@@ -18,6 +18,7 @@ from ._detection import _TOKEN, Detector, DictionaryMatcher, Match, _uses_number
 from ._keyset_store import KeysetWriter
 from ._policy import MaskMode, Policy, _check_policy
 from ._tokens import TokenMode, _validate_token_mode
+from .masking import redact as _redact_plain
 from .review import (
     _FORMAT_VERSION as _TEXT_FORMAT_VERSION,
     TextReviewCandidate,
@@ -66,6 +67,11 @@ _UNIT_OPTIONS: dict[str, frozenset[str]] = {
 }
 _UNIT_OUTPUT_OPTIONS = frozenset({"preserve_newlines", "width"})
 _REGION_ANALYZE_OPTIONS = {"pdf": frozenset({"pages", "padding"}), "image": frozenset({"padding"})}
+_REDACT_OPTIONS = frozenset({"style", "label"})
+_REGION_REDACT_OPTIONS = {
+    "pdf": frozenset({"output_mode", "fallback", "overlay"}),
+    "image": frozenset({"padding", "pixel_engine", "style", "label", "blur_radius", "block_size"}),
+}
 _REGION_APPLY_OPTIONS = {
     "pdf": frozenset({"output_mode", "fallback", "overlay", "restore_mode"}),
     "image": frozenset(
@@ -1056,6 +1062,55 @@ def _apply_text(
     return ReviewResult("text", result.keyset_id, outcomes, text=result.text)
 
 
+def _redact_text(text: str, approval: ReviewApproval, output: Mapping[str, Any]) -> ReviewResult:
+    plan = approval.plan
+    _check_bounds(plan.candidates, [len(text)])
+    kept = set(approval.keep)
+    candidates = list(plan.candidates)
+    additions = list(approval.add)
+    _check_unit(plan, text, candidates, kept, additions)
+    spans = sorted(
+        [Match(c.start, c.end, c.kind) for c in candidates if c.id not in kept]  # type: ignore[arg-type]
+        + [Match(a.start, a.end, a.kind) for a in additions],  # type: ignore[arg-type]
+        key=lambda match: match.start,
+    )
+
+    def replay(value: str) -> list[Match]:
+        if value != text:
+            raise ValueError("Review input has changed")
+        return spans
+
+    redacted = (
+        _redact_plain(text, policy=_NO_BUILTINS, detector=replay, **output) if spans else text
+    )
+    outcomes = [
+        ReviewOutcome(
+            c.id,
+            "keep" if c.id in kept else "veil",
+            c.kind,
+            c.sources,
+            unit=0,
+            start=c.start,
+            end=c.end,
+        )
+        for c in candidates
+    ]
+    outcomes.extend(
+        ReviewOutcome(f"m{index}", "veil", a.kind, ("manual",), unit=0, start=a.start, end=a.end)
+        for index, a in enumerate(additions, 1)
+    )
+    outcomes.sort(key=lambda item: (item.start, item.end))  # type: ignore[arg-type]
+    return ReviewResult("text", None, tuple(outcomes), text=redacted)
+
+
+@dataclass(frozen=True)
+class _Redacted:
+    data: bytes
+    keyset_id: None = None
+    surface_report: Any = None
+    page_reports: tuple[Any, ...] = ()
+
+
 def _changed_ranges(
     media_type: str,
     units: list[str],
@@ -1092,7 +1147,7 @@ def _changed_ranges(
 def _apply_units(
     data: bytes,
     approval: ReviewApproval,
-    store: KeysetWriter,
+    store: KeysetWriter | None,
     structural: Mapping[str, Any],
     output: Mapping[str, Any],
 ) -> ReviewResult:
@@ -1137,21 +1192,35 @@ def _apply_units(
         ]
 
     module = _document_module(plan.media_type)
+    one_way = store is None
+    veiled: Any
     if not any(spans.values()) and not whole:
         veiled = None
     elif whole:
-        veiled = module.veil(
-            data, store, mode="all", token_mode=plan.token_mode, **structural, **output
+        veiled = (
+            _Redacted(module.redact(data, mode="all", **structural, **output))
+            if one_way
+            else module.veil(
+                data, store, mode="all", token_mode=plan.token_mode, **structural, **output
+            )
         )
     else:
-        veiled = module.veil(
-            data,
-            store,
-            policy=_NO_BUILTINS,
-            detector=replay,
-            token_mode=plan.token_mode,
-            **structural,
-            **output,
+        veiled = (
+            _Redacted(
+                module.redact(
+                    data, policy=_NO_BUILTINS, detector=replay, **structural, **output
+                )
+            )
+            if one_way
+            else module.veil(
+                data,
+                store,
+                policy=_NO_BUILTINS,
+                detector=replay,
+                token_mode=plan.token_mode,
+                **structural,
+                **output,
+            )
         )
         if position != len(units):
             raise ValueError("Review document units have changed")
@@ -1206,7 +1275,7 @@ def _apply_units(
 def _apply_regions(
     data: bytes,
     approval: ReviewApproval,
-    store: KeysetWriter,
+    store: KeysetWriter | None,
     output: Mapping[str, Any],
 ) -> ReviewResult:
     plan = approval.plan
@@ -1239,6 +1308,13 @@ def _apply_regions(
     if not regions:
         return ReviewResult(plan.media_type, None, tuple(outcomes), data=data)
     # Regions only: passing a policy would run automatic detection again.
+    if store is None:
+        redacted = (
+            module.redact(data, regions=regions, **output)
+            if plan.media_type == "pdf"
+            else module.redact(data, regions, **output)
+        )
+        return ReviewResult(plan.media_type, None, tuple(outcomes), data=redacted)
     veiled = module.veil(data, store, regions=regions, **output)
     return ReviewResult(
         plan.media_type,
@@ -1248,6 +1324,55 @@ def _apply_regions(
         surface_report=veiled.surface_report,
         page_reports=veiled.page_reports,
     )
+
+
+def _verified(
+    source: str | bytes,
+    approval: ReviewApproval | str | bytes,
+    *,
+    policy_version: str,
+    dictionary: DictionaryMatcher | None,
+    nouns: bool,
+    numbers: bool,
+    policy: Policy | None,
+    detector: Detector | None,
+    seal_key: bytes | None,
+) -> tuple[ReviewApproval, str, str | bytes]:
+    _check_seal_key(seal_key)
+    _check_policy(policy)
+    if not isinstance(approval, ReviewApproval):
+        approval = ReviewApproval.from_json(approval)
+    _check_decisions(approval)
+    _verify_approval_seal(approval, seal_key)
+    plan = approval.plan
+    kind = _media_type(source, plan.media_type if not isinstance(source, str) else None)
+    if kind != plan.media_type:
+        raise ValueError("Review input media type has changed")
+    if type(policy_version) is not str or policy_version != plan.policy_version:
+        raise ValueError("Review policy version has changed")
+    if _policy_fingerprint(policy, dictionary, nouns, numbers, detector) != plan.policy_fingerprint:
+        raise ValueError("Review policy fingerprint has changed")
+    if kind == "text":
+        text = str.__str__(source)  # type: ignore[arg-type]
+        if _digest(text) != plan.input_sha256:
+            raise ValueError("Review input has changed")
+        return approval, kind, text
+    data = bytes(source)  # type: ignore[arg-type]
+    if _digest(data) != plan.input_sha256:
+        raise ValueError("Review input has changed")
+    if kind in _UNIT_OPTIONS:
+        _check_numbers(kind, numbers, policy)
+    return approval, kind, data
+
+
+def _unit_settings(
+    kind: str, plan: ReviewPlan, options: Mapping[str, Any] | None, extra: frozenset[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    settings = _split_options(kind, options, _UNIT_OPTIONS[kind] | _UNIT_OUTPUT_OPTIONS | extra)
+    structural = {k: v for k, v in settings.items() if k in _UNIT_OPTIONS[kind]}
+    if _options_digest(structural) != plan.options_sha256:
+        raise ValueError("Review document options have changed")
+    return structural, {k: v for k, v in settings.items() if k not in _UNIT_OPTIONS[kind]}
 
 
 def apply(
@@ -1273,36 +1398,65 @@ def apply(
     ``preserve_newlines`` and ``width``; PDF and image inputs accept their
     output options.
     """
-    _check_seal_key(seal_key)
-    _check_policy(policy)
-    if not isinstance(approval, ReviewApproval):
-        approval = ReviewApproval.from_json(approval)
-    _check_decisions(approval)
-    _verify_approval_seal(approval, seal_key)
-    plan = approval.plan
-    kind = _media_type(source, plan.media_type if not isinstance(source, str) else None)
-    if kind != plan.media_type:
-        raise ValueError("Review input media type has changed")
-    if type(policy_version) is not str or policy_version != plan.policy_version:
-        raise ValueError("Review policy version has changed")
-    if _policy_fingerprint(policy, dictionary, nouns, numbers, detector) != plan.policy_fingerprint:
-        raise ValueError("Review policy fingerprint has changed")
+    approval, kind, source = _verified(
+        source,
+        approval,
+        policy_version=policy_version,
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        detector=detector,
+        seal_key=seal_key,
+    )
     if kind == "text":
         _split_options(kind, options, frozenset())
-        text = str.__str__(source)  # type: ignore[arg-type]
-        if _digest(text) != plan.input_sha256:
-            raise ValueError("Review input has changed")
-        return _apply_text(text, approval, store)
-    data = bytes(source)  # type: ignore[arg-type]
-    if _digest(data) != plan.input_sha256:
-        raise ValueError("Review input has changed")
+        return _apply_text(source, approval, store)  # type: ignore[arg-type]
+    data: bytes = source  # type: ignore[assignment]
     if kind in _UNIT_OPTIONS:
-        _check_numbers(kind, numbers, policy)
-        settings = _split_options(kind, options, _UNIT_OPTIONS[kind] | _UNIT_OUTPUT_OPTIONS)
-        structural = {k: v for k, v in settings.items() if k in _UNIT_OPTIONS[kind]}
-        if _options_digest(structural) != plan.options_sha256:
-            raise ValueError("Review document options have changed")
-        output = {k: v for k, v in settings.items() if k in _UNIT_OUTPUT_OPTIONS}
+        structural, output = _unit_settings(kind, approval.plan, options, frozenset())
         return _apply_units(data, approval, store, structural, output)
     output = _split_options(kind, options, _REGION_APPLY_OPTIONS[kind])
     return _apply_regions(data, approval, store, output)
+
+
+def redact(
+    source: str | bytes,
+    approval: ReviewApproval | str | bytes,
+    *,
+    policy_version: str,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: Policy | None = None,
+    detector: Detector | None = None,
+    options: Mapping[str, Any] | None = None,
+    seal_key: bytes | None = None,
+) -> ReviewResult:
+    """Apply an approval one way, without a keyset or restorable tokens.
+
+    The same checks as :func:`apply` run first. Text and document units are
+    replaced like ``redact`` (``options`` may set ``style``, ``label``,
+    ``preserve_newlines`` and ``width``); PDF and image regions use their
+    adapter's ``redact`` options. The result has ``keyset_id=None``.
+    """
+    approval, kind, source = _verified(
+        source,
+        approval,
+        policy_version=policy_version,
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        detector=detector,
+        seal_key=seal_key,
+    )
+    if kind == "text":
+        output = _split_options(kind, options, _REDACT_OPTIONS | _UNIT_OUTPUT_OPTIONS)
+        return _redact_text(source, approval, output)  # type: ignore[arg-type]
+    data: bytes = source  # type: ignore[assignment]
+    if kind in _UNIT_OPTIONS:
+        structural, output = _unit_settings(kind, approval.plan, options, _REDACT_OPTIONS)
+        return _apply_units(data, approval, None, structural, output)
+    output = _split_options(kind, options, _REGION_REDACT_OPTIONS[kind])
+    return _apply_regions(data, approval, None, output)
