@@ -26,7 +26,7 @@ macOS ARM64(Apple M2 Pro), CPython 3.12.7, CPU만 사용해 측정한 P95입니�
 
 | 작업 | P95 |
 | --- | ---: |
-| 탐지, 약 1 MiB 텍스트(탐지 대상 없음) | 5.4 ms |
+| 탐지, 약 1 MiB 텍스트(탐지 대상 없음) | 0.38 ms |
 | DOCX 왕복, 200문단 | 31.8 ms |
 | PPTX 왕복, 25슬라이드 | 35.1 ms |
 | XLSX 값 전용 내보내기, 20,000행(Rust) | 1.38 s |
@@ -46,15 +46,18 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect, unveil, veil
+from veilkit import Policy, SQLiteKeysetStore, detect, unveil, veil
 
-source = "연락처 010-0000-0000, demo@example.com"
+source = "Call +1 202-555-0134 or demo@example.com. 연락처 010-0000-0000"
 assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
+# 기본 규칙은 Universal입니다. Policy.kr()는 한국 전화번호와 식별자 형식을 더합니다.
+policy = Policy.kr()
+assert [match.kind for match in detect(source, policy=policy)] == ["PHONE", "EMAIL", "PHONE"]
 key = token_bytes(32)
 
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = veil(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key), policy=policy)
     assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     print(masked.text)
 
@@ -67,7 +70,7 @@ with TemporaryDirectory() as directory:
 
 ### 문서
 
-`[docx]`가 필요합니다. `store`는 `SQLiteKeysetStore("keysets.sqlite3", key=key)`처럼 열어 둔 키셋 저장소입니다. XLSX·PPTX·HWPX·PDF·CSV·Markdown 어댑터도 같은 `veil` / `unveil` 방식을 따릅니다.
+`[docx]`가 필요합니다. `store`는 `SQLiteKeysetStore("keysets.sqlite3", key=key)`처럼 열어 둔 키셋 저장소입니다. XLSX·PPTX·HWPX·PDF·CSV·Markdown 어댑터도 같은 `veil` / `unveil` 방식을 따릅니다. 어댑터의 기본값은 Universal 규칙이며, 한국 전화번호와 식별자 형식도 가리려면 `policy=Policy.kr()`를 전달합니다.
 
 ```python
 from pathlib import Path
