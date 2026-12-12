@@ -5,7 +5,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from functools import cache
 
-from veilkit import DetectionPolicy, PiiMatch
+from veilkit import Policy, Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import (
     _TOKEN,
@@ -19,16 +19,16 @@ from veilkit._lexicons import _terms
 from benchmarks.kdpii.candidate_recall import _DIGITS, _MAX_GROUPS, _RUN
 from benchmarks.kdpii.evaluate import numeric_core
 
-_REFERENCE_POLICY = DetectionPolicy(regions=("KR",))
+_REFERENCE_POLICY = Policy(regions=("KR",))
 
 
-def frozen(text: str) -> list[PiiMatch]:
+def frozen(text: str) -> list[Match]:
     """Run the archived opt-in financial rule independently of the live profile."""
     matches, _ = _detect_with_policy(text, None, False, False, _REFERENCE_POLICY)
     starts, ends = [hit.start for hit in matches], [hit.end for hit in matches]
     source = _TOKEN.sub(lambda hit: "|" * len(hit[0]), text)
     extra = [
-        PiiMatch(start, end, kind)
+        Match(start, end, kind)
         for start, end, kind in rules.financial_candidates(source, None)
         if all(
             hit.kind in (kind, "NUMBER")
@@ -94,7 +94,7 @@ def _preceded_by_numeric_connector(text: str, left: int, start: int) -> bool:
 
 def classify(
     text: str, start: int, end: int, groups: tuple[int, ...], left: int, right: int
-) -> tuple[PiiMatch, bool] | None:
+) -> tuple[Match, bool] | None:
     """Return a proposal plus whether clear card evidence can resolve an account conflict."""
     digits = sum(groups)
     if not 10 <= digits <= 19:
@@ -171,7 +171,7 @@ def classify(
                 and not rules._ACCOUNT_CONTEXT.search(text, left, start)
             )
         )
-        return PiiMatch(issuer.start(1) if issuer else start, end, "CARD"), override
+        return Match(issuer.start(1) if issuer else start, end, "CARD"), override
 
     if digits > 14 or unrelated or not (account or prefix or suffix):
         return None
@@ -182,14 +182,14 @@ def classify(
         and not any(cue[1].casefold() in strong for cue in (prefix, suffix) if cue)
     ):
         return None
-    return PiiMatch(
+    return Match(
         prefix.start(1) if prefix else start,
         suffix.end(1) if suffix else end,
         "ACCOUNT",
     ), False
 
 
-def proposals(text: str) -> Iterator[tuple[PiiMatch, bool]]:
+def proposals(text: str) -> Iterator[tuple[Match, bool]]:
     for left, right in _untokenized_ranges(text):
         for run in _RUN.finditer(text, left, right):
             start, end = run.span()
@@ -215,7 +215,7 @@ def proposals(text: str) -> Iterator[tuple[PiiMatch, bool]]:
                     break
 
 
-def experimental(text: str) -> list[PiiMatch]:
+def experimental(text: str) -> list[Match]:
     prior = frozen(text)
     proposed = list(proposals(text))
     if not proposed:
@@ -236,7 +236,7 @@ def experimental(text: str) -> list[PiiMatch]:
             if first in replacements:
                 continue
             if existing.kind == proposal.kind:
-                proposal = PiiMatch(
+                proposal = Match(
                     min(existing.start, proposal.start),
                     max(existing.end, proposal.end),
                     proposal.kind,

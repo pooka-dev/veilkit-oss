@@ -4,7 +4,7 @@ import json
 from statistics import median
 from time import perf_counter_ns
 
-from veilkit import PiiMatch
+from veilkit import Match
 
 from ..generalization.round5_policy import proposals
 from ..generalization.round6_policy import decisions
@@ -16,7 +16,7 @@ def run():
     for repeats in (1000, 2000, 4000):
         text = block * repeats
         candidates = [
-            PiiMatch(start + offset, start + offset + length, "ORG")
+            Match(start + offset, start + offset + length, "ORG")
             for start in range(0, len(text), len(block))
             for offset, length in ((0, 5), (6, 4))
         ]

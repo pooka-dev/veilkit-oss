@@ -28,7 +28,7 @@
 
 1. 현재 원문과 `policy_version`으로 `analyze_text`를 호출한다. 앱에서 현재 세션·문서·텍스트 단위와 분석 스냅샷을 연결한다. 문서에 텍스트 단위가 여러 개면 단위 안의 Python 코드 포인트 반열린 범위를 쓰고, 편집기가 UTF-16을 쓰면 해당 원문으로 변환한다.
 2. 사용자가 해당 후보의 `이 위치 유지`를 누르면 그 후보와 정확히 일치하는 `(start, end)`를 임시 선택에 넣는다. `유지 취소`로 해당 범위만 제거하면 그 위치가 다시 가림으로 돌아간다. 다른 위치의 선택은 그대로 둔다. 승인 후라도 적용 전 선택이 바뀌면 앱의 이전 승인 참조를 폐기하고 현재 선택으로 다시 승인한다.
-3. 누락된 보호 범위를 `PiiMatch(start, end, kind)`로 `add`에 넣는다. `add`는 유지할 후보를 포함한 모든 후보 및 다른 추가 범위와 겹칠 수 없다. 후보의 일부를 떼어 `keep`할 수도 없다. 안전한 경계로 수정한 새 분석을 만들 수 없으면 겹친 후보 전체를 가리거나 공유를 보류한다.
+3. 누락된 보호 범위를 `Match(start, end, kind)`로 `add`에 넣는다. 0.4부터 `add`는 `keep`한 후보와 겹칠 수 있어, 후보를 유지하고 더 넓거나 옮긴 범위를 추가하면 경계를 고칠 수 있다. 실제로 가릴 범위(추가 범위와 유지하지 않은 후보)끼리는 겹칠 수 없다. 후보의 일부를 떼어 `keep`할 수는 없다.
 4. 사용자가 확인을 마치면 현재 원문·계획·정책 버전·`keep`·`add`로 `approve_text_review`를 호출하고 같은 원문과 버전으로 `apply_text_review`를 실행한다. 출력 미리보기는 `decision`과 원문·출력 각각의 좌표를 쓴다. `keep`도 앞선 치환 때문에 출력 위치가 달라질 수 있다. 적용 결과가 이미 생성됐다면 유지 취소 시 원문으로 새 승인을 만들어 새 결과를 만든다.
 5. 원문 또는 정책이 바뀌면 이전 계획·승인과 선택을 적용 대상에서 제외하고 다시 분석한다. 원문 이동, 동일한 이름이나 동일 좌표, 목록 롤백만으로 이전 예외를 가져오지 않는다. 다시 나타난 위치는 사용자에게 재확인받는다. 앱은 승인·적용에 실제 현재 정책 버전을 전달하고, 변경 전에 시작한 작업 결과가 늦게 돌아오면 현재 미리보기나 공유에 쓰지 않는다. 011은 바뀐 원문·버전으로 이전 계획이나 승인을 사용하면 키셋 쓰기 전에 거절한다.
 6. 같은 로컬 세션에서 문서를 열어 둔 동안에는 원문·정책이 같은 스냅샷의 선택을 보관할 수 있다. 문서·세션을 닫거나 프로세스를 재시작하면 선택을 폐기한다. 다른 문서·단위로 같은 값의 유지를 복사하거나, 계획·승인·선택을 디스크·공유 기록·텔레메트리에 남기지 않는 범위를 기본안으로 둔다.
@@ -57,18 +57,18 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from veilkit import PiiMatch, SQLiteKeysetStore, analyze_text, apply_text_review, approve_text_review
+from veilkit import Match, SQLiteKeysetStore, analyze_text, apply_text_review, approve_text_review
 
 fixture = Path("benchmarks/ko_prose/public_body_review/cases.json")
 case = next(entry for entry in json.loads(fixture.read_text())["cases"] if entry["id"] == "C01")
 source = case["text"]
 ranges = {span["id"]: (span["start"], span["end"]) for span in case["labels"]}
-seeds = [PiiMatch(**span) for span in case["seed_candidates"]]
+seeds = [Match(**span) for span in case["seed_candidates"]]
 revision = "synthetic-v1"
 plan = analyze_text(source, policy_version=revision, detector=lambda _: seeds)
 approval = approve_text_review(
     source, plan, policy_version=revision,
-    keep=[ranges["A"], ranges["C"]], add=[PiiMatch(*ranges["D"], "ORG")],
+    keep=[ranges["A"], ranges["C"]], add=[Match(*ranges["D"], "ORG")],
 )
 with TemporaryDirectory() as directory:
     store = SQLiteKeysetStore(Path(directory) / "synthetic.sqlite3", plaintext=True)

@@ -2,7 +2,7 @@
 
 import re
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit._detection import _untokenized_ranges
 
 from ..generalization.candidates import select_rules
@@ -71,5 +71,5 @@ def expand_model_starts(text, matches, protected):
                 proposed = administrative_start(text, anchor, limit)
                 if proposed < anchor:
                     start = min(start, proposed)
-        output.append(PiiMatch(start, match.end, match.kind))
+        output.append(Match(start, match.end, match.kind))
     return output

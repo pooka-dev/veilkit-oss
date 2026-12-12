@@ -36,16 +36,16 @@ def compare(work, stage, name, rows, expected_count):
     for case_id, source, region in rows:
         profiles = {
             "default": None,
-            "implicit-policy": veilkit.DetectionPolicy(),
-            "regional": veilkit.DetectionPolicy(regions=(region,), languages=("ko", "en")),
-            "multi": veilkit.DetectionPolicy(regions=("KR", "US", "UK"), languages=("ko", "en")),
+            "implicit-policy": veilkit.Policy(),
+            "regional": veilkit.Policy(regions=(region,), languages=("ko", "en")),
+            "multi": veilkit.Policy(regions=("KR", "US", "UK"), languages=("ko", "en")),
         }
         row = {}
         for profile, policy in profiles.items():
             matches = veilkit.detect(source, policy=policy)
             row[profile] = checked_spans(matches, source)
             if profile == "default":
-                assert matches == veilkit.detect_pii(source), (name, case_id)
+                assert matches == veilkit.detect(source), (name, case_id)
             if stage == "candidate":
                 if policy is not None:
                     explicitly_off = replace(policy, korean_prose=False)
@@ -66,25 +66,25 @@ def compare(work, stage, name, rows, expected_count):
         assert before.keys() == results.keys()
         for case_id in results:
             assert before[case_id] == results[case_id], (name, case_id)
-    print(f"{stage} {name}: {expected_count} cases, four profiles, exact kind/offsets and detect_pii validated")
+    print(f"{stage} {name}: {expected_count} cases, four profiles, exact kind/offsets and detect validated")
 
 
 def check_org(stage):
     source = "별오름재단 자료"
     if stage == "baseline":
-        assert "ORG" not in veilkit.PII_KINDS
+        assert "ORG" not in veilkit.BUILTIN_KINDS
         try:
-            veilkit.DetectionPolicy(kinds={"ORG"})
+            veilkit.Policy(kinds={"ORG"})
         except ValueError:
             print("baseline ORG: rejected as a policy kind")
             return
         raise AssertionError("Baseline accepted ORG")
 
-    assert veilkit.DetectionPolicy().korean_prose is False
-    assert "ORG" in veilkit.PII_KINDS
-    off = veilkit.DetectionPolicy(kinds={"ORG"}, korean_prose=False)
+    assert veilkit.Policy().korean_prose is False
+    assert "ORG" in veilkit.BUILTIN_KINDS
+    off = veilkit.Policy(kinds={"ORG"}, korean_prose=False)
     assert veilkit.detect(source, policy=off) == []
-    expected = [veilkit.PiiMatch(0, 5, "ORG")]
+    expected = [veilkit.Match(0, 5, "ORG")]
     assert veilkit.detect(source, policy=replace(off, korean_prose=True)) == expected
     assert veilkit.detect(source, policy=off, detector=lambda text: expected) == expected
     print("candidate ORG: accepted as a policy kind; built-in matches require opt-in; custom matches accepted with off")

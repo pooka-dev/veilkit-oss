@@ -62,7 +62,7 @@ def _record(value):
 
 def smoke(bundle):
     candidate = Round4Candidate(bundle)
-    if candidate.off != veilkit.DetectionPolicy(regions=("KR", "US", "UK")):
+    if candidate.off != veilkit.Policy(regions=("KR", "US", "UK")):
         raise ValueError("Candidate policy differs from the common LOCK policy")
     digest = hashlib.sha256()
     for row in public_regressions():

@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from openpyxl import Workbook, load_workbook
-from veilkit import DetectionPolicy, SQLiteKeysetStore, unveil, veil
+from veilkit import Policy, SQLiteKeysetStore, unveil, veil
 from veilkit.documents import xlsx
 
 from benchmarks.kdpii.evaluate import REGISTRY, _load, score
@@ -20,7 +20,7 @@ from benchmarks.kdpii.finance_classification_benchmark import _DECOYS
 from benchmarks.kdpii.finance_v2 import VERSIONS, DetectorV2, learn
 
 _TARGETS = ("QT_ACCOUNT_NUMBER", "QT_CARD_NUMBER")
-_POLICY = DetectionPolicy(regions=(), kinds=("ACCOUNT", "CARD"))
+_POLICY = Policy(regions=(), kinds=("ACCOUNT", "CARD"))
 _NUMBER_1 = "119-77-123456"
 _NUMBER_2 = "4000-0000-0000-0000"
 _ACCOUNT_TEXT = f"계좌번호: {_NUMBER_1}"

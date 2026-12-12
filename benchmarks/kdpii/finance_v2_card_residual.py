@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from itertools import product
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import _untokenized_ranges
 
@@ -223,7 +223,7 @@ class CardResidualDetector:
             yield (
                 start,
                 end,
-                PiiMatch(prefix if prefix is not None else start, card_end, "CARD"),
+                Match(prefix if prefix is not None else start, card_end, "CARD"),
             )
 
     def __call__(self, text):
@@ -240,7 +240,7 @@ class CardResidualDetector:
                 candidate = self._prefix(text, left, start, hit.start, end)
                 previous_end = result[index - 1].end if index else first
                 if previous_end <= candidate < hit.start:
-                    result[index] = PiiMatch(candidate, hit.end, hit.kind)
+                    result[index] = Match(candidate, hit.end, hit.kind)
             for start, end, proposal in self._body_replacements(text, first, last):
                 overlaps = [
                     (i, hit)
@@ -254,7 +254,7 @@ class CardResidualDetector:
                     if old.kind == "CARD" and numeric_core(
                         text, old.start, old.end
                     ) == (start, end):
-                        result[index] = PiiMatch(
+                        result[index] = Match(
                             min(old.start, proposal.start), proposal.end, old.kind
                         )
             result.sort(key=lambda hit: hit.start)

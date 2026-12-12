@@ -2,7 +2,7 @@
 
 import re
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit._ko_prose import _ADMIN
 
 from .improved_rules import _PARTICLE
@@ -90,7 +90,7 @@ def _trim_name(text, match):
     field = _FIELD_TAIL.search(text, start, end)
     if field is not None and text[end : end + 1] == ":":
         end = field.start()
-    return PiiMatch(start, end, "NAME") if start < end else match
+    return Match(start, end, "NAME") if start < end else match
 
 
 def proposals(text, candidates):

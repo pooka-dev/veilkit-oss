@@ -10,6 +10,7 @@ from math import ceil
 from statistics import median
 from time import perf_counter
 
+from veilkit import Policy
 from veilkit.llm import ConversationVeil, veil_request
 
 _EMAIL = "gateway.benchmark@example.test"
@@ -78,7 +79,7 @@ def run():
     payload = request(args.shape)
     samples = []
     for index in range(65):
-        with ConversationVeil() as conversation:
+        with ConversationVeil(policy=Policy.kr()) as conversation:
             start = perf_counter()
             veiled = veil_request(payload, "anthropic", conversation)
             elapsed = 1000 * (perf_counter() - start)

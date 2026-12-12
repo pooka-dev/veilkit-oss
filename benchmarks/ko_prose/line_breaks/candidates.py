@@ -4,7 +4,7 @@ import re
 from bisect import bisect_left
 from collections import Counter
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit._detection import _TOKEN
 
 from ..address_start.candidates import administrative_start, corrected_rules
@@ -185,7 +185,7 @@ def line_break_candidates(
                         for separator in error.blocked_separators
                     )
                     continue
-                proposals.append(PiiMatch(*projected, kind))
+                proposals.append(Match(*projected, kind))
                 if start != corrected:
                     counts["same_line_prefix_fallback"] += 1
                 break
@@ -241,7 +241,7 @@ def review_extras(text, proposals, baseline):
                         counts["same_kind_bridge_clipped"] += 1
                         fragments = list(_subtract(text, fragments, existing))
                         break
-        accepted.extend(PiiMatch(start, end, proposal.kind) for start, end in fragments)
+        accepted.extend(Match(start, end, proposal.kind) for start, end in fragments)
     return sorted(accepted, key=lambda match: (match.start, match.end)), counts
 
 

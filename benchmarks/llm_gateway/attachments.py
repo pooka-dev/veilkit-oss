@@ -13,7 +13,7 @@ from time import perf_counter
 
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.pdfgen.canvas import Canvas
-from veilkit import ocr
+from veilkit import Policy, ocr
 from veilkit.documents import pdf
 from veilkit.llm import ConversationVeil, veil_request
 
@@ -105,7 +105,7 @@ def main() -> None:
         }
         for label, (kind, media_type, data) in blocks.items()
     }
-    with ConversationVeil() as room:
+    with ConversationVeil(policy=Policy.kr()) as room:
         request = _request(blocks["PNG"])
         for _ in range(3):
             veil_request(request, "anthropic", room)
@@ -117,14 +117,14 @@ def main() -> None:
             return veil_request(
                 request, "anthropic", room, attachments="mask", recognizer=recognizer
             )
-        with ConversationVeil() as fresh:
+        with ConversationVeil(policy=Policy.kr()) as fresh:
             return mask(request, fresh)
 
     for label, block in blocks.items():
         request = _request(block)
         mask(request)
         _report(f"mask {label}, new conversation", _timed(lambda: mask(request), 10))
-        with ConversationVeil() as room:
+        with ConversationVeil(policy=Policy.kr()) as room:
             mask(request, room)
             _report(
                 f"mask {label}, repeated in one conversation",

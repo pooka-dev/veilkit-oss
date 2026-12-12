@@ -8,8 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     SQLiteKeysetStore,
     analyze_text,
     apply_text_review,
@@ -35,7 +35,7 @@ SUITES = {
         "7b00a1e1d329b74b6ea8f022f74fa36d879a2708b8ff3ce88273ab718b316d8c",
     ),
 }
-OFF = DetectionPolicy(regions=REGIONS)
+OFF = Policy(regions=REGIONS)
 BASELINES = {"A-plus-ordered": "A-plus", "B-expanded": "B"}
 MODES = ("key", "length")
 
@@ -105,10 +105,10 @@ def review_decisions(row, matches):
             if match.kind != kind or not start <= match.start < match.end <= end:
                 continue
             if cursor < match.start:
-                added.append(PiiMatch(cursor, match.start, kind))
+                added.append(Match(cursor, match.start, kind))
             cursor = match.end
         if cursor < end:
-            added.append(PiiMatch(cursor, end, kind))
+            added.append(Match(cursor, end, kind))
     blocked = any(
         overlap(add, shown) for add in span_set(added) for shown in span_set(matches)
     )
@@ -132,12 +132,12 @@ def review_case(profile, row, matches, protected, store):
             detector=lambda _: extras,
             token_mode=mode,
         )
-        assert [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates] == matches
+        assert [Match(m.start, m.end, m.kind) for m in plan.candidates] == matches
         assert all(
             m.sources
             == (
                 ("builtin",)
-                if PiiMatch(m.start, m.end, m.kind) in builtins
+                if Match(m.start, m.end, m.kind) in builtins
                 else ("custom",)
             )
             for m in plan.candidates
@@ -219,12 +219,12 @@ def structured_check(rules, model, store):
     )
     gold = sorted(
         (
-            PiiMatch(text.index(value), text.index(value) + len(value), kind)
+            Match(text.index(value), text.index(value) + len(value), kind)
             for kind, value in expected.items()
         ),
         key=lambda match: match.start,
     )
-    assert detect(text) == detect(text, policy=DetectionPolicy()) == gold
+    assert detect(text, policy=Policy.kr()) == gold
     protected = detect(text, policy=OFF)
     assert protected == gold
     model_matches = model(text)
@@ -236,14 +236,14 @@ def structured_check(rules, model, store):
     ):
         assert [match for match in matches if match.kind in expected] == gold
     for mode in MODES:
-        for policy in (None, DetectionPolicy()):
+        for policy in (Policy.kr(),):
             direct = veil(text, store, policy=policy, token_mode=mode)
             assert unveil(direct.text, direct.keyset_id, store, token_mode=mode) == text
             assert all(value not in direct.text for value in expected.values())
             plan = analyze_text(
                 text, policy_version="021/default", policy=policy, token_mode=mode
             )
-            assert [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates] == gold
+            assert [Match(m.start, m.end, m.kind) for m in plan.candidates] == gold
             approval = approve_text_review(text, plan, policy_version="021/default")
             result = apply_text_review(
                 text, approval, store, policy_version="021/default"
@@ -258,8 +258,8 @@ def line_boundaries():
         prefix = "서울특별시" + separator
         stem = "대전광역시 서구 나무우물길 512-27"
         text = prefix + stem
-        expected = [PiiMatch(len(prefix), len(text), "ADDRESS")]
-        model = [PiiMatch(text.index("나무"), len(text), "ADDRESS")]
+        expected = [Match(len(prefix), len(text), "ADDRESS")]
+        model = [Match(text.index("나무"), len(text), "ADDRESS")]
         assert corrected_rules(text, []) == expected
         assert expand_model_starts(text, model, []) == expected
 

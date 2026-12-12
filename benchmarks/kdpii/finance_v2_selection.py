@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from itertools import product
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import _untokenized_ranges
 from veilkit._lexicons import _terms
@@ -351,7 +351,7 @@ def _cards(text, first, last, selection, names, shapes):
                 and rules._UNRELATED.search(text, left, right)
             ):
                 continue
-            yield PiiMatch(scope_end, end, "CARD")
+            yield Match(scope_end, end, "CARD")
 
 
 class SelectionDetector:
@@ -380,7 +380,7 @@ class SelectionDetector:
                 if self.selection.account and boundary == end and item.end == end
                 else None
             )
-            return PiiMatch(
+            return Match(
                 bank.start() if bank else start, max(item.end, boundary), item.kind
             )
         if (
@@ -392,7 +392,7 @@ class SelectionDetector:
         context = bool(_CARD_SIGNAL.search(text, left, right))
         prefix = self.names.card_prefix(text, left, start, self.selection.card, context)
         if prefix is not None and prefix < item.start:
-            return PiiMatch(prefix, item.end, item.kind)
+            return Match(prefix, item.end, item.kind)
         return item
 
     def _accounts(self, text, first, stop):
@@ -422,7 +422,7 @@ class SelectionDetector:
                 and not _CARD_SIGNAL.search(text, bank.start(), right)
                 and not rules._UNIT.match(text, end, right)
             ):
-                yield PiiMatch(bank.start(), end, "ACCOUNT")
+                yield Match(bank.start(), end, "ACCOUNT")
 
     def __call__(self, text):
         prior = self.source(text)

@@ -1,5 +1,7 @@
 # Office 문서의 반복 원문 처리 경로
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 | 경로 | 탐지·치환 | 사본 검증 |
 | --- | --- | --- |
 | POOKA `backend/pipeline/file_pseudonyms` | `mask`가 주입받은 `detect(text)`의 오프셋을 자체 `formats.rewrite`와 `Vault.put`에 연결한다. 이 패키지는 VeilKit 문서 어댑터를 호출하지 않는다. | 자체 `verify`가 `rewrite`로 사본을 다시 읽고 토큰 사이의 텍스트를 검사한다. |

@@ -3,8 +3,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     SQLiteKeysetStore,
     analyze_text,
     apply_text_review,
@@ -24,7 +24,7 @@ class LineBreakCandidateTests(TestCase):
             with self.subTest(case=row["id"]):
                 deferred = {"admin_variant", "org_context_absent"}.intersection(row["tags"])
                 expected = [
-                    PiiMatch(start, end, kind)
+                    Match(start, end, kind)
                     for kind, start, end, value in row["spans"]
                     if "\n" in value and not deferred
                 ]
@@ -33,11 +33,11 @@ class LineBreakCandidateTests(TestCase):
                     separator = "\r\n" if row["line_ending"] == "CRLF" else "\n"
                     partial, _ = row["spans"][0][3].rsplit(separator, 1)
                     start = expected[0].start
-                    self.assertEqual(found, [PiiMatch(start, start + len(partial), "ADDRESS")])
+                    self.assertEqual(found, [Match(start, start + len(partial), "ADDRESS")])
                 elif {"road", "lot"}.intersection(row["tags"]):
                     value = row["spans"][0][3]
                     start = expected[0].start + value.index(" ") + 1
-                    self.assertEqual(found, [PiiMatch(start, expected[0].end, "ADDRESS")])
+                    self.assertEqual(found, [Match(start, expected[0].end, "ADDRESS")])
                 else:
                     self.assertEqual(found, expected)
 
@@ -46,7 +46,7 @@ class LineBreakCandidateTests(TestCase):
             source = f"연분홍물감로\n{right}"
             with self.subTest(right=right):
                 actual, _ = line_break_candidates(source)
-                expected = [PiiMatch(0, len(source) - 1, "ADDRESS")] if right.startswith("8541") else []
+                expected = [Match(0, len(source) - 1, "ADDRESS")] if right.startswith("8541") else []
                 self.assertEqual(actual, expected)
 
     def test_number_separated_from_nonaddress_unit_is_still_an_item(self):
@@ -64,7 +64,7 @@ class LineBreakCandidateTests(TestCase):
             with self.subTest(label=label):
                 self.assertEqual(
                     line_break_candidates(source)[0],
-                    [PiiMatch(source.index("별무게"), len(source), "ORG")],
+                    [Match(source.index("별무게"), len(source), "ORG")],
                 )
         for label in ("공개용 수신처:", "【공지】 기관명:", "별첨 수신처:"):
             with self.subTest(label=label):
@@ -86,7 +86,7 @@ class LineBreakCandidateTests(TestCase):
                     found, _ = line_break_candidates(source, administrative=True)
                     expected = []
                     if expected_start is not None and numbered:
-                        expected = [PiiMatch(expected_start, len(source), "ADDRESS")]
+                        expected = [Match(expected_start, len(source), "ADDRESS")]
                     self.assertEqual(found, expected)
 
         for row in load_corpus("corpus.v2.jsonl"):
@@ -96,7 +96,7 @@ class LineBreakCandidateTests(TestCase):
                 self.assertEqual(line_break_candidates(row["text"])[0], [])
                 self.assertEqual(
                     line_break_candidates(row["text"], administrative=True)[0],
-                    [PiiMatch(start, end, kind)],
+                    [Match(start, end, kind)],
                 )
 
     def test_021_extends_only_guarded_same_line_address_prefix(self):
@@ -114,12 +114,12 @@ class LineBreakCandidateTests(TestCase):
                 with self.subTest(separator=separator, prefix=prefix):
                     source = f"{before}{prefix}\t낮별솟음로{separator}7421-86"
                     start = source.index("낮별")
-                    narrow = PiiMatch(start, len(source), "ADDRESS")
+                    narrow = Match(start, len(source), "ADDRESS")
                     self.assertEqual(line_break_candidates(source)[0], [narrow])
                     combined, _ = line_break_candidates(source, use_021=True)
                     self.assertEqual(
                         combined,
-                        [PiiMatch(len(before) if included else start, len(source), "ADDRESS")],
+                        [Match(len(before) if included else start, len(source), "ADDRESS")],
                     )
                     if included:
                         projected, counts = line_break_candidates(
@@ -134,7 +134,7 @@ class LineBreakCandidateTests(TestCase):
         token = "[[veilkit:feed0220feed0220feed0220feed0220:1]]"
         source = f"낮별솟음로\r\n7421-86{token}"
         previous = source.index("\r")
-        exact = PiiMatch(0, source.index(token), "ADDRESS")
+        exact = Match(0, source.index(token), "ADDRESS")
         self.assertEqual(line_break_candidates(source)[0], [exact])
         found, counts = line_break_candidates(source, cuts=[previous])
         self.assertEqual(found, [])
@@ -143,17 +143,17 @@ class LineBreakCandidateTests(TestCase):
     def test_outside_same_kind_keeps_nonoverlap(self):
         text = "빛소리로\n7421-86 / 확인"
         extra, counts = review_extras(
-            text, [PiiMatch(0, 12, "ADDRESS")], [PiiMatch(5, len(text), "ADDRESS")]
+            text, [Match(0, 12, "ADDRESS")], [Match(5, len(text), "ADDRESS")]
         )
-        self.assertEqual(extra, [PiiMatch(0, 4, "ADDRESS")])
+        self.assertEqual(extra, [Match(0, 4, "ADDRESS")])
         self.assertEqual(counts, {"same_kind_clipped": 1})
 
     def test_neighboring_proposals_cannot_join_two_breaks_in_011(self):
         text = "몽돌리본길\n7561-83\n502호"
-        protected = PiiMatch(6, 13, "ADDRESS")
-        proposals = [PiiMatch(0, 13, "ADDRESS"), PiiMatch(6, len(text), "ADDRESS")]
+        protected = Match(6, 13, "ADDRESS")
+        proposals = [Match(0, 13, "ADDRESS"), Match(6, len(text), "ADDRESS")]
         extra, counts = review_extras(text, proposals, [protected])
-        self.assertEqual(extra, [PiiMatch(0, 13, "ADDRESS"), PiiMatch(14, len(text), "ADDRESS")])
+        self.assertEqual(extra, [Match(0, 13, "ADDRESS"), Match(14, len(text), "ADDRESS")])
         self.assertEqual(counts["proposal_clipped"], 1)
 
 
@@ -161,10 +161,10 @@ class ReviewCandidateTests(TestCase):
     def test_cross_kind_overlap_clips_before_011_and_restores(self):
         value = "낮별솟음로\r\n7421-86"
         source = f"🫧 {value} fake022@example.test"
-        policy = DetectionPolicy(kinds={"ADDRESS", "EMAIL"}, korean_prose=True)
-        email = PiiMatch(source.index("fake022"), len(source), "EMAIL")
-        address = PiiMatch(source.index(value), source.index(value) + len(value), "ADDRESS")
-        proposals = [PiiMatch(address.start, email.start + 2, "ADDRESS")]
+        policy = Policy.kr(kinds={"ADDRESS", "EMAIL"}, korean_prose=True)
+        email = Match(source.index("fake022"), len(source), "EMAIL")
+        address = Match(source.index(value), source.index(value) + len(value), "ADDRESS")
+        proposals = [Match(address.start, email.start + 2, "ADDRESS")]
         self.assertEqual(detect(source, policy=policy), [email])
         extras, counts = review_extras(source, proposals, [email])
         self.assertEqual(extras, [address])
@@ -178,7 +178,7 @@ class ReviewCandidateTests(TestCase):
                         token_mode=mode, detector=lambda _: extras,
                     )
                     self.assertEqual(
-                        [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates],
+                        [Match(m.start, m.end, m.kind) for m in plan.candidates],
                         [address, email],
                     )
                     approval = approve_text_review(source, plan, policy_version="022/clip")
@@ -186,7 +186,7 @@ class ReviewCandidateTests(TestCase):
                     check_applied(source, result, mode, store)
 
     def test_three_paths_preserve_same_line_candidates_and_apply_exact_wrap(self):
-        policy = DetectionPolicy()
+        policy = Policy.kr()
         paths = ((False, False), (True, False), (True, True))
         same_line = "새벽고리면 으뜸자개리 6381-47번지"
         for separator in ("\n", "\r\n"):
@@ -194,7 +194,7 @@ class ReviewCandidateTests(TestCase):
             source = f"🫧 기존 주소 [{same_line}].{separator}{separator}반송 주소 [{address}]."
             baseline = detect(source, policy=policy)
             start = source.index(address)
-            gold = PiiMatch(start, start + len(address), "ADDRESS")
+            gold = Match(start, start + len(address), "ADDRESS")
             with TemporaryDirectory() as directory:
                 store = SQLiteKeysetStore(Path(directory) / "synthetic.sqlite3", plaintext=True)
                 for mode in ("key", "length"):
@@ -209,7 +209,7 @@ class ReviewCandidateTests(TestCase):
                                 source, policy_version="022/paths", policy=policy,
                                 token_mode=mode, detector=lambda _: extras,
                             )
-                            actual = [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates]
+                            actual = [Match(m.start, m.end, m.kind) for m in plan.candidates]
                             self.assertEqual(gold in actual, use_022)
                             prior, _ = comparison_extras(source, baseline, use_021=use_021)
                             same_line_matches = [
@@ -231,9 +231,9 @@ class ScoreTests(TestCase):
             "forbidden_joins": [["ADDRESS", 3, 6, "나\n다"]],
         }
         predictions = [
-            PiiMatch(0, 1, "ADDRESS"),
-            PiiMatch(3, 4, "ADDRESS"),
-            PiiMatch(3, 6, "ORG"),
+            Match(0, 1, "ADDRESS"),
+            Match(3, 4, "ADDRESS"),
+            Match(3, 6, "ORG"),
         ]
         self.assertEqual(
             score(row, predictions),

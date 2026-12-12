@@ -4,24 +4,24 @@ import unittest
 from collections import Counter
 
 from evaluate import Gold, _pairs, dialogue_split, score, wilson
-from veilkit import PiiMatch
+from veilkit import Match
 
 
 class ScoringTest(unittest.TestCase):
     def test_exact_and_core_use_the_same_category(self):
         text = "농협 123-456-789"
         gold = [Gold(0, len(text), "QT_ACCOUNT_NUMBER")]
-        predicted = [PiiMatch(3, len(text), "ACCOUNT")]
+        predicted = [Match(3, len(text), "ACCOUNT")]
         self.assertEqual(_pairs(text, gold, predicted, "exact"), set())
         self.assertEqual(_pairs(text, gold, predicted, "core"), {0})
         self.assertEqual(_pairs(text, gold, predicted, "overlap"), {0})
         self.assertEqual(
-            _pairs(text, gold, [PiiMatch(3, 10, "CARD")], "overlap"), set()
+            _pairs(text, gold, [Match(3, 10, "CARD")], "overlap"), set()
         )
 
     def test_overlap_uses_each_prediction_at_most_once_and_finds_both_matches(self):
         gold = [Gold(0, 6, "QT_PHONE"), Gold(5, 10, "QT_MOBILE")]
-        predictions = [PiiMatch(3, 7, "PHONE"), PiiMatch(0, 2, "PHONE")]
+        predictions = [Match(3, 7, "PHONE"), Match(0, 2, "PHONE")]
         self.assertEqual(len(_pairs("x" * 10, gold, predictions[:1], "overlap")), 1)
         self.assertEqual(_pairs("x" * 10, gold, predictions, "overlap"), {0, 1})
 
@@ -42,7 +42,7 @@ class ScoringTest(unittest.TestCase):
         ]
 
         def synthetic_detector(_):
-            return [PiiMatch(0, 1, "NAME")]
+            return [Match(0, 1, "NAME")]
 
         result = score(rows, {"synthetic": synthetic_detector}, "all")
         self.assertEqual(result["excluded_spans"], 1)
@@ -74,7 +74,7 @@ class ScoringTest(unittest.TestCase):
         ]
         result = score(
             rows,
-            {"synthetic": lambda text: [PiiMatch(0, len(text), "ACCOUNT")]},
+            {"synthetic": lambda text: [Match(0, len(text), "ACCOUNT")]},
             "all",
         )
         metrics = result["labels"]["QT_ACCOUNT_NUMBER"]["metrics"]["synthetic"]

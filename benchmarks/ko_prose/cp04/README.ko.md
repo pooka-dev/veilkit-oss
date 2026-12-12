@@ -1,5 +1,7 @@
 # CP-04 한국어 자유문 독립 검토
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 대상은 `235ec75`부터 `26f49b4`까지의 다섯 커밋이다. **E0 문형에 대한 과적합을 확인했다.** 독립 합성 표본에서 세 유형 모두 일부 정확 후보를 냈지만 exact recall은 13.3–28.6%였고 일반 명사와 공개 직함에도 후보가 생겼다. 013은 기본 옵션을 끈 상태로 011 텍스트 검토를 포함하는 **A/B 평가용 CPU 후보**를 고정할 수 있다. 자동 가림·자동 발신에 사용하는 지원 판정은 보류한다. [E0 보고서와 재현 명령](../README.ko.md)
 
 ## 독립 합성 평가
@@ -63,10 +65,12 @@ pickle 재현은 `2c1c5c5` 소스를 `PYTHONPATH`에 둔 환경에서 `pickle.du
 
 ### 017 DetectionPolicy pickle 호환
 
+> 0.4에서 이 pickle 복원 경로와 `tests/test_detection_policy_pickle.py`를 제거했다. 이 절은 `0.1.1rc2` 당시 기록이다. 삭제된 파일은 `git show dc0ee24:packages/veilkit/tests/test_detection_policy_pickle.py`로 확인한다.
+
 `2c1c5c5`의 여섯 필드 정책을 읽으면 기존 값을 그대로 복원하고 `korean_prose`를 `False`로 채운다. 현행 정책은 저장된 `False` 또는 `True`를 복원한다. 여섯 위치 인수로 생성하는 호출도 유지한다. 호환 범위는 해당 구형 정책을 새 코드에서 읽는 방향으로 한정한다. 검증에는 직접 만든 신뢰된 합성 pickle과 Python 표준 `pickle`만 사용했다.
 
 복원 시 원래 여섯 필드는 필수다. 뒤에 추가한 필드가 비어 있으면 데이터 클래스의 기본값으로 채운 뒤 생성 시와 같은 검증을 적용한다. 상태가 리스트가 아니면 `TypeError`, 필드 개수가 맞지 않으면 `ValueError`를 발생시킨다. 옵션이 잘못되면 생성 시와 같은 예외를 발생시킨다.
 
-- `git archive 2c1c5c5 packages/veilkit/src`를 임시 디렉터리에 풀고 그 소스를 `PYTHONPATH`에 지정한 별도 Python 프로세스에서 기본 정책과 `DetectionPolicy(("EU", "KR"), ("ko",), "low", ("EMAIL", "NUMBER"), True, False)`를 protocol 4로 저장했다. 두 정책 모두 `2494053`의 `detect`에서 `AttributeError`를 냈고, 수정 후 구형 탐지 구간과 여섯 필드 값을 보존했다. [회귀 테스트](../../../packages/veilkit/tests/test_detection_policy_pickle.py)
+- `git archive 2c1c5c5 packages/veilkit/src`를 임시 디렉터리에 풀고 그 소스를 `PYTHONPATH`에 지정한 별도 Python 프로세스에서 기본 정책과 `DetectionPolicy(("EU", "KR"), ("ko",), "low", ("EMAIL", "NUMBER"), True, False)`를 protocol 4로 저장했다. 두 정책 모두 `2494053`의 `detect`에서 `AttributeError`를 냈고, 수정 후 구형 탐지 구간과 여섯 필드 값을 보존했다. 회귀 테스트(`dc0ee24:packages/veilkit/tests/test_detection_policy_pickle.py`, 0.4에서 삭제)
 - 수정한 소스의 임시 복사본에 011 `f735f8f`·`8f2c1e9`를 적용했다. 0~5 각 protocol의 구형 정책으로 `analyze_text`를 호출했을 때 `key`·`length` 모두 동일한 값을 가진 새 끔 정책과 계획이 같았다. 011 테스트 8건과 pickle 테스트 4건이 통과했다. macOS arm64·CPython 3.12.7에서 `uv run --offline --locked --package veilkit --all-extras python -m unittest discover -q -s packages/veilkit/tests`를 실행해 전체 10,199건 중 36건을 건너뛰고 나머지를 통과했다. CPython 3.11.14와 3.14.7에서 각각 pickle 테스트 4건을 통과했다.
 - Pooka `f9b8a90`의 번들 경로는 `detect_pii(text)`를, VeilKit Desktop `a848408`의 사이드카는 `detect_pii(shielded, dictionary=dictionary)`를 호출한다. 두 체크아웃의 추적 소스에서 `DetectionPolicy` 생성이나 정책 객체의 pickle 저장 경로를 찾지 못했다. 013은 실제 후보에 이 수정이 들어갈 경우 변경된 소스 SHA와 새 wheel 해시로 설치 검증을 기록한다.

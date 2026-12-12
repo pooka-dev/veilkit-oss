@@ -1,5 +1,7 @@
 # 024 4차 후보 실행 LOCK
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 ### v3 실행 선택
 
 독립 리뷰와 관제 승인 후 **`RC2-OFF` → `B-public-r3-off` → `B-public-r3-weighted` → `B-public-r3-full` → `r4-public-body`**를 v3 한 회차에서 비교한다. 앞의 네 경로는 [기존 LOCK](LOCK.ko.md#3차-후보)의 wheel·tar를 사용한다. 관제와 독립 채점자가 v3 자료·규약·채점기·실행 상한을 공식 LOCK에 연결한다.
@@ -25,6 +27,8 @@ plan = review_plan(candidate, text, policy_version=revision, token_mode=token_mo
 `revision`에 공식 LOCK 정책 버전과 후보 ID를 담는다. 좌표는 `plan.candidates`의 Python 원문 반개구간이다. 초기화 30초·문서당 분석 5초, 좌표·토큰 오류 허용 0건을 적용한다. NER 검증 기준은 한국어 10,000자 warm P95 ≤3초, 피크 RSS ≤1.5 GiB다.
 
 ### 설치 파일과 아카이브 고정
+
+> 0.4에서 작업 트리 `benchmarks/ko_prose/person_fp/round4_smoke.py`의 `DetectionPolicy`→`Policy` 이름을 바꿨다. 이 절의 `round4_smoke.py` 행 고정 값은 고정 커밋 `6453a8b`의 파일(기록 절차가 tar에 넣는 파일) 값이며 `dc0ee24`의 같은 경로 파일과도 일치한다. 이 절의 다른 고정 값은 바뀌지 않았다. 재현은 기록의 고정 커밋과 tar 절차를 따른다.
 
 | 실행 바이트 | SHA-256 | 생성·출처 |
 | --- | --- | --- |

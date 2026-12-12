@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from veilkit import PiiMatch, detect
+from veilkit import Match, detect
 
 from ..generalization.round5_policy import Round5Candidate, proposals
 from .review import review_plan
@@ -15,7 +15,7 @@ class Round5Tests(unittest.TestCase):
         public = match(text, "서울역", "ORG")
         address = match(text, "서울역길 13", "ADDRESS")
         start = text.rindex("서울역")
-        protected = PiiMatch(start, start + len("서울역"), "NAME")
+        protected = Match(start, start + len("서울역"), "NAME")
         self.assertEqual(list(proposals(text, [public, address, protected])), [address, protected])
 
     def test_department_and_school_context_preserve_private_orgs(self):
@@ -57,7 +57,7 @@ class Round5Tests(unittest.TestCase):
             candidate = Round5Candidate(None)
         plan = review_plan(candidate, text, policy_version="test/r5")
         self.assertEqual(
-            [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates], builtins
+            [Match(m.start, m.end, m.kind) for m in plan.candidates], builtins
         )
 
     def test_expanded_tune_partition_counts(self):

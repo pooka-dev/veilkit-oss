@@ -1,5 +1,7 @@
 # 024 7차 초기 공개 개발 결과
 
+> 0.4부터 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match`)을 쓴다. 이 기록의 tune 재현은 `round7_compare`의 `verify_checkout`이 HEAD를 고정 후보 커밋 `c731fc6`으로 요구하므로 `git worktree add <경로> c731fc61ca95f13ce8e1c265ff64bf48f4353c4a` 체크아웃에서 실행한다.
+
 이 문서는 독립 리뷰 전 실험을 보존한다. 현재 후보와 보류 판정은 [리뷰 1차 반영 결과](ROUND7-REVIEW-R1.ko.md)에 있다.
 
 `r7-public-administration`은 011 검토 후보에만 적용하는 실험 정책이다. 기준은 [동결 r6](ROUND6-LOCK.ko.md)이다. 공개 tune에서 근거가 확인된 기관·코드 구간 안에 완전히 포함된 제안을 제외한다. 기관명과 별개로 이어진 인명에는 적용하지 않는다. 011이 공통 정책으로 생성하는 내장 탐지와 라이브러리 기본 동작에는 변경이 없다. [후보 코드](../generalization/round7_policy.py) · [tune 집계](round7-tune.json)
@@ -50,6 +52,8 @@ CPython 3.12.7, macOS arm64, 임시 HOME·TMPDIR, `ORT_DISABLE_TELEMETRY=1`, Sea
 
 ## 재현
 
+> 아래 명령은 `c731fc6` 체크아웃의 저장소 루트에서 실행한다. 0.4 작업 트리에서는 `person_fp/compare.py`가 새 이름을 가져와 기록 당시 소스와 맞지 않는다.
+
 `LOCK_BUNDLE`, `LOCK_NER_SITE`, `LOCK_PYTHON`에 위 고정 자산을 지정한다. 아래는 tune 원자료를 기록한 개발 소스의 재연이다. 네트워크를 차단한 새 임시 경로에서 압축을 풀고 후보 import가 그 경로를 향하는지 확인한다.
 
 ```sh
@@ -80,6 +84,8 @@ run_offline -m benchmarks.ko_prose.person_fp.round7_compare \
 `round7_performance`의 `korean_10000_chars`는 실제 추론을 측정한다. `korean_mixed_1mib --replay`는 동일한 NER 점수와 복원 후보를 한 번 계산하고 두 경로에 재생해 011과 후처리만 비교한다. 018과 같은 부하 상한 4.0, 예열 2쌍, 교대 30쌍, 반복 측정의 역순 옵션 `--reverse`를 사용한다. 전체 추론·재생·기본 규칙 경로의 수치는 각각 별도 판정 대상으로 기록한다.
 
 ## 018 계측 상태
+
+> 0.4에서 `benchmarks/ko_prose/person_fp/review.py`의 `PiiMatch`→`Match` 이름을 바꿔 이 절에서 그 파일의 SHA-256 고정 값은 작업 트리 파일과 다르다. 그 고정 값은 `dc0ee24`의 같은 경로 파일과 일치한다(`git show dc0ee24:<경로> | shasum -a 256`). 이 절의 다른 고정 값은 바뀌지 않았다. 실행 재현은 `## 재현` 절의 고정 커밋 절차를 따른다.
 
 한국어 혼합 10,000자 실제 추론을 우선 계측했다. 부하 4.0 이하를 요구하는 선별 실행은 300초 및 180초 창에서 각각 종료됐고 완료된 30쌍 결과가 없다. 차단된 창에서 성능 합격을 판정할 수 없다. 참고 실행은 부하 선별을 해제하고 2쌍 예열 뒤 8쌍을 측정했다. 채택 문턱을 넘는 부하 4.65–4.83에서 r6→r7 warm P95는 924.63→900.11 ms(−2.65%), 두 경로를 담은 프로세스의 피크 RSS는 199.19 MiB였다. 두 계획의 해시는 같았고 참고 표본은 예산 판정에서 제외했다.
 

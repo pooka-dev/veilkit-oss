@@ -3,7 +3,7 @@
 from unittest import TestCase
 
 from veilkit import (
-    PiiMatch,
+    Match,
     analyze_text,
     apply_text_review,
     approve_text_review,
@@ -63,12 +63,12 @@ def token_checks(store):
     suffix = "해솜사이리 835-16"
     source = prefix + prior.text + suffix
     left, right = len(prefix), len(prefix) + len(prior.text)
-    before = PiiMatch(prefix.index("나래"), left, "ADDRESS")
-    after = PiiMatch(right, len(source), "ADDRESS")
-    inside = PiiMatch(left + 1, right - 1, "ADDRESS")
+    before = Match(prefix.index("나래"), left, "ADDRESS")
+    after = Match(right, len(source), "ADDRESS")
+    inside = Match(left + 1, right - 1, "ADDRESS")
     crossing = (
-        PiiMatch(left - 1, left + 1, "ADDRESS"),
-        PiiMatch(right - 1, right + 1, "ADDRESS"),
+        Match(left - 1, left + 1, "ADDRESS"),
+        Match(right - 1, right + 1, "ADDRESS"),
     )
     for mode in ("key", "length"):
         revision = f"021/token/{mode}"

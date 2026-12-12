@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     SQLiteKeysetStore,
     analyze_text,
     apply_text_review,
@@ -22,12 +22,12 @@ def check(store, token_mode):
         f"e\u0301 📝 김다온님 {previous.text} 박새봄 팀장. "
         "별오름재단 자료. 서울시 성북구 달빛길 42이다. 갑문관"
     )
-    policy = DetectionPolicy(regions=("KR", "US", "UK"), korean_prose=True)
+    policy = Policy(regions=("KR", "US", "UK"), korean_prose=True)
     revision = "ko-prose-review-test-v1"
 
     def span(value, kind):
         start = source.index(value)
-        return PiiMatch(start, start + len(value), kind)
+        return Match(start, start + len(value), kind)
 
     def custom(text):
         assert text == source
@@ -50,7 +50,7 @@ def check(store, token_mode):
         detector=custom,
     )
     assert [
-        (PiiMatch(match.start, match.end, match.kind), match.sources)
+        (Match(match.start, match.end, match.kind), match.sources)
         for match in plan.candidates
     ] == expected
     organization = plan.candidates[2]

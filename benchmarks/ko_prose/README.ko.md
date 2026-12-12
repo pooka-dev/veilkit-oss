@@ -1,5 +1,7 @@
 # 한국어 자유문 후보 평가
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 이 디렉터리의 문서가 인용한 커밋 중 병합 전에 작성자 정보를 바꾼 커밋은 [커밋 대응표](COMMIT-MAP.md)에서 현재 SHA를 확인한다.
 
 `DetectionPolicy(korean_prose=True)`는 `KR`과 `ko`가 선택된 정책에 한국어 검토 후보를 추가한다. 라이브러리 라벨은 `NAME`·`ADDRESS`·`ORG`이며 E0 채점에서 `NAME`은 `PERSON`으로 집계한다. E0의 기관 항목은 미지원이다. 평가 기준 소스는 `2c1c5c5`고 후보는 `0314ddf`의 동작을 `ddea9ac`의 포맷 적용 후 재확인했다.
@@ -90,6 +92,8 @@ Apple M2 Pro, macOS 26.5.2 arm64, CPython 3.12.7에서 네트워크를 OS 수준
 - 013의 고정 wheel과 Pooka 제품 평가는 별도다. Pooka `detect_pii(text)` 한 인자 대체 호출은 기존 결과를 반환하므로 008은 기본 pin 효과와 후보 정책 연동 효과를 따로 검증한다. 005와 동일한 CPU NER·정책·발신 입력, 제품 부하, 실제 Mac/Windows 번들 검증이 남아 있다.
 
 ## 재현
+
+> 0.4부터 이 디렉터리의 스크립트는 새 공개 이름(`Policy`, `Match`, `BUILTIN_KINDS`)을 쓴다. 0.4 이전 소스나 wheel을 대상으로 한 아래 명령은 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트로 실행한다.
 
 E0 평가기와 합성 JSONL의 경로를 `veilkit_e0_evaluator`, `veilkit_e0_corpus`로 지정한다. 하니스가 각각의 SHA-256을 대조한다. `--compare` 결과에는 케이스 ID별 새 TP, 사라진 TP, 새 FP, 사라진 FP, 혼동 음성 변화가 들어간다. 평가기는 유형·언어·지역·표식·슬라이스별 TP/FP/FN, 정밀도·재현율·F1, 겹침·미커버·음성 분모, 템플릿 계열 bootstrap 구간, 도구 상태와 성능을 별도 JSON에 쓴다.
 
