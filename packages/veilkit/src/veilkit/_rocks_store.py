@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable, Iterator
 from contextlib import closing
 from pathlib import Path
 from shutil import rmtree
@@ -18,11 +19,13 @@ from ._keyset_crypto import (
     validate_key,
 )
 from ._keyset_store import (
+    _DESTINATION_NOT_EMPTY,
     _KEYSET_ID,
     KeysetEntry,
     KeysetNotFoundError,
     KeysetRecord,
     _coerce_entries,
+    _copy_source_failed,
     _database_path,
     _is_expired,
     _record_from_entries,
@@ -173,6 +176,56 @@ class RocksDBKeysetStore:
         valid = _validate_record(record)
         key = _record_key(valid.keyset_id)
         self._put(key, self._cipher.seal_record(valid))
+
+    @staticmethod
+    def _require_empty(database: Rdict) -> None:
+        for raw_key in database.keys():
+            if raw_key != _HEADER:
+                raise ValueError(_DESTINATION_NOT_EMPTY)
+
+    def _import_records(self, records: Iterable[KeysetRecord]) -> int:
+        """Write records into this empty store as one atomic batch."""
+        from rocksdict import WriteBatch, WriteOptions
+
+        self._check_process()
+        with self._lock:
+            self._require_empty(self._require_open())
+        # Build the batch without the lock so a RocksDB source can take its own.
+        batch = WriteBatch(raw_mode=True)
+        keys: set[bytes] = set()
+        for record in records:
+            valid = _validate_record(record)
+            key = _record_key(valid.keyset_id)
+            if key in keys:
+                raise ValueError("The source contains a duplicate keyset.")
+            keys.add(key)
+            batch.put(key, self._cipher.seal_record(valid))
+        writes = WriteOptions()
+        writes.sync = True
+        writes.disable_wal = False
+        with self._lock:
+            database = self._require_open()
+            self._require_empty(database)
+            if keys:
+                database.write(batch, writes)
+        return len(keys)
+
+    def _iter_records(self) -> Iterator[KeysetRecord]:
+        """Yield every record, expired ones included, from one locked read."""
+        self._check_process()
+        with self._lock:
+            payloads = [
+                (raw_key, payload)
+                for raw_key, payload in self._require_open().items()
+                if raw_key != _HEADER and len(raw_key) == 16
+            ]
+        for raw_key, payload in payloads:
+            keyset_id = raw_key.hex()
+            try:
+                record = self._cipher.open_record(keyset_id, payload)
+            except KeysetAuthenticationError:
+                raise KeysetAuthenticationError(_copy_source_failed(keyset_id)) from None
+            yield record
 
     def _upsert_record(
         self, record: KeysetRecord, *, expected_count: int | None = None

@@ -15,6 +15,7 @@ from typing import Any, Literal, Protocol
 _KEYSET_ID = re.compile(r"[0-9a-f]{32}")
 _SQLITE_SIDECAR_SUFFIXES = ("-journal", "-wal", "-shm")
 _FILE_SNAPSHOT_DENIED = "This keyset writer does not allow whole-file snapshots."
+_DESTINATION_NOT_EMPTY = "The destination keyset store must be empty."
 _MAX_ORDINAL = (1 << 63) - 1
 _SURROGATE = re.compile(r"[\ud800-\udfff]")
 _PREFIX_NAME = re.compile(r"[A-Z][A-Z0-9]{1,7}")
@@ -97,6 +98,11 @@ class KeysetReader(Protocol):
 
 class KeysetStore(KeysetWriter, KeysetReader, Protocol):
     """A keyset backend with both capabilities."""
+
+
+def _copy_source_failed(keyset_id: str) -> str:
+    # Keyset IDs are not originals; naming one lets the caller remove a damaged record.
+    return f"Keyset {keyset_id} in the copy source failed authentication."
 
 
 def _require_file_snapshot(store: KeysetWriter) -> None:

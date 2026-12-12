@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3
 import sys
+from collections.abc import Iterable, Iterator
 from contextlib import closing
 from pathlib import Path
 from time import time
@@ -13,11 +14,13 @@ from ._keyset_crypto import (
     validate_key,
 )
 from ._keyset_store import (
+    _DESTINATION_NOT_EMPTY,
     _SQLITE_SIDECAR_SUFFIXES,
     KeysetEntry,
     KeysetNotFoundError,
     KeysetRecord,
     _coerce_entries,
+    _copy_source_failed,
     _database_path,
     _is_expired,
     _record_from_entries,
@@ -128,6 +131,7 @@ class SQLiteKeysetStore:
         database_path = _database_path(path).resolve()
         if key is not None:
             _check_new_encrypted_path(database_path)
+        self._path = database_path
         self._version = _PLAINTEXT_VERSION if plaintext else _ENCRYPTED_VERSION
         self._cipher: _KeysetCipher | None = None
         self._metadata: tuple[bytes, bytes] | None = None
@@ -268,6 +272,55 @@ class SQLiteKeysetStore:
             ),
         )
 
+    def _insert_record(
+        self, connection: sqlite3.Connection, record: KeysetRecord
+    ) -> None:
+        if self._cipher is not None:
+            payload = self._cipher.seal_record(record)
+            connection.execute(
+                _INSERT_ENCRYPTED, (record.keyset_id, payload, record.expires_at)
+            )
+            return
+        connection.execute(
+            """
+            INSERT INTO keysets (id, token_mode, token_prefix, shared, expires_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                record.keyset_id,
+                record.token_mode,
+                record.token_prefix,
+                1 if record.shared else 0,
+                record.expires_at,
+            ),
+        )
+        self._write_plaintext_entries(connection, record)
+
+    @staticmethod
+    def _read_plaintext_entries(
+        connection: sqlite3.Connection, keyset_id: str
+    ) -> tuple[KeysetEntry, ...]:
+        rows = connection.execute(
+            """
+            SELECT ordinal, original, kind, data_type, token, transform
+            FROM keyset_entries
+            WHERE keyset_id = ?
+            ORDER BY ordinal ASC
+            """,
+            (keyset_id,),
+        ).fetchall()
+        return tuple(
+            KeysetEntry(
+                ordinal=ordinal,
+                original=original,
+                kind=kind,
+                data_type=data_type,
+                token=token,
+                transform=json.loads(transform) if transform is not None else None,
+            )
+            for ordinal, original, kind, data_type, token, transform in rows
+        )
+
     def _save_record(self, record: KeysetRecord) -> None:
         valid = _validate_record(record)
         try:
@@ -275,29 +328,71 @@ class SQLiteKeysetStore:
                 connection.execute("PRAGMA foreign_keys = ON")
                 connection.execute("BEGIN IMMEDIATE")
                 self._require_current_schema(connection)
-                if self._cipher is not None:
-                    payload = self._cipher.seal_record(valid)
-                    connection.execute(
-                        _INSERT_ENCRYPTED, (valid.keyset_id, payload, valid.expires_at)
-                    )
-                else:
-                    connection.execute(
-                        """
-                        INSERT INTO keysets (id, token_mode, token_prefix, shared, expires_at)
-                        VALUES (?, ?, ?, ?, ?)
-                        """,
-                        (
-                            valid.keyset_id,
-                            valid.token_mode,
-                            valid.token_prefix,
-                            1 if valid.shared else 0,
-                            valid.expires_at,
-                        ),
-                    )
-                    self._write_plaintext_entries(connection, valid)
+                self._insert_record(connection, valid)
                 connection.execute("COMMIT")
         except UnicodeEncodeError:
             raise ValueError("Keyset values must be valid UTF-8 text.") from None
+
+    def _import_records(self, records: Iterable[KeysetRecord]) -> int:
+        """Insert records into this empty store in one transaction."""
+        count = 0
+        try:
+            with closing(self._connect()) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                # Keep statement journals with originals off temporary files.
+                connection.execute("PRAGMA temp_store = MEMORY")
+                connection.execute("BEGIN IMMEDIATE")
+                self._require_current_schema(connection)
+                tables = ["keysets"]
+                if self._cipher is None:
+                    tables.append("keyset_entries")
+                for table in tables:
+                    if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                        raise ValueError(_DESTINATION_NOT_EMPTY)
+                for record in records:
+                    self._insert_record(connection, _validate_record(record))
+                    count += 1
+                connection.execute("COMMIT")
+        except UnicodeEncodeError:
+            raise ValueError("Keyset values must be valid UTF-8 text.") from None
+        return count
+
+    def _iter_records(self) -> Iterator[KeysetRecord]:
+        """Yield every record, expired ones included, from one read snapshot."""
+        with closing(self._connect()) as connection:
+            connection.execute("PRAGMA temp_store = MEMORY")
+            connection.execute("BEGIN")
+            self._require_current_schema(connection)
+            if self._cipher is not None:
+                for keyset_id, payload in connection.execute(
+                    "SELECT id, payload FROM keysets ORDER BY id"
+                ):
+                    _validate_keyset_id(keyset_id)
+                    try:
+                        record = self._cipher.open_record(keyset_id, payload)
+                    except KeysetAuthenticationError:
+                        raise KeysetAuthenticationError(
+                            _copy_source_failed(keyset_id)
+                        ) from None
+                    yield record
+                return
+            headers = connection.execute(
+                """
+                SELECT id, token_mode, token_prefix, shared, expires_at
+                FROM keysets
+                ORDER BY id
+                """
+            ).fetchall()
+            for keyset_id, token_mode, token_prefix, shared, expires_at in headers:
+                _validate_keyset_id(keyset_id)
+                yield KeysetRecord(
+                    keyset_id=keyset_id,
+                    entries=self._read_plaintext_entries(connection, keyset_id),
+                    token_mode=token_mode,
+                    expires_at=expires_at,
+                    shared=bool(shared),
+                    token_prefix=token_prefix,
+                )
 
     def _upsert_record(
         self, record: KeysetRecord, *, expected_count: int | None = None
@@ -430,26 +525,7 @@ class SQLiteKeysetStore:
             token_mode, token_prefix, shared, expires_at = header
             if _is_expired(expires_at, now):
                 raise KeysetNotFoundError("The requested keyset has expired.")
-            rows = connection.execute(
-                """
-                SELECT ordinal, original, kind, data_type, token, transform
-                FROM keyset_entries
-                WHERE keyset_id = ?
-                ORDER BY ordinal ASC
-                """,
-                (keyset_id,),
-            ).fetchall()
-        entries = tuple(
-            KeysetEntry(
-                ordinal=ordinal,
-                original=original,
-                kind=kind,
-                data_type=data_type,
-                token=token,
-                transform=json.loads(transform) if transform is not None else None,
-            )
-            for ordinal, original, kind, data_type, token, transform in rows
-        )
+            entries = self._read_plaintext_entries(connection, keyset_id)
         return KeysetRecord(
             keyset_id=keyset_id,
             entries=entries,

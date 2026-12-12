@@ -3,6 +3,7 @@
 from ._custom_rules import Allowlist, GlossaryMatcher, RegexMatcher, RegexRule
 from ._detection import Detector, DictionaryMatcher, Match, detect
 from ._filenames import veil_filename
+from ._keyset_copy import copy_keysets
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_store import (
     KeysetEntry,
@@ -103,6 +104,7 @@ __all__ = [
     "analyze_text",
     "apply_text_review",
     "approve_text_review",
+    "copy_keysets",
     "detect",
     "project_text_review",
     "redact",
