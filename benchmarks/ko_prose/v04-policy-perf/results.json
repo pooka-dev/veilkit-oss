@@ -1,0 +1,5990 @@
+{
+ "description": "0.4 vs v0.3.0 policy detection, benchmarks/ko_prose/benchmark.py, four alternating rounds per profile",
+ "excluded": {
+  "v030-default-4-a1": {
+   "initialization_ms": 38.893417,
+   "peak_rss_bytes": 56918016,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.039875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 5.0520625,
+     "warm_ms_p95": 5.1465,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 236.967083,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 237.078417,
+     "warm_ms_p95": 238.497209,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 246.658,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 246.504312,
+     "warm_ms_p95": 250.959042,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.194542,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 5.059646,
+     "warm_ms_p95": 5.118708,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 237.832209,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 236.6725,
+     "warm_ms_p95": 237.10475,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.9445,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.9205420000000002,
+     "warm_ms_p95": 1.937209,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-3-a1": {
+   "initialization_ms": 39.647291,
+   "peak_rss_bytes": 66666496,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 212.920417,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.5954375,
+     "warm_ms_p95": 211.893791,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 467.276708,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 466.60479150000003,
+     "warm_ms_p95": 484.836917,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 518.57175,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 519.564417,
+     "warm_ms_p95": 525.412541,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.876042,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.3849795,
+     "warm_ms_p95": 211.148291,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 440.617166,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 439.645187,
+     "warm_ms_p95": 447.0555,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.137625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.0484375,
+     "warm_ms_p95": 5.078292,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-4-a1": {
+   "initialization_ms": 35.649125,
+   "peak_rss_bytes": 65847296,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.017584,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.1539585,
+     "warm_ms_p95": 210.247542,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 467.554375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 467.400125,
+     "warm_ms_p95": 468.407042,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 517.963459,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 519.6455005,
+     "warm_ms_p95": 529.142583,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.078666,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.16258299999998,
+     "warm_ms_p95": 210.087542,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 439.776584,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 439.56500000000005,
+     "warm_ms_p95": 440.334333,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.0615,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.031833,
+     "warm_ms_p95": 5.0785,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-default-4-a1": {
+   "initialization_ms": 53.934708,
+   "peak_rss_bytes": 99172352,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.371875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356375,
+     "warm_ms_p95": 0.370917,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 166.488625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 166.489771,
+     "warm_ms_p95": 167.857,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 271.009167,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 271.18489550000004,
+     "warm_ms_p95": 278.000625,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.369417,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.3581455,
+     "warm_ms_p95": 0.373792,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 185.829625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 185.5472705,
+     "warm_ms_p95": 186.877459,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.018375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 0.9767085,
+     "warm_ms_p95": 0.983083,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-3-a1": {
+   "initialization_ms": 52.621625,
+   "peak_rss_bytes": 95748096,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.397375,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3736875,
+     "warm_ms_p95": 0.380125,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 412.201542,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 411.40270799999996,
+     "warm_ms_p95": 412.364625,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 505.203417,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 505.33356249999997,
+     "warm_ms_p95": 512.019958,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.397916,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.37568749999999995,
+     "warm_ms_p95": 0.38675,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 430.435292,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 428.707042,
+     "warm_ms_p95": 430.590875,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 4.160875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 4.064042,
+     "warm_ms_p95": 4.124417,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-4-a1": {
+   "initialization_ms": 49.836333,
+   "peak_rss_bytes": 98549760,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.373,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356583,
+     "warm_ms_p95": 0.3635,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 395.83025,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 395.07991649999997,
+     "warm_ms_p95": 396.302666,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 481.432,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 482.4055415,
+     "warm_ms_p95": 489.974084,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.372583,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.35843749999999996,
+     "warm_ms_p95": 0.365334,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 411.143792,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 410.78006200000004,
+     "warm_ms_p95": 411.778666,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.953166,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 3.881708,
+     "warm_ms_p95": 3.904666,
+     "warmups": 2
+    }
+   }
+  }
+ },
+ "first_attempt_end_gate_2_0": {
+  "excluded": {
+   "v030-default-1-a1": {
+    "initialization_ms": 43.758959,
+    "peak_rss_bytes": 56918016,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.042125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 5.0607500000000005,
+      "warm_ms_p95": 5.131625,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 236.565708,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 237.73835400000002,
+      "warm_ms_p95": 238.17675,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.213083,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 246.9250625,
+      "warm_ms_p95": 251.038834,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.196583,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 5.0836665,
+      "warm_ms_p95": 5.142125,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 238.267125,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 236.66637450000002,
+      "warm_ms_p95": 241.660917,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.946875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.927625,
+      "warm_ms_p95": 2.000125,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-default-1-a2": {
+    "initialization_ms": 38.877667,
+    "peak_rss_bytes": 54378496,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.03625,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 5.0843335,
+      "warm_ms_p95": 5.251792,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 236.872375,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 237.034375,
+      "warm_ms_p95": 237.952333,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 245.879167,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 245.750542,
+      "warm_ms_p95": 250.8905,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.126958,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 5.0815,
+      "warm_ms_p95": 5.118583,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 238.202791,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 236.377813,
+      "warm_ms_p95": 237.049875,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.913792,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.916083,
+      "warm_ms_p95": 1.94175,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-default-1-a3": {
+    "initialization_ms": 39.828709,
+    "peak_rss_bytes": 54296576,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.0955,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 5.0643125,
+      "warm_ms_p95": 5.207416,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 236.393959,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 236.8601035,
+      "warm_ms_p95": 237.706625,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.394917,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 246.99068749999998,
+      "warm_ms_p95": 251.050084,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.110792,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 5.049104,
+      "warm_ms_p95": 5.119167,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 237.555208,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 236.73177099999998,
+      "warm_ms_p95": 243.499333,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.926042,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9092915000000001,
+      "warm_ms_p95": 1.927834,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a1": {
+    "initialization_ms": 35.66125,
+    "peak_rss_bytes": 64503808,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.975959,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 96.80058349999999,
+      "warm_ms_p95": 97.080583,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 312.28425,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 312.4805205,
+      "warm_ms_p95": 313.382875,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 386.304791,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 382.55841699999996,
+      "warm_ms_p95": 400.152709,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.094459,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.861687,
+      "warm_ms_p95": 97.856167,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 299.771583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.220271,
+      "warm_ms_p95": 302.407334,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 3.079458,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8960415,
+      "warm_ms_p95": 2.980791,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a10": {
+    "initialization_ms": 39.296583,
+    "peak_rss_bytes": 63307776,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 99.880125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.2438745,
+      "warm_ms_p95": 103.093083,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 314.618541,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 312.8602705,
+      "warm_ms_p95": 314.005167,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 383.214416,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 380.819042,
+      "warm_ms_p95": 385.5675,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.860833,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 97.1421875,
+      "warm_ms_p95": 98.455292,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.999042,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.33972900000003,
+      "warm_ms_p95": 299.435083,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.904334,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8930835000000004,
+      "warm_ms_p95": 2.998959,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a11": {
+    "initialization_ms": 37.899584,
+    "peak_rss_bytes": 64274432,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.2125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 96.9393755,
+      "warm_ms_p95": 97.784667,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 310.782208,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 311.29147950000004,
+      "warm_ms_p95": 312.751,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 382.408792,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 382.3688125,
+      "warm_ms_p95": 386.883791,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.741125,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.913583,
+      "warm_ms_p95": 97.195542,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.68075,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.3005,
+      "warm_ms_p95": 301.888666,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.914167,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8760205,
+      "warm_ms_p95": 2.893417,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a2": {
+    "initialization_ms": 35.562084,
+    "peak_rss_bytes": 63078400,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.697791,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.0349995,
+      "warm_ms_p95": 99.754667,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 313.55375,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 313.202229,
+      "warm_ms_p95": 315.289125,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 382.145458,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.7210205,
+      "warm_ms_p95": 386.176375,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.322042,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.9612705,
+      "warm_ms_p95": 97.238,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.557958,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.3861245,
+      "warm_ms_p95": 302.498,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.889333,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8863335,
+      "warm_ms_p95": 2.905084,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a3": {
+    "initialization_ms": 39.623791,
+    "peak_rss_bytes": 63766528,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.821916,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.01225,
+      "warm_ms_p95": 97.369375,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 312.712458,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 312.4941455,
+      "warm_ms_p95": 313.644042,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 381.444084,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.27839600000004,
+      "warm_ms_p95": 386.175708,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.879334,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.9928745,
+      "warm_ms_p95": 97.25575,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 299.743125,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.171479,
+      "warm_ms_p95": 301.024042,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.94,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.875479,
+      "warm_ms_p95": 2.896917,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a4": {
+    "initialization_ms": 38.723666,
+    "peak_rss_bytes": 61947904,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.082292,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.00743750000001,
+      "warm_ms_p95": 98.368333,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 313.012958,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 313.136563,
+      "warm_ms_p95": 314.053,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 380.9455,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 380.976771,
+      "warm_ms_p95": 386.507541,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.035792,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.994375,
+      "warm_ms_p95": 98.291334,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.305875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.22133299999996,
+      "warm_ms_p95": 311.994708,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.93375,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8810205,
+      "warm_ms_p95": 2.897375,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a5": {
+    "initialization_ms": 35.564208,
+    "peak_rss_bytes": 62177280,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.785417,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 96.7867085,
+      "warm_ms_p95": 101.0915,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 312.070583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 312.9896875,
+      "warm_ms_p95": 313.604708,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 382.015917,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.26443700000004,
+      "warm_ms_p95": 386.184458,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.236166,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.79985400000001,
+      "warm_ms_p95": 97.765583,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 299.51725,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.861,
+      "warm_ms_p95": 301.065208,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.90975,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8761665,
+      "warm_ms_p95": 2.915042,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a6": {
+    "initialization_ms": 39.547542,
+    "peak_rss_bytes": 64389120,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 98.760334,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.0140835,
+      "warm_ms_p95": 97.957125,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 312.498583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 313.0957085,
+      "warm_ms_p95": 314.290959,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 382.160458,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 384.577687,
+      "warm_ms_p95": 403.1275,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.027208,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.98252049999999,
+      "warm_ms_p95": 97.348958,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 314.032708,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 297.8866665,
+      "warm_ms_p95": 298.754792,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 3.04625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 3.029917,
+      "warm_ms_p95": 3.074459,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a7": {
+    "initialization_ms": 39.213791,
+    "peak_rss_bytes": 62816256,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.998917,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 96.95847900000001,
+      "warm_ms_p95": 97.520125,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 313.840958,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 313.03318750000005,
+      "warm_ms_p95": 314.218708,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 381.987875,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.327625,
+      "warm_ms_p95": 386.941875,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.021291,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.9558335,
+      "warm_ms_p95": 97.216834,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 299.390666,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.541083,
+      "warm_ms_p95": 302.8225,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.895041,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8746875000000003,
+      "warm_ms_p95": 2.892541,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a8": {
+    "initialization_ms": 35.636542,
+    "peak_rss_bytes": 62685184,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.913667,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.00774999999999,
+      "warm_ms_p95": 97.43425,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 313.359292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 313.336208,
+      "warm_ms_p95": 314.279791,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 382.215709,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.527583,
+      "warm_ms_p95": 386.756708,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.165875,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.974042,
+      "warm_ms_p95": 97.214625,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.688417,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 298.35693749999996,
+      "warm_ms_p95": 299.138666,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.912875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8759585,
+      "warm_ms_p95": 2.906416,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-kr-1-a9": {
+    "initialization_ms": 36.047292,
+    "peak_rss_bytes": 63537152,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 96.965292,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 97.02347950000001,
+      "warm_ms_p95": 98.1045,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 319.078167,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 312.1314165,
+      "warm_ms_p95": 313.091375,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 380.886959,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 381.372479,
+      "warm_ms_p95": 385.855375,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 97.000625,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 96.96410399999999,
+      "warm_ms_p95": 97.275583,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 298.204667,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 297.8164375,
+      "warm_ms_p95": 298.626542,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.918458,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.888229,
+      "warm_ms_p95": 2.925166,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-default-1-a1": {
+    "initialization_ms": 52.930917,
+    "peak_rss_bytes": 77643776,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372584,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.35643749999999996,
+      "warm_ms_p95": 0.363334,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 166.353,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 166.4862705,
+      "warm_ms_p95": 171.027083,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 271.005958,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 271.852729,
+      "warm_ms_p95": 279.807375,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.369375,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.3581455,
+      "warm_ms_p95": 0.366625,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 185.989208,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 185.6503335,
+      "warm_ms_p95": 187.663875,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.039542,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 0.9760415,
+      "warm_ms_p95": 0.984625,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-default-1-a2": {
+    "initialization_ms": 48.678292,
+    "peak_rss_bytes": 95338496,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.390125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356521,
+      "warm_ms_p95": 0.373334,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 166.71175,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 166.434958,
+      "warm_ms_p95": 166.7635,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 271.520083,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 271.0998535,
+      "warm_ms_p95": 277.027083,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.37575,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358208,
+      "warm_ms_p95": 0.37025,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 185.26925,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 185.445917,
+      "warm_ms_p95": 186.381667,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.008625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 0.97725,
+      "warm_ms_p95": 1.003583,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-default-1-a3": {
+    "initialization_ms": 52.365833,
+    "peak_rss_bytes": 93208576,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.37075,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356354,
+      "warm_ms_p95": 0.37075,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 166.989917,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 166.74658349999999,
+      "warm_ms_p95": 170.411583,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 270.937333,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 271.879604,
+      "warm_ms_p95": 277.945792,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.395583,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358125,
+      "warm_ms_p95": 0.372958,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 185.896084,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 185.6856455,
+      "warm_ms_p95": 186.321958,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.011417,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 0.977917,
+      "warm_ms_p95": 0.990875,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a1": {
+    "initialization_ms": 52.575125,
+    "peak_rss_bytes": 90341376,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372458,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356417,
+      "warm_ms_p95": 0.364125,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 259.816917,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.76768749999997,
+      "warm_ms_p95": 257.984958,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 362.60125,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 362.49424999999997,
+      "warm_ms_p95": 370.487708,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.370083,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358208,
+      "warm_ms_p95": 0.372333,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.238292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 285.9386875,
+      "warm_ms_p95": 286.84275,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.999417,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.982687,
+      "warm_ms_p95": 2.008667,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a10": {
+    "initialization_ms": 50.148667,
+    "peak_rss_bytes": 98156544,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.3725,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356417,
+      "warm_ms_p95": 0.369,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.830625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 257.11147900000003,
+      "warm_ms_p95": 259.032041,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 360.6865,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 376.0317295,
+      "warm_ms_p95": 385.171875,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.37475,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358208,
+      "warm_ms_p95": 0.365292,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.85325,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 286.3976255,
+      "warm_ms_p95": 287.040458,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.014291,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9898125,
+      "warm_ms_p95": 2.021416,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a11": {
+    "initialization_ms": 52.871125,
+    "peak_rss_bytes": 89948160,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.373833,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356417,
+      "warm_ms_p95": 0.363708,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 269.833292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 268.268125,
+      "warm_ms_p95": 269.874291,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 364.060959,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 376.3628545,
+      "warm_ms_p95": 383.806417,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.376208,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358208,
+      "warm_ms_p95": 0.370625,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 297.514709,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 297.80275,
+      "warm_ms_p95": 298.599125,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.106959,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.077688,
+      "warm_ms_p95": 2.101708,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a2": {
+    "initialization_ms": 54.03,
+    "peak_rss_bytes": 90570752,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372084,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356459,
+      "warm_ms_p95": 0.362583,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.9095,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 257.1180625,
+      "warm_ms_p95": 258.380833,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 360.474291,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 361.320479,
+      "warm_ms_p95": 368.449,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.369458,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358125,
+      "warm_ms_p95": 0.361,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 287.834875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 286.0592915,
+      "warm_ms_p95": 287.32925,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.078542,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.0006045,
+      "warm_ms_p95": 2.019208,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a3": {
+    "initialization_ms": 51.859792,
+    "peak_rss_bytes": 91799552,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.373084,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.3574585,
+      "warm_ms_p95": 0.364208,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 258.336833,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 257.55064600000003,
+      "warm_ms_p95": 259.608083,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 364.446291,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 362.6571665,
+      "warm_ms_p95": 369.699625,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.370541,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358333,
+      "warm_ms_p95": 0.372167,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.982583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 286.3928545,
+      "warm_ms_p95": 288.012917,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.012875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9882084999999998,
+      "warm_ms_p95": 2.022084,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a4": {
+    "initialization_ms": 48.630083,
+    "peak_rss_bytes": 91258880,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372667,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356896,
+      "warm_ms_p95": 0.377833,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.067917,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 255.85000000000002,
+      "warm_ms_p95": 257.388125,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 362.114125,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 362.2717295,
+      "warm_ms_p95": 367.72225,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.377792,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.35831250000000003,
+      "warm_ms_p95": 0.372708,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 287.041333,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 285.8962295,
+      "warm_ms_p95": 286.486708,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.016916,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9749585,
+      "warm_ms_p95": 1.9925,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a5": {
+    "initialization_ms": 48.78025,
+    "peak_rss_bytes": 94699520,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.388041,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.35695849999999996,
+      "warm_ms_p95": 0.373958,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.049334,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.347354,
+      "warm_ms_p95": 258.667,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 361.241125,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 363.4169995,
+      "warm_ms_p95": 369.452208,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.37225,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.35825,
+      "warm_ms_p95": 0.365959,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.452,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 285.7802295,
+      "warm_ms_p95": 287.133333,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.013333,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9867915,
+      "warm_ms_p95": 2.0035,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a6": {
+    "initialization_ms": 52.742375,
+    "peak_rss_bytes": 90767360,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.375416,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.35739600000000005,
+      "warm_ms_p95": 0.396958,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 255.762625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.256521,
+      "warm_ms_p95": 256.8695,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 363.665875,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 362.0485625,
+      "warm_ms_p95": 367.046417,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.386916,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.3582295,
+      "warm_ms_p95": 0.370583,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.735375,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 285.7726045,
+      "warm_ms_p95": 289.797792,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.001916,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9803755,
+      "warm_ms_p95": 1.998792,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a7": {
+    "initialization_ms": 53.407041,
+    "peak_rss_bytes": 88145920,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372958,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356458,
+      "warm_ms_p95": 0.374583,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.110584,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.069125,
+      "warm_ms_p95": 257.073,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 360.020667,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 361.8173335,
+      "warm_ms_p95": 368.296792,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.371541,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358167,
+      "warm_ms_p95": 0.362875,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.240375,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 285.562125,
+      "warm_ms_p95": 286.155792,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.022292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9960005,
+      "warm_ms_p95": 2.021833,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a8": {
+    "initialization_ms": 52.403,
+    "peak_rss_bytes": 96960512,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.373792,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356521,
+      "warm_ms_p95": 0.378417,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 263.180292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.227875,
+      "warm_ms_p95": 258.038208,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 361.941333,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 362.650854,
+      "warm_ms_p95": 376.29075,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.376125,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.35825,
+      "warm_ms_p95": 0.375958,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 286.611083,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 286.4779585,
+      "warm_ms_p95": 290.994,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.013625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9872079999999999,
+      "warm_ms_p95": 2.008584,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-kr-1-a9": {
+    "initialization_ms": 52.6395,
+    "peak_rss_bytes": 92061696,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "kr",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372833,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356417,
+      "warm_ms_p95": 0.366541,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 257.6275,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.6129165,
+      "warm_ms_p95": 259.49025,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 360.459334,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 361.7499375,
+      "warm_ms_p95": 368.255917,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.381167,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.3581875,
+      "warm_ms_p95": 0.362958,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 287.406625,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 286.2572495,
+      "warm_ms_p95": 287.885167,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.025834,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.9949789999999998,
+      "warm_ms_p95": 2.022875,
+      "warmups": 2
+     }
+    }
+   }
+  },
+  "load": [
+   "v030-default-1-a1 start 2026-12-11T18:32:45Z  3:32  up 4 days, 1 min, 1 user, load averages: 1.95 1.78 1.64",
+   "v030-default-1-a1 end 2026-12-11T18:33:02Z  3:33  up 4 days, 1 min, 1 user, load averages: 2.12 1.83 1.66",
+   "v04-default-1-a1 start 2026-12-11T18:33:12Z  3:33  up 4 days, 1 min, 1 user, load averages: 1.94 1.80 1.65",
+   "v04-default-1-a1 end 2026-12-11T18:33:27Z  3:33  up 4 days, 2 mins, 1 user, load averages: 2.25 1.87 1.68",
+   "v030-default-1-a2 start 2026-12-11T18:33:42Z  3:33  up 4 days, 2 mins, 1 user, load averages: 1.97 1.83 1.67",
+   "v030-default-1-a2 end 2026-12-11T18:34:00Z  3:34  up 4 days, 2 mins, 1 user, load averages: 1.98 1.84 1.67",
+   "v04-default-1-a2 start 2026-12-11T18:34:00Z  3:34  up 4 days, 2 mins, 1 user, load averages: 1.98 1.84 1.67",
+   "v04-default-1-a2 end 2026-12-11T18:34:14Z  3:34  up 4 days, 2 mins, 1 user, load averages: 2.20 1.89 1.69",
+   "v030-default-1-a3 start 2026-12-11T18:34:29Z  3:34  up 4 days, 3 mins, 1 user, load averages: 2.00 1.86 1.69",
+   "v030-default-1-a3 end 2026-12-11T18:34:47Z  3:34  up 4 days, 3 mins, 1 user, load averages: 2.07 1.89 1.70",
+   "v04-default-1-a3 start 2026-12-11T18:34:52Z  3:34  up 4 days, 3 mins, 1 user, load averages: 1.98 1.87 1.69",
+   "v04-default-1-a3 end 2026-12-11T18:35:07Z  3:35  up 4 days, 3 mins, 1 user, load averages: 2.13 1.91 1.71",
+   "v030-default-1-a4 start 2026-12-11T18:35:17Z  3:35  up 4 days, 3 mins, 1 user, load averages: 1.96 1.88 1.70",
+   "v030-default-1-a4 end 2026-12-11T18:35:34Z  3:35  up 4 days, 4 mins, 1 user, load averages: 1.97 1.89 1.70",
+   "v04-default-1-a4 start 2026-12-11T18:35:34Z  3:35  up 4 days, 4 mins, 1 user, load averages: 1.97 1.89 1.70",
+   "v04-default-1-a4 end 2026-12-11T18:35:49Z  3:35  up 4 days, 4 mins, 1 user, load averages: 1.97 1.89 1.71",
+   "v030-kr-1-a1 start 2026-12-11T18:35:49Z  3:35  up 4 days, 4 mins, 1 user, load averages: 1.97 1.89 1.71",
+   "v030-kr-1-a1 end 2026-12-11T18:36:26Z  3:36  up 4 days, 5 mins, 1 user, load averages: 2.12 1.93 1.73",
+   "v04-kr-1-a1 start 2026-12-11T18:37:41Z  3:37  up 4 days, 6 mins, 1 user, load averages: 2.00 2.00 1.78",
+   "v04-kr-1-a1 end 2026-12-11T18:38:02Z  3:38  up 4 days, 6 mins, 1 user, load averages: 2.00 2.00 1.78",
+   "v030-kr-1-a2 start 2026-12-11T18:38:02Z  3:38  up 4 days, 6 mins, 1 user, load averages: 2.00 2.00 1.78",
+   "v030-kr-1-a2 end 2026-12-11T18:38:39Z  3:38  up 4 days, 7 mins, 1 user, load averages: 2.27 2.06 1.81",
+   "v04-kr-1-a2 start 2026-12-11T18:38:54Z  3:38  up 4 days, 7 mins, 1 user, load averages: 1.99 2.01 1.80",
+   "v04-kr-1-a2 end 2026-12-11T18:39:15Z  3:39  up 4 days, 7 mins, 1 user, load averages: 2.26 2.07 1.82",
+   "v030-kr-1-a3 start 2026-12-11T18:39:31Z  3:39  up 4 days, 8 mins, 1 user, load averages: 1.98 2.02 1.81",
+   "v030-kr-1-a3 end 2026-12-11T18:40:07Z  3:40  up 4 days, 8 mins, 1 user, load averages: 2.15 2.05 1.83",
+   "v04-kr-1-a3 start 2026-12-11T18:40:17Z  3:40  up 4 days, 8 mins, 1 user, load averages: 1.97 2.01 1.82",
+   "v04-kr-1-a3 end 2026-12-11T18:40:39Z  3:40  up 4 days, 9 mins, 1 user, load averages: 2.04 2.03 1.83",
+   "v030-kr-1-a4 start 2026-12-11T18:40:44Z  3:40  up 4 days, 9 mins, 1 user, load averages: 1.96 2.01 1.82",
+   "v030-kr-1-a4 end 2026-12-11T18:41:21Z  3:41  up 4 days, 10 mins, 1 user, load averages: 2.24 2.08 1.86",
+   "v04-kr-1-a4 start 2026-12-11T18:41:36Z  3:41  up 4 days, 10 mins, 1 user, load averages: 1.96 2.03 1.84",
+   "v04-kr-1-a4 end 2026-12-11T18:41:57Z  3:41  up 4 days, 10 mins, 1 user, load averages: 1.97 2.03 1.84",
+   "v030-kr-1-a5 start 2026-12-11T18:41:57Z  3:41  up 4 days, 10 mins, 1 user, load averages: 1.97 2.03 1.84",
+   "v030-kr-1-a5 end 2026-12-11T18:42:34Z  3:42  up 4 days, 11 mins, 1 user, load averages: 1.98 2.02 1.85",
+   "v04-kr-1-a5 start 2026-12-11T18:42:34Z  3:42  up 4 days, 11 mins, 1 user, load averages: 1.98 2.02 1.85",
+   "v04-kr-1-a5 end 2026-12-11T18:42:55Z  3:42  up 4 days, 11 mins, 1 user, load averages: 3.80 2.48 2.02",
+   "v030-kr-1-a6 start 2026-12-11T18:45:25Z  3:45  up 4 days, 14 mins, 1 user, load averages: 1.95 2.22 1.98",
+   "v030-kr-1-a6 end 2026-12-11T18:46:03Z  3:46  up 4 days, 14 mins, 1 user, load averages: 2.08 2.22 1.99",
+   "v04-kr-1-a6 start 2026-12-11T18:46:08Z  3:46  up 4 days, 14 mins, 1 user, load averages: 1.99 2.20 1.99",
+   "v04-kr-1-a6 end 2026-12-11T18:46:29Z  3:46  up 4 days, 15 mins, 1 user, load averages: 2.13 2.22 2.00",
+   "v030-kr-1-a7 start 2026-12-11T18:46:39Z  3:46  up 4 days, 15 mins, 1 user, load averages: 1.96 2.18 1.99",
+   "v030-kr-1-a7 end 2026-12-11T18:47:16Z  3:47  up 4 days, 15 mins, 1 user, load averages: 2.20 2.22 2.01",
+   "v04-kr-1-a7 start 2026-12-11T18:47:31Z  3:47  up 4 days, 16 mins, 1 user, load averages: 1.93 2.16 1.99",
+   "v04-kr-1-a7 end 2026-12-11T18:47:52Z  3:47  up 4 days, 16 mins, 1 user, load averages: 1.95 2.15 1.99",
+   "v030-kr-1-a8 start 2026-12-11T18:47:52Z  3:47  up 4 days, 16 mins, 1 user, load averages: 1.95 2.15 1.99",
+   "v030-kr-1-a8 end 2026-12-11T18:48:29Z  3:48  up 4 days, 17 mins, 1 user, load averages: 2.14 2.17 2.00",
+   "v04-kr-1-a8 start 2026-12-11T18:48:49Z  3:48  up 4 days, 17 mins, 1 user, load averages: 2.00 2.14 2.00",
+   "v04-kr-1-a8 end 2026-12-11T18:49:10Z  3:49  up 4 days, 17 mins, 1 user, load averages: 2.00 2.13 2.00",
+   "v030-kr-1-a9 start 2026-12-11T18:49:10Z  3:49  up 4 days, 17 mins, 1 user, load averages: 2.00 2.13 2.00",
+   "v030-kr-1-a9 end 2026-12-11T18:49:47Z  3:49  up 4 days, 18 mins, 1 user, load averages: 2.67 2.29 2.06",
+   "v04-kr-1-a9 start 2026-12-11T18:50:27Z  3:50  up 4 days, 19 mins, 1 user, load averages: 1.98 2.16 2.02",
+   "v04-kr-1-a9 end 2026-12-11T18:50:48Z  3:50  up 4 days, 19 mins, 1 user, load averages: 2.19 2.19 2.03",
+   "v030-kr-1-a10 start 2026-12-11T18:51:03Z  3:51  up 4 days, 19 mins, 1 user, load averages: 1.93 2.13 2.02",
+   "v030-kr-1-a10 end 2026-12-11T18:51:40Z  3:51  up 4 days, 20 mins, 1 user, load averages: 2.30 2.21 2.05",
+   "v04-kr-1-a10 start 2026-12-11T18:52:01Z  3:52  up 4 days, 20 mins, 1 user, load averages: 2.00 2.15 2.03",
+   "v04-kr-1-a10 end 2026-12-11T18:52:22Z  3:52  up 4 days, 21 mins, 1 user, load averages: 2.36 2.22 2.05",
+   "v030-kr-1-a11 start 2026-12-11T18:54:43Z  3:54  up 4 days, 23 mins, 1 user, load averages: 1.98 2.18 2.07",
+   "v030-kr-1-a11 end 2026-12-11T18:55:19Z  3:55  up 4 days, 23 mins, 1 user, load averages: 2.03 2.17 2.07",
+   "v04-kr-1-a11 start 2026-12-11T18:55:24Z  3:55  up 4 days, 24 mins, 1 user, load averages: 1.95 2.16 2.06",
+   "v04-kr-1-a11 end 2026-12-11T18:55:46Z  3:55  up 4 days, 24 mins, 1 user, load averages: 2.33 2.22 2.09"
+  ],
+  "runs": {
+   "v030-default-1": {
+    "initialization_ms": 39.714625,
+    "peak_rss_bytes": 56721408,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.127125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 5.0317295,
+      "warm_ms_p95": 5.114125,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 236.289708,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 236.976792,
+      "warm_ms_p95": 238.457458,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.006083,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 246.039125,
+      "warm_ms_p95": 250.9675,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 5.093792,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 5.0765205,
+      "warm_ms_p95": 5.127833,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 237.521583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 236.457813,
+      "warm_ms_p95": 236.813417,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.93175,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 1.918188,
+      "warm_ms_p95": 1.94,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-default-1": {
+    "initialization_ms": 48.748917,
+    "peak_rss_bytes": 81969152,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "default",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.371542,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356459,
+      "warm_ms_p95": 0.370208,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 166.638667,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 166.4516665,
+      "warm_ms_p95": 167.060167,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 271.014084,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 271.86075,
+      "warm_ms_p95": 278.486667,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.371541,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.35820850000000004,
+      "warm_ms_p95": 0.369458,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 186.108667,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 185.84525000000002,
+      "warm_ms_p95": 189.613125,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 1.039458,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 0.9765415,
+      "warm_ms_p95": 0.990625,
+      "warmups": 2
+     }
+    }
+   }
+  }
+ },
+ "gate": {
+  "end_max_one_minute_load": 2.5,
+  "start_max_one_minute_load": 2.0
+ },
+ "load": [
+  "v030-default-1-a1 start 2026-12-11T18:57:02Z  3:57  up 4 days, 25 mins, 1 user, load averages: 1.88 2.13 2.07",
+  "v030-default-1-a1 end 2026-12-11T18:57:19Z  3:57  up 4 days, 25 mins, 1 user, load averages: 1.98 2.14 2.07",
+  "v04-default-1-a1 start 2026-12-11T18:57:19Z  3:57  up 4 days, 25 mins, 1 user, load averages: 1.98 2.14 2.07",
+  "v04-default-1-a1 end 2026-12-11T18:57:34Z  3:57  up 4 days, 26 mins, 1 user, load averages: 1.98 2.13 2.07",
+  "v030-kr-1-a1 start 2026-12-11T18:57:34Z  3:57  up 4 days, 26 mins, 1 user, load averages: 1.98 2.13 2.07",
+  "v030-kr-1-a1 end 2026-12-11T18:58:11Z  3:58  up 4 days, 26 mins, 1 user, load averages: 2.20 2.18 2.09",
+  "v04-kr-1-a1 start 2026-12-11T18:58:26Z  3:58  up 4 days, 27 mins, 1 user, load averages: 1.93 2.12 2.07",
+  "v04-kr-1-a1 end 2026-12-11T18:58:47Z  3:58  up 4 days, 27 mins, 1 user, load averages: 1.95 2.11 2.06",
+  "v030-us-1-a1 start 2026-12-11T18:58:47Z  3:58  up 4 days, 27 mins, 1 user, load averages: 1.95 2.11 2.06",
+  "v030-us-1-a1 end 2026-12-11T18:59:27Z  3:59  up 4 days, 28 mins, 1 user, load averages: 1.97 2.09 2.06",
+  "v04-us-1-a1 start 2026-12-11T18:59:27Z  3:59  up 4 days, 28 mins, 1 user, load averages: 1.97 2.09 2.06",
+  "v04-us-1-a1 end 2026-12-11T18:59:47Z  3:59  up 4 days, 28 mins, 1 user, load averages: 2.47 2.20 2.10",
+  "v030-multi-1-a1 start 2026-12-11T19:00:57Z  4:00  up 4 days, 29 mins, 1 user, load averages: 1.98 2.11 2.07",
+  "v030-multi-1-a1 end 2026-12-11T19:02:00Z  4:02  up 4 days, 30 mins, 1 user, load averages: 2.02 2.10 2.07",
+  "v04-multi-1-a1 start 2026-12-11T19:02:05Z  4:02  up 4 days, 30 mins, 1 user, load averages: 1.94 2.08 2.06",
+  "v04-multi-1-a1 end 2026-12-11T19:02:35Z  4:02  up 4 days, 31 mins, 1 user, load averages: 2.02 2.09 2.07",
+  "v04-default-2-a1 start 2026-12-11T19:04:05Z  4:04  up 4 days, 32 mins, 1 user, load averages: 1.93 2.20 2.12",
+  "v04-default-2-a1 end 2026-12-11T19:04:20Z  4:04  up 4 days, 32 mins, 1 user, load averages: 2.34 2.27 2.15",
+  "v030-default-2-a1 start 2026-12-11T19:04:40Z  4:04  up 4 days, 33 mins, 1 user, load averages: 1.96 2.19 2.12",
+  "v030-default-2-a1 end 2026-12-11T19:04:58Z  4:04  up 4 days, 33 mins, 1 user, load averages: 1.96 2.18 2.12",
+  "v04-kr-2-a1 start 2026-12-11T19:04:58Z  4:04  up 4 days, 33 mins, 1 user, load averages: 1.96 2.18 2.12",
+  "v04-kr-2-a1 end 2026-12-11T19:05:19Z  4:05  up 4 days, 33 mins, 1 user, load averages: 2.05 2.18 2.12",
+  "v030-kr-2-a1 start 2026-12-11T19:05:24Z  4:05  up 4 days, 34 mins, 1 user, load averages: 1.96 2.16 2.11",
+  "v030-kr-2-a1 end 2026-12-11T19:06:01Z  4:06  up 4 days, 34 mins, 1 user, load averages: 2.18 2.19 2.12",
+  "v04-us-2-a1 start 2026-12-11T19:06:26Z  4:06  up 4 days, 35 mins, 1 user, load averages: 1.98 2.14 2.11",
+  "v04-us-2-a1 end 2026-12-11T19:06:46Z  4:06  up 4 days, 35 mins, 1 user, load averages: 1.98 2.13 2.10",
+  "v030-us-2-a1 start 2026-12-11T19:06:46Z  4:06  up 4 days, 35 mins, 1 user, load averages: 1.98 2.13 2.10",
+  "v030-us-2-a1 end 2026-12-11T19:07:26Z  4:07  up 4 days, 36 mins, 1 user, load averages: 2.05 2.13 2.10",
+  "v04-multi-2-a1 start 2026-12-11T19:07:31Z  4:07  up 4 days, 36 mins, 1 user, load averages: 1.96 2.11 2.09",
+  "v04-multi-2-a1 end 2026-12-11T19:08:01Z  4:08  up 4 days, 36 mins, 1 user, load averages: 2.05 2.11 2.09",
+  "v030-multi-2-a1 start 2026-12-11T19:08:06Z  4:08  up 4 days, 36 mins, 1 user, load averages: 1.97 2.10 2.09",
+  "v030-multi-2-a1 end 2026-12-11T19:09:09Z  4:09  up 4 days, 37 mins, 1 user, load averages: 2.25 2.14 2.10",
+  "v030-default-3-a1 start 2026-12-11T19:09:29Z  4:09  up 4 days, 38 mins, 1 user, load averages: 1.97 2.08 2.08",
+  "v030-default-3-a1 end 2026-12-11T19:09:46Z  4:09  up 4 days, 38 mins, 1 user, load averages: 1.98 2.07 2.08",
+  "v04-default-3-a1 start 2026-12-11T19:09:46Z  4:09  up 4 days, 38 mins, 1 user, load averages: 1.98 2.07 2.08",
+  "v04-default-3-a1 end 2026-12-11T19:10:01Z  4:10  up 4 days, 38 mins, 1 user, load averages: 1.98 2.07 2.07",
+  "v030-kr-3-a1 start 2026-12-11T19:10:01Z  4:10  up 4 days, 38 mins, 1 user, load averages: 1.98 2.07 2.07",
+  "v030-kr-3-a1 end 2026-12-11T19:10:38Z  4:10  up 4 days, 39 mins, 1 user, load averages: 1.99 2.06 2.07",
+  "v04-kr-3-a1 start 2026-12-11T19:10:38Z  4:10  up 4 days, 39 mins, 1 user, load averages: 1.99 2.06 2.07",
+  "v04-kr-3-a1 end 2026-12-11T19:10:59Z  4:10  up 4 days, 39 mins, 1 user, load averages: 1.99 2.05 2.07",
+  "v030-us-3-a1 start 2026-12-11T19:10:59Z  4:10  up 4 days, 39 mins, 1 user, load averages: 1.99 2.05 2.07",
+  "v030-us-3-a1 end 2026-12-11T19:11:39Z  4:11  up 4 days, 40 mins, 1 user, load averages: 2.04 2.06 2.07",
+  "v04-us-3-a1 start 2026-12-11T19:12:14Z  4:12  up 4 days, 40 mins, 1 user, load averages: 1.97 2.06 2.07",
+  "v04-us-3-a1 end 2026-12-11T19:12:34Z  4:12  up 4 days, 41 mins, 1 user, load averages: 2.11 2.09 2.08",
+  "v030-multi-3-a1 start 2026-12-11T19:12:49Z  4:12  up 4 days, 41 mins, 1 user, load averages: 1.93 2.05 2.07",
+  "v030-multi-3-a1 end 2026-12-11T19:13:52Z  4:13  up 4 days, 42 mins, 1 user, load averages: 2.32 2.16 2.10",
+  "v04-multi-3-a1 start 2026-12-11T19:14:12Z  4:14  up 4 days, 42 mins, 1 user, load averages: 1.94 2.08 2.08",
+  "v04-multi-3-a1 end 2026-12-11T19:14:43Z  4:14  up 4 days, 43 mins, 1 user, load averages: 2.59 2.23 2.13",
+  "v030-multi-3-a2 start 2026-12-11T19:15:34Z  4:15  up 4 days, 44 mins, 1 user, load averages: 1.94 2.11 2.09",
+  "v030-multi-3-a2 end 2026-12-11T19:16:37Z  4:16  up 4 days, 45 mins, 1 user, load averages: 2.14 2.15 2.10",
+  "v04-multi-3-a2 start 2026-12-11T19:16:47Z  4:16  up 4 days, 45 mins, 1 user, load averages: 1.97 2.11 2.09",
+  "v04-multi-3-a2 end 2026-12-11T19:17:17Z  4:17  up 4 days, 45 mins, 1 user, load averages: 2.20 2.16 2.10",
+  "v04-default-4-a1 start 2026-12-11T19:19:22Z  4:19  up 4 days, 48 mins, 1 user, load averages: 1.96 2.21 2.14",
+  "v04-default-4-a1 end 2026-12-11T19:19:37Z  4:19  up 4 days, 48 mins, 1 user, load averages: 3.37 2.51 2.25",
+  "v030-default-4-a1 start 2026-12-11T19:20:47Z  4:20  up 4 days, 49 mins, 1 user, load averages: 1.98 2.27 2.18",
+  "v030-default-4-a1 end 2026-12-11T19:21:05Z  4:21  up 4 days, 49 mins, 1 user, load averages: 1.98 2.26 2.18",
+  "v04-default-4-a2 start 2026-12-11T19:21:05Z  4:21  up 4 days, 49 mins, 1 user, load averages: 1.98 2.26 2.18",
+  "v04-default-4-a2 end 2026-12-11T19:21:20Z  4:21  up 4 days, 49 mins, 1 user, load averages: 1.99 2.25 2.17",
+  "v030-default-4-a2 start 2026-12-11T19:21:20Z  4:21  up 4 days, 49 mins, 1 user, load averages: 1.99 2.25 2.17",
+  "v030-default-4-a2 end 2026-12-11T19:21:37Z  4:21  up 4 days, 50 mins, 1 user, load averages: 1.99 2.23 2.17",
+  "v04-kr-4-a1 start 2026-12-11T19:21:37Z  4:21  up 4 days, 50 mins, 1 user, load averages: 1.99 2.23 2.17",
+  "v04-kr-4-a1 end 2026-12-11T19:21:58Z  4:21  up 4 days, 50 mins, 1 user, load averages: 2.15 2.25 2.17",
+  "v030-kr-4-a1 start 2026-12-11T19:22:08Z  4:22  up 4 days, 50 mins, 1 user, load averages: 1.97 2.21 2.16",
+  "v030-kr-4-a1 end 2026-12-11T19:22:45Z  4:22  up 4 days, 51 mins, 1 user, load averages: 2.12 2.21 2.16",
+  "v04-us-4-a1 start 2026-12-11T19:23:00Z  4:23  up 4 days, 51 mins, 1 user, load averages: 1.94 2.17 2.15",
+  "v04-us-4-a1 end 2026-12-11T19:23:21Z  4:23  up 4 days, 52 mins, 1 user, load averages: 2.18 2.21 2.16",
+  "v030-us-4-a1 start 2026-12-11T19:24:21Z  4:24  up 4 days, 53 mins, 1 user, load averages: 1.99 2.16 2.15",
+  "v030-us-4-a1 end 2026-12-11T19:25:01Z  4:25  up 4 days, 53 mins, 1 user, load averages: 1.99 2.14 2.14",
+  "v04-multi-4-a1 start 2026-12-11T19:25:01Z  4:25  up 4 days, 53 mins, 1 user, load averages: 1.99 2.14 2.14",
+  "v04-multi-4-a1 end 2026-12-11T19:25:31Z  4:25  up 4 days, 54 mins, 1 user, load averages: 1.99 2.12 2.14",
+  "v030-multi-4-a1 start 2026-12-11T19:25:31Z  4:25  up 4 days, 54 mins, 1 user, load averages: 1.99 2.12 2.14",
+  "v030-multi-4-a1 end 2026-12-11T19:26:34Z  4:26  up 4 days, 55 mins, 1 user, load averages: 2.88 2.37 2.23",
+  "v04-multi-4-a2 start 2026-12-11T19:27:54Z  4:27  up 4 days, 56 mins, 1 user, load averages: 1.99 2.20 2.17",
+  "v04-multi-4-a2 end 2026-12-11T19:28:24Z  4:28  up 4 days, 57 mins, 1 user, load averages: 2.24 2.25 2.19",
+  "v030-multi-4-a2 start 2026-12-11T19:28:39Z  4:28  up 4 days, 57 mins, 1 user, load averages: 1.97 2.19 2.17",
+  "v030-multi-4-a2 end 2026-12-11T19:29:42Z  4:29  up 4 days, 58 mins, 1 user, load averages: 1.99 2.15 2.15"
+ ],
+ "runs": {
+  "v030-default-1": {
+   "initialization_ms": 35.618625,
+   "peak_rss_bytes": 54050816,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.12875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 5.0676665,
+     "warm_ms_p95": 5.265542,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 239.238042,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 237.4104165,
+     "warm_ms_p95": 238.600083,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 261.285667,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 247.02854150000002,
+     "warm_ms_p95": 251.751917,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.034625,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 5.276146000000001,
+     "warm_ms_p95": 5.539125,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 237.289,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 236.7074165,
+     "warm_ms_p95": 237.034834,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.927083,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.9232495,
+     "warm_ms_p95": 1.954208,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-default-2": {
+   "initialization_ms": 37.646166,
+   "peak_rss_bytes": 55312384,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.134833,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 5.0644375,
+     "warm_ms_p95": 5.117167,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 236.261375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 237.0155,
+     "warm_ms_p95": 238.25775,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 245.660416,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 245.7463125,
+     "warm_ms_p95": 250.675958,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.164792,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 5.0468545,
+     "warm_ms_p95": 5.110583,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 238.351833,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 236.28197899999998,
+     "warm_ms_p95": 239.351208,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.011542,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.011312,
+     "warm_ms_p95": 2.049916,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-default-3": {
+   "initialization_ms": 39.559625,
+   "peak_rss_bytes": 57458688,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.109625,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 5.0710005,
+     "warm_ms_p95": 5.141833,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 235.406083,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 235.5865625,
+     "warm_ms_p95": 236.434291,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 245.863125,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 246.0409785,
+     "warm_ms_p95": 250.638625,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.16875,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 5.038562000000001,
+     "warm_ms_p95": 5.096875,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 236.735167,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 236.0164585,
+     "warm_ms_p95": 236.987583,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.9155,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.913771,
+     "warm_ms_p95": 1.932667,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-default-4": {
+   "initialization_ms": 35.713041,
+   "peak_rss_bytes": 55230464,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.02725,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 5.0652705000000005,
+     "warm_ms_p95": 5.170208,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 236.71,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 236.720417,
+     "warm_ms_p95": 238.037083,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 246.273291,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 246.13177050000002,
+     "warm_ms_p95": 250.489584,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 5.056209,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 5.0361460000000005,
+     "warm_ms_p95": 5.087708,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 236.7265,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 236.13970849999998,
+     "warm_ms_p95": 236.799166,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.911459,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.903896,
+     "warm_ms_p95": 1.923791,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-kr-1": {
+   "initialization_ms": 35.51525,
+   "peak_rss_bytes": 62570496,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 97.000625,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 97.089875,
+     "warm_ms_p95": 97.665084,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 313.762291,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 312.40839600000004,
+     "warm_ms_p95": 312.930708,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 385.042209,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 381.563125,
+     "warm_ms_p95": 388.716208,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 97.205875,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 97.129854,
+     "warm_ms_p95": 97.905958,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 299.8705,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 297.7656045,
+     "warm_ms_p95": 299.092291,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.050417,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.876938,
+     "warm_ms_p95": 2.983791,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-kr-2": {
+   "initialization_ms": 38.722417,
+   "peak_rss_bytes": 63143936,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 96.754666,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 96.98375,
+     "warm_ms_p95": 97.890708,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 313.513291,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 313.483521,
+     "warm_ms_p95": 314.301125,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 381.642875,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 381.0757705,
+     "warm_ms_p95": 385.604333,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 97.096833,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 96.967104,
+     "warm_ms_p95": 97.520458,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 298.869042,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 297.865854,
+     "warm_ms_p95": 298.248666,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.877917,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.8868125,
+     "warm_ms_p95": 2.930709,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-kr-3": {
+   "initialization_ms": 35.305167,
+   "peak_rss_bytes": 65437696,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 96.809875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 96.96335450000001,
+     "warm_ms_p95": 97.720084,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 312.425917,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 312.98114599999997,
+     "warm_ms_p95": 313.977042,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 381.274,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 381.55070850000004,
+     "warm_ms_p95": 386.375917,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 96.930291,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 96.95362499999999,
+     "warm_ms_p95": 98.034583,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 298.908375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 297.996708,
+     "warm_ms_p95": 298.577625,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.909375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.878104,
+     "warm_ms_p95": 2.9085,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-kr-4": {
+   "initialization_ms": 39.791166,
+   "peak_rss_bytes": 63324160,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 96.888709,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 97.064854,
+     "warm_ms_p95": 97.349208,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 312.162083,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 312.637437,
+     "warm_ms_p95": 313.622417,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 381.643167,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 380.768188,
+     "warm_ms_p95": 386.084542,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 97.192959,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 97.01189600000001,
+     "warm_ms_p95": 97.30825,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 298.620125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 297.9232495,
+     "warm_ms_p95": 302.371708,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.901709,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.8760000000000003,
+     "warm_ms_p95": 3.097583,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-1": {
+   "initialization_ms": 40.742042,
+   "peak_rss_bytes": 63586304,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.920208,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.74341650000002,
+     "warm_ms_p95": 216.830959,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 469.860083,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 468.3511045,
+     "warm_ms_p95": 469.526167,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 518.079459,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 520.0620624999999,
+     "warm_ms_p95": 525.542708,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 210.0185,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.43462449999998,
+     "warm_ms_p95": 211.493875,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 441.889708,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 440.41043749999994,
+     "warm_ms_p95": 443.141917,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.067667,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.046667,
+     "warm_ms_p95": 5.074167,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-2": {
+   "initialization_ms": 39.525959,
+   "peak_rss_bytes": 66256896,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.731375,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.253792,
+     "warm_ms_p95": 210.095959,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 466.704125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 466.856646,
+     "warm_ms_p95": 470.459833,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 519.583917,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 519.4816665,
+     "warm_ms_p95": 523.570083,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.959417,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.477813,
+     "warm_ms_p95": 210.275,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 440.4985,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 439.5955625,
+     "warm_ms_p95": 440.658958,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.089583,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.046063,
+     "warm_ms_p95": 5.111291,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-3": {
+   "initialization_ms": 38.95925,
+   "peak_rss_bytes": 68354048,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.837875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.647729,
+     "warm_ms_p95": 210.616834,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 467.152791,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 467.8473335,
+     "warm_ms_p95": 472.383334,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 522.844208,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 520.1606875,
+     "warm_ms_p95": 538.042167,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.818834,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.788646,
+     "warm_ms_p95": 210.928625,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 440.756917,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 440.2658335,
+     "warm_ms_p95": 441.255459,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.083875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.041854,
+     "warm_ms_p95": 5.084083,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-multi-4": {
+   "initialization_ms": 39.194208,
+   "peak_rss_bytes": 65716224,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 209.19475,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 209.33920799999999,
+     "warm_ms_p95": 210.288625,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 467.283917,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 467.94987549999996,
+     "warm_ms_p95": 469.784333,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 518.950583,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 519.1527915,
+     "warm_ms_p95": 522.678375,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 210.799,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 209.40175,
+     "warm_ms_p95": 210.59225,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 440.378792,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 439.6520835,
+     "warm_ms_p95": 440.925834,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 5.053875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 5.0364995,
+     "warm_ms_p95": 5.059333,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-us-1": {
+   "initialization_ms": 35.733959,
+   "peak_rss_bytes": 64372736,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.4355,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 147.2868125,
+     "warm_ms_p95": 150.369,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 247.114125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 246.76860399999998,
+     "warm_ms_p95": 247.738166,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 333.40875,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 333.2704995,
+     "warm_ms_p95": 337.571417,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.040084,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 147.293917,
+     "warm_ms_p95": 151.433042,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 224.964833,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 225.83100050000002,
+     "warm_ms_p95": 229.375625,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.870041,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.8100835,
+     "warm_ms_p95": 2.861666,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-us-2": {
+   "initialization_ms": 35.43575,
+   "peak_rss_bytes": 63619072,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.558375,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 147.48752100000002,
+     "warm_ms_p95": 148.552292,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 246.674958,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 246.5268125,
+     "warm_ms_p95": 247.144584,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 333.054875,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 332.632875,
+     "warm_ms_p95": 338.652375,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.564291,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 147.64656250000002,
+     "warm_ms_p95": 153.370125,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 225.972916,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 225.5440415,
+     "warm_ms_p95": 226.561167,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.880208,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.8012085,
+     "warm_ms_p95": 2.822292,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-us-3": {
+   "initialization_ms": 37.458709,
+   "peak_rss_bytes": 64798720,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 153.047167,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 147.36404149999998,
+     "warm_ms_p95": 154.439125,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 246.934916,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 246.06314600000002,
+     "warm_ms_p95": 246.702042,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 332.475083,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 331.75716650000004,
+     "warm_ms_p95": 336.977084,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.509333,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 147.22022900000002,
+     "warm_ms_p95": 148.397542,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 224.710208,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 224.7930205,
+     "warm_ms_p95": 225.467667,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.860834,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.805021,
+     "warm_ms_p95": 2.825,
+     "warmups": 2
+    }
+   }
+  },
+  "v030-us-4": {
+   "initialization_ms": 38.680667,
+   "peak_rss_bytes": 63356928,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "DetectionPolicy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.07425,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 147.35110400000002,
+     "warm_ms_p95": 148.117958,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 246.85325,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 246.6971455,
+     "warm_ms_p95": 247.465542,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 331.937542,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 332.0473955,
+     "warm_ms_p95": 336.84,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 147.868417,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 147.5999165,
+     "warm_ms_p95": 148.99375,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 225.463541,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 225.404542,
+     "warm_ms_p95": 225.91,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.840125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.8219374999999998,
+     "warm_ms_p95": 2.852667,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-default-1": {
+   "initialization_ms": 49.867125,
+   "peak_rss_bytes": 88883200,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.37475,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356375,
+     "warm_ms_p95": 0.376458,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 166.402666,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 166.614521,
+     "warm_ms_p95": 167.634958,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 271.911,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 271.427146,
+     "warm_ms_p95": 277.943541,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370625,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.3581875,
+     "warm_ms_p95": 0.372,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 185.569625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 185.9235835,
+     "warm_ms_p95": 189.107459,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.026458,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 0.979063,
+     "warm_ms_p95": 1.009875,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-default-2": {
+   "initialization_ms": 53.35825,
+   "peak_rss_bytes": 90374144,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.379292,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3565,
+     "warm_ms_p95": 0.368458,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 166.474042,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 166.07470849999999,
+     "warm_ms_p95": 166.7895,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 269.851333,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 272.2331875,
+     "warm_ms_p95": 277.55975,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.37,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.35820850000000004,
+     "warm_ms_p95": 0.372542,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 185.252875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 185.338,
+     "warm_ms_p95": 185.639916,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.013583,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 0.9780629999999999,
+     "warm_ms_p95": 0.991834,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-default-3": {
+   "initialization_ms": 49.734292,
+   "peak_rss_bytes": 95076352,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.372625,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356416,
+     "warm_ms_p95": 0.363334,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 166.793459,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 166.5581875,
+     "warm_ms_p95": 166.931167,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 270.881083,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 271.429896,
+     "warm_ms_p95": 277.584292,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370916,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358125,
+     "warm_ms_p95": 0.360333,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 185.378583,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 185.5166465,
+     "warm_ms_p95": 185.977,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.010708,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 0.980125,
+     "warm_ms_p95": 0.992375,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-default-4": {
+   "initialization_ms": 49.570541,
+   "peak_rss_bytes": 96894976,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "default",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.371333,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.373291,
+     "warm_ms_p95": 0.47325,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 167.08475,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 165.92725000000002,
+     "warm_ms_p95": 168.034375,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 272.291375,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 272.7075415,
+     "warm_ms_p95": 291.993625,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.399833,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.3819375,
+     "warm_ms_p95": 0.569,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 185.156167,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 185.22860400000002,
+     "warm_ms_p95": 185.881625,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 1.013875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 0.9825625,
+     "warm_ms_p95": 0.996208,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-kr-1": {
+   "initialization_ms": 53.58325,
+   "peak_rss_bytes": 97370112,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.39075,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356375,
+     "warm_ms_p95": 0.358208,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 255.981,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 256.6376245,
+     "warm_ms_p95": 257.664292,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 361.53825,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 361.20635400000003,
+     "warm_ms_p95": 367.367125,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370083,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358209,
+     "warm_ms_p95": 0.374208,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 286.072792,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 286.058083,
+     "warm_ms_p95": 289.030833,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.018375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.9890210000000002,
+     "warm_ms_p95": 2.009333,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-kr-2": {
+   "initialization_ms": 50.035833,
+   "peak_rss_bytes": 98697216,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.382708,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.357083,
+     "warm_ms_p95": 0.365709,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 256.068125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 256.295604,
+     "warm_ms_p95": 256.943375,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 362.9995,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 363.241437,
+     "warm_ms_p95": 369.523791,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370084,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358854,
+     "warm_ms_p95": 0.375416,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 286.770709,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 286.272583,
+     "warm_ms_p95": 287.441084,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.025084,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.9822915,
+     "warm_ms_p95": 1.9995,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-kr-3": {
+   "initialization_ms": 49.731291,
+   "peak_rss_bytes": 91471872,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.373708,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356458,
+     "warm_ms_p95": 0.366125,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 256.181042,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 256.63800000000003,
+     "warm_ms_p95": 257.421833,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 361.399583,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 361.863479,
+     "warm_ms_p95": 368.719292,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.369542,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358292,
+     "warm_ms_p95": 0.372875,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 287.139584,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 285.83141650000005,
+     "warm_ms_p95": 287.206125,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.043,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 1.9910619999999999,
+     "warm_ms_p95": 2.009791,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-kr-4": {
+   "initialization_ms": 52.639958,
+   "peak_rss_bytes": 95158272,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "kr",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.400667,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.35775,
+     "warm_ms_p95": 0.402416,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 258.06475,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 256.510854,
+     "warm_ms_p95": 258.233458,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 360.359792,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 362.406354,
+     "warm_ms_p95": 367.881916,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.376708,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358208,
+     "warm_ms_p95": 0.379125,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 290.72,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 285.659917,
+     "warm_ms_p95": 286.198458,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.028833,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.0018965,
+     "warm_ms_p95": 2.036416,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-1": {
+   "initialization_ms": 53.912833,
+   "peak_rss_bytes": 90488832,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.3735,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3565835,
+     "warm_ms_p95": 0.370625,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 396.090625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 395.692792,
+     "warm_ms_p95": 397.0425,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 481.809209,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 484.7568125,
+     "warm_ms_p95": 488.469875,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.369208,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358375,
+     "warm_ms_p95": 0.373625,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 411.833042,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 410.705917,
+     "warm_ms_p95": 412.029541,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.92425,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 3.8866875,
+     "warm_ms_p95": 3.926583,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-2": {
+   "initialization_ms": 53.3245,
+   "peak_rss_bytes": 97157120,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.372625,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356625,
+     "warm_ms_p95": 0.369334,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 396.598375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 395.5549165,
+     "warm_ms_p95": 396.964417,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 482.059958,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 482.88018750000003,
+     "warm_ms_p95": 489.907875,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370125,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358375,
+     "warm_ms_p95": 0.375834,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 411.016584,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 410.7936455,
+     "warm_ms_p95": 411.64825,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.909375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 3.8669165,
+     "warm_ms_p95": 3.919125,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-3": {
+   "initialization_ms": 53.852208,
+   "peak_rss_bytes": 91750400,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.373875,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356542,
+     "warm_ms_p95": 0.370333,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 396.34475,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 395.7122085,
+     "warm_ms_p95": 397.010875,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 481.680166,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 483.6152915,
+     "warm_ms_p95": 489.751209,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.370542,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358333,
+     "warm_ms_p95": 0.363541,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 411.522125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 411.811417,
+     "warm_ms_p95": 416.961167,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.91375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 3.8882705,
+     "warm_ms_p95": 3.9425,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-multi-4": {
+   "initialization_ms": 53.694583,
+   "peak_rss_bytes": 97959936,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "multi",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.376792,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356542,
+     "warm_ms_p95": 0.361,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 395.045416,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 395.01212499999997,
+     "warm_ms_p95": 395.91725,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 481.462125,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 483.452396,
+     "warm_ms_p95": 489.541541,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.369834,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.358334,
+     "warm_ms_p95": 0.380125,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 410.945375,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 410.439916,
+     "warm_ms_p95": 411.608833,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 3.889708,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 3.8834795,
+     "warm_ms_p95": 3.896416,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-us-1": {
+   "initialization_ms": 49.682542,
+   "peak_rss_bytes": 98533376,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.372208,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.356458,
+     "warm_ms_p95": 0.369666,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 255.425917,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 255.33108299999998,
+     "warm_ms_p95": 255.667542,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 337.827625,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 337.8036875,
+     "warm_ms_p95": 344.229875,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.3745,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.3592915,
+     "warm_ms_p95": 0.37225,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 259.711584,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 259.68343749999997,
+     "warm_ms_p95": 267.827916,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.168292,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.1274585,
+     "warm_ms_p95": 2.149458,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-us-2": {
+   "initialization_ms": 53.574583,
+   "peak_rss_bytes": 89686016,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.373084,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3565,
+     "warm_ms_p95": 0.369375,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 256.812625,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 255.078625,
+     "warm_ms_p95": 255.608875,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 336.83225,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 337.5579795,
+     "warm_ms_p95": 344.43775,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.37075,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.35943749999999997,
+     "warm_ms_p95": 0.373916,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 259.595958,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 259.45743749999997,
+     "warm_ms_p95": 260.374834,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.152875,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.110375,
+     "warm_ms_p95": 2.140125,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-us-3": {
+   "initialization_ms": 53.608083,
+   "peak_rss_bytes": 99811328,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.3735,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3565,
+     "warm_ms_p95": 0.364583,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 260.154125,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 254.704104,
+     "warm_ms_p95": 255.181625,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 337.0465,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 339.0968335,
+     "warm_ms_p95": 345.348625,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.37025,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.35831250000000003,
+     "warm_ms_p95": 0.369375,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 260.039417,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 259.3185,
+     "warm_ms_p95": 260.274875,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.155041,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.1160005,
+     "warm_ms_p95": 2.141291,
+     "warmups": 2
+    }
+   }
+  },
+  "v04-us-4": {
+   "initialization_ms": 51.526333,
+   "peak_rss_bytes": 96436224,
+   "platform": "macOS-26.5.2-arm64-arm-64bit",
+   "policy_api": "Policy",
+   "profile": "us",
+   "python": "3.12.7",
+   "workloads": {
+    "ascii_1mib_clear": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.386792,
+     "matches": 0,
+     "runs": 60,
+     "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+     "warm_ms_p50": 0.3565205,
+     "warm_ms_p95": 0.363916,
+     "warmups": 10
+    },
+    "ascii_1mib_csv": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 266.526458,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+     "warm_ms_p50": 266.925271,
+     "warm_ms_p95": 267.897459,
+     "warmups": 2
+    },
+    "ascii_1mib_dense_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 338.567416,
+     "matches": 34952,
+     "runs": 20,
+     "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+     "warm_ms_p50": 351.5091465,
+     "warm_ms_p95": 361.820333,
+     "warmups": 2
+    },
+    "ascii_1mib_late_email": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 0.369458,
+     "matches": 1,
+     "runs": 60,
+     "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+     "warm_ms_p50": 0.3583545,
+     "warm_ms_p95": 0.37225,
+     "warmups": 10
+    },
+    "ascii_1mib_log": {
+     "bytes": 1048576,
+     "chars": 1048576,
+     "first_ms": 271.954667,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+     "warm_ms_p50": 271.828771,
+     "warm_ms_p95": 272.277417,
+     "warmups": 2
+    },
+    "korean_10000_chars": {
+     "bytes": 23872,
+     "chars": 10000,
+     "first_ms": 2.231084,
+     "matches": 0,
+     "runs": 20,
+     "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+     "warm_ms_p50": 2.207313,
+     "warm_ms_p95": 2.239292,
+     "warmups": 2
+    }
+   }
+  }
+ },
+ "supplement_us": {
+  "command": "sed -e 's/for profile in default kr us multi; do/for profile in us; do/' benchmarks/ko_prose/v04-policy-perf/run.sh > us.sh && V030=<v0.3.0 worktree> OUT=<empty directory> sh us.sh",
+  "description": "US profile only, four more alternating rounds about 12 minutes after the main run, with the same gates; only modules that detect() does not call changed in between",
+  "excluded": {},
+  "load": [
+   "v030-us-1-a1 start 2026-12-11T19:42:13Z  4:42  up 4 days,  1:10, 1 user, load averages: 1.59 1.56 1.75",
+   "v030-us-1-a1 end 2026-12-11T19:42:52Z  4:42  up 4 days,  1:11, 1 user, load averages: 2.18 1.71 1.79",
+   "v04-us-1-a1 start 2026-12-11T19:43:23Z  4:43  up 4 days,  1:12, 1 user, load averages: 1.96 1.70 1.79",
+   "v04-us-1-a1 end 2026-12-11T19:43:43Z  4:43  up 4 days,  1:12, 1 user, load averages: 1.97 1.72 1.79",
+   "v04-us-2-a1 start 2026-12-11T19:43:43Z  4:43  up 4 days,  1:12, 1 user, load averages: 1.97 1.72 1.79",
+   "v04-us-2-a1 end 2026-12-11T19:44:02Z  4:44  up 4 days,  1:12, 1 user, load averages: 1.98 1.74 1.80",
+   "v030-us-2-a1 start 2026-12-11T19:44:03Z  4:44  up 4 days,  1:12, 1 user, load averages: 1.98 1.74 1.80",
+   "v030-us-2-a1 end 2026-12-11T19:44:42Z  4:44  up 4 days,  1:13, 1 user, load averages: 2.06 1.78 1.81",
+   "v030-us-3-a1 start 2026-12-11T19:44:47Z  4:44  up 4 days,  1:13, 1 user, load averages: 1.97 1.77 1.80",
+   "v030-us-3-a1 end 2026-12-11T19:45:27Z  4:45  up 4 days,  1:14, 1 user, load averages: 1.98 1.80 1.81",
+   "v04-us-3-a1 start 2026-12-11T19:45:27Z  4:45  up 4 days,  1:14, 1 user, load averages: 1.98 1.80 1.81",
+   "v04-us-3-a1 end 2026-12-11T19:45:47Z  4:45  up 4 days,  1:14, 1 user, load averages: 1.99 1.81 1.82",
+   "v04-us-4-a1 start 2026-12-11T19:45:47Z  4:45  up 4 days,  1:14, 1 user, load averages: 1.99 1.81 1.82",
+   "v04-us-4-a1 end 2026-12-11T19:46:07Z  4:46  up 4 days,  1:14, 1 user, load averages: 1.99 1.82 1.82",
+   "v030-us-4-a1 start 2026-12-11T19:46:07Z  4:46  up 4 days,  1:14, 1 user, load averages: 1.99 1.82 1.82",
+   "v030-us-4-a1 end 2026-12-11T19:46:47Z  4:46  up 4 days,  1:15, 1 user, load averages: 2.17 1.89 1.84"
+  ],
+  "runs": {
+   "v030-us-1": {
+    "initialization_ms": 35.927333,
+    "peak_rss_bytes": 66076672,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 149.001083,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 147.6164165,
+      "warm_ms_p95": 150.35775,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.04125,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 246.11168750000002,
+      "warm_ms_p95": 249.13025,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 333.196208,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 333.452646,
+      "warm_ms_p95": 338.569166,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 148.239125,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 147.498229,
+      "warm_ms_p95": 148.543125,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 225.320709,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 225.4535415,
+      "warm_ms_p95": 228.122834,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.84125,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.7991669999999997,
+      "warm_ms_p95": 2.834666,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-us-2": {
+    "initialization_ms": 35.82025,
+    "peak_rss_bytes": 65339392,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 147.256125,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 147.314042,
+      "warm_ms_p95": 148.198875,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.608709,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 246.6490205,
+      "warm_ms_p95": 247.913708,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 333.325,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 332.520667,
+      "warm_ms_p95": 337.787334,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 150.576166,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 147.3289375,
+      "warm_ms_p95": 148.149209,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 225.208959,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 225.490792,
+      "warm_ms_p95": 226.352708,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.868291,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8055835,
+      "warm_ms_p95": 2.827084,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-us-3": {
+    "initialization_ms": 39.434917,
+    "peak_rss_bytes": 67158016,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 147.85475,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 147.4447295,
+      "warm_ms_p95": 148.167458,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 246.803042,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 246.718792,
+      "warm_ms_p95": 247.103167,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 332.242833,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 331.42774999999995,
+      "warm_ms_p95": 337.732042,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 147.41525,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 147.458958,
+      "warm_ms_p95": 148.307208,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 225.177292,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 225.31045849999998,
+      "warm_ms_p95": 226.8605,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.823458,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.8048960000000003,
+      "warm_ms_p95": 2.825,
+      "warmups": 2
+     }
+    }
+   },
+   "v030-us-4": {
+    "initialization_ms": 35.403792,
+    "peak_rss_bytes": 64126976,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "DetectionPolicy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 160.757875,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 147.317417,
+      "warm_ms_p95": 149.651083,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 245.36175,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 245.26654200000002,
+      "warm_ms_p95": 245.384917,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 333.10675,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 332.507167,
+      "warm_ms_p95": 337.339458,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 147.154542,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 147.2617705,
+      "warm_ms_p95": 148.233125,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 225.075542,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 225.0394585,
+      "warm_ms_p95": 225.949791,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.825583,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.7954375000000002,
+      "warm_ms_p95": 2.835416,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-us-1": {
+    "initialization_ms": 53.477208,
+    "peak_rss_bytes": 101466112,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.377959,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356542,
+      "warm_ms_p95": 0.3725,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 259.285541,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.080062,
+      "warm_ms_p95": 256.939708,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 337.258791,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 337.75170849999995,
+      "warm_ms_p95": 343.588792,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.379791,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358208,
+      "warm_ms_p95": 0.365,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 260.9405,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 259.939188,
+      "warm_ms_p95": 260.780834,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.154958,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.1349165,
+      "warm_ms_p95": 2.160542,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-us-2": {
+    "initialization_ms": 49.389208,
+    "peak_rss_bytes": 89899008,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.371791,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356541,
+      "warm_ms_p95": 0.366,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 254.881875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 255.15783349999998,
+      "warm_ms_p95": 255.585,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 337.705084,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 337.875,
+      "warm_ms_p95": 344.184584,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.369791,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358479,
+      "warm_ms_p95": 0.3685,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 259.985125,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 259.815,
+      "warm_ms_p95": 260.4805,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.152,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.112188,
+      "warm_ms_p95": 2.126333,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-us-3": {
+    "initialization_ms": 49.765459,
+    "peak_rss_bytes": 97665024,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.37225,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.356959,
+      "warm_ms_p95": 0.362541,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 256.866042,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 256.217208,
+      "warm_ms_p95": 256.981875,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 336.75825,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 337.287833,
+      "warm_ms_p95": 342.847083,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372417,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.358333,
+      "warm_ms_p95": 0.365166,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 261.218416,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 260.72375050000005,
+      "warm_ms_p95": 262.57075,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.139291,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.1082289999999997,
+      "warm_ms_p95": 2.126375,
+      "warmups": 2
+     }
+    }
+   },
+   "v04-us-4": {
+    "initialization_ms": 49.380542,
+    "peak_rss_bytes": 89604096,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "policy_api": "Policy",
+    "profile": "us",
+    "python": "3.12.7",
+    "workloads": {
+     "ascii_1mib_clear": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.372042,
+      "matches": 0,
+      "runs": 60,
+      "sha256": "45f5bda72947208bfe83ced8a4f7830e9050b66c41a0f87fbedc7ad6bef7fcfb",
+      "warm_ms_p50": 0.3564795,
+      "warm_ms_p95": 0.370417,
+      "warmups": 10
+     },
+     "ascii_1mib_csv": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 255.461875,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "6b1dcef1f803ce4a6e62a3410ca44bab5c92c00fef90ebcb8b461a0c3f7b0f86",
+      "warm_ms_p50": 255.3492915,
+      "warm_ms_p95": 256.229834,
+      "warmups": 2
+     },
+     "ascii_1mib_dense_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 336.939167,
+      "matches": 34952,
+      "runs": 20,
+      "sha256": "2481f90d959e993436026e8590caaa3af51119e2514bdca2779f20785c8b6f64",
+      "warm_ms_p50": 337.6345,
+      "warm_ms_p95": 343.36325,
+      "warmups": 2
+     },
+     "ascii_1mib_late_email": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 0.3685,
+      "matches": 1,
+      "runs": 60,
+      "sha256": "f3e9409e051002c4c3648df5e4c401ee81d2a872c28053d83ba513f374051ee4",
+      "warm_ms_p50": 0.35825,
+      "warm_ms_p95": 0.365875,
+      "warmups": 10
+     },
+     "ascii_1mib_log": {
+      "bytes": 1048576,
+      "chars": 1048576,
+      "first_ms": 259.885041,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "1b7fe779682adcf66a4cd811d18955cb121e7d0e30f148464667872271bb8f08",
+      "warm_ms_p50": 260.21777099999997,
+      "warm_ms_p95": 260.907167,
+      "warmups": 2
+     },
+     "korean_10000_chars": {
+      "bytes": 23872,
+      "chars": 10000,
+      "first_ms": 2.141208,
+      "matches": 0,
+      "runs": 20,
+      "sha256": "e130686a20c03da5d1e0e29da5f9755f9c227e0e3b9611ed725d8df8c671123f",
+      "warm_ms_p50": 2.1103125,
+      "warm_ms_p95": 2.146708,
+      "warmups": 2
+     }
+    }
+   }
+  },
+  "tree": [
+   "HEAD dc0ee24b50d59a3746bd9ee44b86a38c276c6281",
+   "working-tree 5f5a4c864cb2846ac6c6fe88bbae534e21a4a30c (uncommitted; commit not authorized)",
+   "blob affd7e59291389acd266d624015b202cc66e20e9 _detection.py",
+   "blob da7a16f6f5c6dfd33a13bde8a36179f71375adc5 _fields.py",
+   "blob cad547439bc19e7d07c27b1e9e3d807687738e0a _regions.py",
+   "blob 6030b1ef5150c818ab875e27c32d0002723fbf81 _packs.py",
+   "blob a243e2ca9bc5304f09e27d891180eae5533fd4fe _policy.py",
+   "blob c5b8027de07192bd845a1cae15fb28bb95fa6eb0 _internet.py",
+   "blob 4ddc9a8d77c319a5bd273f5c72b931afe0ff8b28 _phone.py",
+   "tree 9c9d8b2f060bb801f53ef0429da94e2a7d8730d5 _lexicons",
+   "dirty-files      186",
+   "package-subtree d79db7dcc825602487bfac33e99864c5335d9f38 packages/veilkit/src/veilkit",
+   "blob f5336ceabea1a0c72ccb22e4eaa9ffdcee2c5720 benchmarks/ko_prose/benchmark.py",
+   "differs from the main run only in _review_plan.py, llm/_conversation.py and llm/_requests.py, which detect() does not call"
+  ]
+ },
+ "tree": [
+  "HEAD dc0ee24b50d59a3746bd9ee44b86a38c276c6281",
+  "working-tree 3b9a7c8bdd76e94b8836c21e168c6a5a8f4d82bc (uncommitted; commit not authorized)",
+  "blob affd7e59291389acd266d624015b202cc66e20e9 _detection.py",
+  "blob da7a16f6f5c6dfd33a13bde8a36179f71375adc5 _fields.py",
+  "blob cad547439bc19e7d07c27b1e9e3d807687738e0a _regions.py",
+  "blob 6030b1ef5150c818ab875e27c32d0002723fbf81 _packs.py",
+  "blob a243e2ca9bc5304f09e27d891180eae5533fd4fe _policy.py",
+  "blob c5b8027de07192bd845a1cae15fb28bb95fa6eb0 _internet.py",
+  "blob 4ddc9a8d77c319a5bd273f5c72b931afe0ff8b28 _phone.py",
+  "tree 9c9d8b2f060bb801f53ef0429da94e2a7d8730d5 _lexicons",
+  "dirty-files      185",
+  "package-subtree a01c56c55c7246b347ad25f12c9f53cea855deb7 packages/veilkit/src/veilkit",
+  "blob f5336ceabea1a0c72ccb22e4eaa9ffdcee2c5720 benchmarks/ko_prose/benchmark.py",
+  "after-measurement only _review_plan.py, llm/_conversation.py and llm/_requests.py changed in packages/veilkit/src/veilkit; detect() does not call them"
+ ]
+}
