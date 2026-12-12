@@ -94,6 +94,7 @@ class _Pseudonymizer:
         width: LengthWidth = "codepoint",
         redact_style: RedactStyle | None = None,
         redact_label: str | None = None,
+        repeat_whole: bool = False,
     ) -> None:
         _validate_options(nouns, numbers)
         _check_policy(policy)
@@ -153,6 +154,7 @@ class _Pseudonymizer:
         self.numbers = _uses_numbers(numbers, policy)
         self.policy = policy
         self.whole = whole
+        self.repeat_whole = repeat_whole
 
         if session is not None:
             session._bind_veiler(
@@ -430,6 +432,14 @@ class _Pseudonymizer:
             token_prefix=self.semantic_prefix,
         )
         _save_typed_record(store, record)
+
+
+def _repeat_all(mode: str, repeat_all: bool) -> bool:
+    if type(repeat_all) is not bool:
+        raise ValueError("repeat_all must be a boolean")
+    if repeat_all and mode != "all":
+        raise ValueError("repeat_all requires mode='all'")
+    return repeat_all
 
 
 def _extract_session(store: KeysetWriter) -> VeilSession | None:

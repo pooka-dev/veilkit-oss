@@ -59,8 +59,12 @@ def veil(
     policy: Policy | None = None,
     token_mode: TokenMode = "key",
     detector: Detector | None = None,
+    repeat_all: bool = False,
 ) -> VeiledFile:
     """Read, mask and export text cell values to a newly generated XLSX workbook."""
+    if repeat_all is not False:
+        # The native exporter has no document-wide repeat and residue pass.
+        raise ValueError("XLSX bulk exports do not support repeat_all; use veilkit.xlsx")
     _validate_scope(sheet, header_rows)
     _validate_options(nouns, numbers)
     _check_policy(policy)

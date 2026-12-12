@@ -83,6 +83,7 @@ _HEADER_FOOTER = {
     )
 }
 _C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+_XM = "{http://schemas.microsoft.com/office/excel/2006/main}"
 _CUSTOM = "{http://schemas.openxmlformats.org/officeDocument/2006/custom-properties}"
 _USER_TEXT = _PROPERTY_TEXT | {
     _W + "t",
@@ -100,14 +101,20 @@ _USER_TEXT = _PROPERTY_TEXT | {
 # original in one of them must fail verification instead of breaking the file.
 _REFERENCE_TEXT = {
     _S + "f",
+    _S + "formula",
     _S + "formula1",
     _S + "formula2",
+    _S + "calculatedColumnFormula",
+    _S + "totalsRowFormula",
     _S + "definedName",
+    _XM + "f",
     _W + "instrText",
     _C + "f",
 }
 _REFERENCE_ATTRIBUTES = {
     (_S + "sheet", "name"),
+    # Pivot cache strings must match their source cells; they are not rewritten.
+    (_S + "s", "v"),
     (_W + "fldSimple", _W + "instr"),
     (_CUSTOM + "property", "name"),
 }
@@ -541,11 +548,16 @@ def inspect_surfaces(
                 raw = archive.read("xl/workbook.xml")
                 if b"definedName" in raw:
                     unsup.append("defined_names")
+            if any(name.startswith("xl/pivotcache/") for name in lower_names):
+                unsup.append("pivot_caches")
             for name in names:
                 low = name.lower()
                 if low.startswith("xl/worksheets/") and low.endswith(".xml"):
                     raw = archive.read(name)
-                    if b"<f>" in raw or b"<f " in raw or b":f>" in raw or b":f " in raw:
+                    if any(
+                        marker in raw
+                        for marker in (b"<f>", b"<f ", b":f>", b":f ", b"<formula>", b":formula>")
+                    ):
                         unsup.append("formulas")
                         break
     return SurfaceReport(
@@ -554,6 +566,18 @@ def inspect_surfaces(
         omitted=_normalize_surface_items(omit),
         unsupported=_normalize_surface_items(unsup),
     )
+
+
+def _repeatable(value: str) -> bool:
+    # A whole unit such as "-", "•" or "1" cannot identify anyone, and as a
+    # known value it would rewrite every link, label and field that contains it.
+    count = 0
+    for char in value:
+        if char.isalnum():
+            count += 1
+            if count == 2:
+                return True
+    return False
 
 
 def protect(
@@ -567,6 +591,10 @@ def protect(
     detected: dict[str, dict[tuple[int, int], str]] = {}
     originals: set[str] = set()
     veiler.document_values = originals
+    # With repeat_all, a whole-masked unit joins the known values without its
+    # surrounding whitespace so repeats elsewhere in the package are masked too.
+    repeat_whole = veiler.repeat_whole
+    whole_values: set[str] = set()
 
     # Non-unique masks (length mode or one-way redact) can equal another original
     # (e.g. "XXXX" or "[EMAIL]"). Wrap freshly emitted masks in per-call ASCII-safe
@@ -622,6 +650,10 @@ def protect(
             if use_sentinels and f"__VKS_{sentinel_nonce}_" in text:
                 raise ValueError("Input contains internal sentinel sequence")
             spans = veiler._matched_spans(text, whole)
+            if repeat_whole and (whole or veiler.whole) and spans and text.strip():
+                # Mask the trimmed value so its repeats reuse the same token.
+                start = len(text) - len(text.lstrip())
+                spans = [(start, start + len(text.strip()), spans[0][2])]
             edits = [
                 (start, end, emit_mask(text[start:end], span_kind=span_kind))
                 for start, end, span_kind in spans
@@ -633,6 +665,15 @@ def protect(
                     val = text[start:end]
                     original_kinds.setdefault(val, span_kind)
                     original_kinds.setdefault(val.casefold(), span_kind)
+                if (
+                    repeat_whole
+                    and (whole or veiler.whole)
+                    and _repeatable(value := text.strip())
+                ):
+                    whole_values.add(value)
+                    originals.add(value)
+                    original_kinds.setdefault(value, spans[0][2])
+                    original_kinds.setdefault(value.casefold(), spans[0][2])
             return edits
 
         candidate = rewrite(source, collect)
@@ -711,7 +752,7 @@ def protect(
                 }
 
         if replay_needed:
-            originals = effective
+            originals = effective | whole_values
             matcher = KnownValueMatcher(originals)
             short_matches.cache_clear()
             veiler.reset_pending()

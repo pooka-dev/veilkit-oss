@@ -2,6 +2,7 @@
 
 from ._custom_rules import Allowlist, GlossaryMatcher, RegexMatcher, RegexRule
 from ._detection import Detector, DictionaryMatcher, Match, detect
+from ._filenames import veil_filename
 from ._keyset_crypto import KeysetAuthenticationError
 from ._keyset_store import (
     KeysetEntry,
@@ -108,4 +109,5 @@ __all__ = [
     "unveil",
     "unveil_with_spans",
     "veil",
+    "veil_filename",
 ]

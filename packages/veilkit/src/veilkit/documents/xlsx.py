@@ -55,6 +55,7 @@ from ..masking import (
     _Pseudonymizer,
     _extract_session,
     _redact_file,
+    _repeat_all,
     _veil_file,
 )
 from ..restoration import (
@@ -1297,11 +1298,13 @@ def veil(
     mask_charts: bool = False,
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
 ) -> VeiledFile:
     """Veil detected spans, whole text cells or every populated cell in scope."""
     _validate_scope(sheet, header_rows)
     if mode not in ("detect", "all", "all_cells"):
         raise ValueError("mode must be 'detect', 'all', or 'all_cells'")
+    repeat_whole = _repeat_all(mode, repeat_all)
     if numeric_mode not in ("token", "preserve_type"):
         raise ValueError("numeric_mode must be 'token' or 'preserve_type'")
     if date_mode not in ("token", "preserve_type"):
@@ -1346,6 +1349,7 @@ def veil(
         detector=detector,
         allowlist=allowlist,
         session=session,
+        repeat_whole=repeat_whole,
     )
     if veiler.token_mode == "length" and (
         numeric_mode == "preserve_type" or date_mode == "preserve_type"
@@ -1433,11 +1437,13 @@ def redact(
     mask_charts: bool = False,
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
 ) -> bytes:
     """One-way redact an XLSX workbook without a keyset store."""
     _validate_scope(sheet, header_rows)
     if mode not in ("detect", "all", "all_cells"):
         raise ValueError("mode must be 'detect', 'all', or 'all_cells'")
+    repeat_whole = _repeat_all(mode, repeat_all)
     if numeric_mode not in ("token", "preserve_type"):
         raise ValueError("numeric_mode must be 'token' or 'preserve_type'")
     if date_mode not in ("token", "preserve_type"):
@@ -1475,6 +1481,7 @@ def redact(
         redact_label=label,
         detector=detector,
         allowlist=allowlist,
+        repeat_whole=repeat_whole,
     )
     if engine == "openpyxl":
         rewrite = partial(

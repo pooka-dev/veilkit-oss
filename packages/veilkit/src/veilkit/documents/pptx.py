@@ -25,6 +25,7 @@ from ..masking import (
     _Pseudonymizer,
     _extract_session,
     _redact_file,
+    _repeat_all,
     _veil_file,
 )
 from ..restoration import _unveil_file
@@ -496,6 +497,7 @@ def veil(
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
     on_unsupported: UnsupportedAction = "error",
+    repeat_all: bool = False,
 ) -> VeiledFile:
     """Replace detected spans or whole paragraphs in editable presentation text."""
     allow_unsupported = _validate_unsupported_action(on_unsupported)
@@ -506,6 +508,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
         token_mode=token_mode,
         token_profile=token_profile,
         preserve_newlines=preserve_newlines,
@@ -560,6 +563,7 @@ def redact(
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
     on_unsupported: UnsupportedAction = "error",
+    repeat_all: bool = False,
 ) -> bytes:
     """One-way redact editable presentation text without a keyset store."""
     allow_unsupported = _validate_unsupported_action(on_unsupported)
@@ -570,6 +574,7 @@ def redact(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
         token_mode="length",
         preserve_newlines=preserve_newlines,
         width=width,

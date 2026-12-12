@@ -26,6 +26,7 @@ from ..masking import (
     _Pseudonymizer,
     _extract_session,
     _redact_file,
+    _repeat_all,
     _veil_file,
 )
 from ..restoration import _unveil_file
@@ -243,6 +244,7 @@ def veil(
     width: LengthWidth = "codepoint",
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
 ) -> VeiledFile:
     """Replace detected text in the document body, headers, and footers."""
     if engine != "python-docx":
@@ -253,6 +255,7 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
         token_mode=token_mode,
         token_profile=token_profile,
         preserve_newlines=preserve_newlines,
@@ -285,6 +288,7 @@ def redact(
     width: LengthWidth = "codepoint",
     detector: Detector | None = None,
     allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
 ) -> bytes:
     """One-way redact detected text in a DOCX document without a keyset store."""
     if engine != "python-docx":
@@ -295,6 +299,7 @@ def redact(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
         token_mode="length",
         preserve_newlines=preserve_newlines,
         width=width,
