@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from itertools import product
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import _untokenized_ranges
 from veilkit._lexicons import _terms
@@ -382,10 +382,10 @@ class RefinedDetector:
         else:
             return None
         if kind == "ACCOUNT":
-            return PiiMatch(
+            return Match(
                 bank.start(1) if bank else start, tail.end(1) if tail else end, kind
             )
-        return PiiMatch(issuer.start(1) if issuer else start, end, kind)
+        return Match(issuer.start(1) if issuer else start, end, kind)
 
     def __call__(self, text):
         prior = _keep_prior(text, self.previous(text))
@@ -433,7 +433,7 @@ class RefinedDetector:
             ):
                 continue
             if old and old[0].kind == new.kind:
-                new = PiiMatch(
+                new = Match(
                     min(old[0].start, new.start), max(old[0].end, new.end), new.kind
                 )
             entries[body] = [new]

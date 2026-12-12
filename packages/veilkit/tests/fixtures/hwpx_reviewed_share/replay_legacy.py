@@ -58,7 +58,7 @@ def observe_package(data):
 def replay(directory, markers, store, case):
     path = directory / f"{case}.hwpx"
     source = path.read_bytes()
-    veiled = hwpx.veil(source, store, mode="pii", token_mode="key")
+    veiled = hwpx.veil(source, store, mode="detect", token_mode="key")
     restored = hwpx.unveil(veiled.data, veiled.keyset_id, store, token_mode="key")
     veiled_path = directory / f"{case}.legacy-veiled.hwpx"
     restored_path = directory / f"{case}.legacy-restored.hwpx"

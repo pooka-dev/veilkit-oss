@@ -29,7 +29,8 @@ def _atext(char: str) -> bool:
     return _word(char) or char in _ASCII_ATOM
 
 
-def mailboxes(text: str) -> Iterator[tuple[int, int]]:
+def mailboxes(text: str, *, korean: bool = True) -> Iterator[tuple[int, int]]:
+    """Find mailboxes. Korean text splits a leading contact label and a trailing particle."""
     if text.isascii():
         yield from _ascii_mailboxes(text)
         return
@@ -42,9 +43,9 @@ def mailboxes(text: str) -> Iterator[tuple[int, int]]:
         start = at - len(local)
         if local and ".." not in local and not local.endswith(".") and _valid_local_boundary(text, start):
             if len(local.encode("utf-8")) <= 64:
-                end = _domain_end(text, at + 1)
+                end = _domain_end(text, at + 1, korean=korean)
                 if end is not None:
-                    if not local.isascii() and text[at + 1:end].isascii():
+                    if korean and not local.isascii() and text[at + 1:end].isascii():
                         for label in _CONTACT_LABELS:
                             offset = len(label)
                             suffix = local[offset:]
@@ -80,7 +81,7 @@ def _valid_local_boundary(text: str, start: int) -> bool:
     )
 
 
-def _domain_end(text: str, start: int) -> int | None:
+def _domain_end(text: str, start: int, *, korean: bool) -> int | None:
     end = start
     while end < len(text) and (_word(text[end]) or text[end] in "-._"):
         end += 1
@@ -91,7 +92,7 @@ def _domain_end(text: str, start: int) -> int | None:
     while end > start and text[end - 1] == ".":
         end -= 1
     domain = text[start:end]
-    if not domain.isascii():
+    if korean and not domain.isascii():
         last_dot = domain.rfind(".")
         if last_dot > 0:
             suffix = _KOREAN_SUFFIX.match(domain, last_dot + 1)

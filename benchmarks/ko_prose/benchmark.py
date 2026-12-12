@@ -14,6 +14,11 @@ PLAIN_LINE = "Public information remains clear.\n"
 LATE_EMAIL = "contact@example.org"
 DENSE_LINE = "Email: audit.01@example.test \n"
 KOREAN_LINE = "작성자 김다온 님은 종이별연구소 자료를 읽었다. 장소는 서울시 성북구 달빛길 45이다.\n"
+LOG_LINE = (
+    "2026-12-11T09:15:02Z INFO worker-3 status=200 duration_ms=42 "
+    "bytes=1532 path=/api/v1/items/1042\n"
+)
+CSV_LINE = "1042,2026-12-11,42.50,EUR,shipped\n"
 
 
 def repeat_to(text, length):
@@ -36,6 +41,8 @@ def workloads():
         ),
         "ascii_1mib_dense_email": (dense, dense_count, 20, 2),
         "korean_10000_chars": (korean, korean_count * 3, 20, 2),
+        "ascii_1mib_log": (repeat_to(LOG_LINE, ONE_MIB), 0, 20, 2),
+        "ascii_1mib_csv": (repeat_to(CSV_LINE, ONE_MIB), 0, 20, 2),
     }
 
 
@@ -76,7 +83,9 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--profile", choices=("default", "multi", "ko-prose-multi"), required=True
+        "--profile",
+        choices=("default", "kr", "us", "multi", "ko-prose-multi"),
+        required=True,
     )
     parser.add_argument(
         "--runs", type=int, help="Override runs per workload for a smoke check"
@@ -86,14 +95,28 @@ def main():
         parser.error("--runs must be positive")
 
     starts = time.perf_counter_ns()
-    from veilkit import DetectionPolicy, detect
+    import veilkit
+    from veilkit import detect
 
     options = {"korean_prose": True} if args.profile == "ko-prose-multi" else {}
-    policy = (
-        None
-        if args.profile == "default"
-        else DetectionPolicy(regions=("KR", "US", "UK"), **options)
-    )
+    if hasattr(veilkit, "Policy"):
+        profiles = {
+            "default": None,
+            "kr": veilkit.Policy.kr(),
+            "us": veilkit.Policy.us(),
+            "multi": veilkit.Policy.for_regions("KR", "US", "UK", **options),
+        }
+    else:
+        # Baseline for a 0.3 package on PYTHONPATH, where DetectionPolicy()
+        # selected the KR region.
+        legacy = veilkit.DetectionPolicy
+        profiles = {
+            "default": None,
+            "kr": legacy(),
+            "us": legacy(regions=("US",)),
+            "multi": legacy(regions=("KR", "US", "UK"), **options),
+        }
+    policy = profiles["multi" if args.profile == "ko-prose-multi" else args.profile]
     initialization_ms = (time.perf_counter_ns() - starts) / 1e6
     results = {}
     for label, (text, expected, runs, warmups) in workloads().items():
@@ -110,6 +133,7 @@ def main():
         json.dumps(
             {
                 "profile": args.profile,
+                "policy_api": type(policy or profiles["kr"]).__name__,
                 "platform": platform.platform(),
                 "python": sys.version.split()[0],
                 "initialization_ms": initialization_ms,

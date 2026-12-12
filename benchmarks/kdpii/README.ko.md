@@ -1,10 +1,12 @@
 # KDPII 외부 기준선
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 VeilKit의 한국어 대화 개인정보 탐지를 공개 고정 데이터에서 측정한다. 실제 탐지 경로와 이전 벤치마크 실험을 각각 기록한다. 33개 원본 라벨 중 VeilKit 종류와 의미가 대응하지 않는 항목은 N/A와 분모를 보고한다.
 
 ## 실제 탐지 경로
 
-최신 수치는 벤치마크 콜백 없이 공개 Python API로 측정했다. 계좌와 카드는 `DetectionPolicy(regions=("KR",), korean_finance=True)`를 사용했다. 유선전화와 휴대전화는 기본 탐지에서도 같은 수치였다.
+최신 수치는 벤치마크 콜백 없이 공개 Python API로 측정했다. 계좌와 카드는 `DetectionPolicy(regions=("KR",), korean_finance=True)`를 사용했다. 유선전화와 휴대전화는 0.3 기본 탐지에서도 같은 수치였다. 0.4부터 한국 전화 규칙은 `Policy.kr()`처럼 KR을 포함한 정책에서만 쓴다.
 
 | KDPII test 유형 | 이전 KR 금융 옵션 | 현재 KR 금융 옵션 | 현재 정확 정밀도 |
 | --- | ---: | ---: | ---: |
@@ -17,7 +19,7 @@ VeilKit의 한국어 대화 개인정보 탐지를 공개 고정 데이터에서
 
 ## 재현
 
-저장소 루트에서 VeilKit을 설치한 Python으로 평가기를 실행한다.
+저장소 루트에서 VeilKit을 설치한 Python으로 평가기를 실행한다. 0.4부터 `--profile default`는 Universal 규칙이라 라벨 없는 한국 전화·주민등록번호·사업자등록번호와 한국 금융기관·카드사 문맥을 쓰지 않는다. 0.3 기본 탐지로 기록한 수치는 `git worktree add <경로> dc0ee24` 체크아웃에서 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 두고 아래 명령으로 재현한다. 0.4의 한국 규칙은 `--profile kr`로 평가한다.
 
 ```sh
 python benchmarks/datasets/fetch.py fetch kdpii
@@ -143,6 +145,8 @@ python -m unittest discover -s benchmarks/kdpii
 
 ## 번호 유형 판정과 기관명 경계 실험
 
+> 이 절의 `benchmarks/kdpii/finance_classification.py` Git blob 고정 값 `2b5d096c…`는 0.4 이전부터 `dc0ee24`의 파일과 다르며 `50e2de9`의 파일과 일치한다(`git rev-parse 50e2de9:benchmarks/kdpii/finance_classification.py`). 재현에는 `git worktree add <경로> 50e2de9` 체크아웃의 스크립트를 쓴다.
+
 `b1faa96`의 제품 탐지기 소스와 기존 채점기는 유지했다. [실험 후보](finance_classification.py)는 동일한 `kr-finance` 호출 결과에 로컬 보정을 적용한다. 숫자열을 같은 레코드에서 판정한 뒤 은행명과 구어체 어미를 분리하고, 카드사·상품명·결제망이 이어진 구간을 결합한다. 강한 카드 근거로 기존 계좌 유형을 재판정할 때는 기존 번호 본체와 정확히 일치해야 한다. 기존 다른 식별자 및 토큰 구간은 보존한다. 카드 유효기간이 뒤에 이어진 경우에만 부분 숫자열을 검토한다.
 
 test 평가 전에 실험 후보 Git blob `2b5d096c03ea77e746ca4a54d2f49f5adc0f260c`와 [비교 하니스](finance_classification_benchmark.py) blob `a1ec89884e49899333790747e5897df5359989b4`를 고정했다. 이전 평가에 쓰인 KDPII test 분할과 기존 동일 유형·양쪽 경계 정확 일치 채점을 재사용했다. E0와 CP-04 입력에는 양쪽 모두 동일한 명시 KR 금융 프로필을 적용했다. 원문과 오프셋은 집계 파일에 기록하지 않는다.
@@ -207,6 +211,8 @@ python -m unittest discover -s benchmarks/kdpii
 
 ## 금융 정확 일치 v2 반복 실험
 
+> 0.4에서 `benchmarks/kdpii/finance_v2.py`의 `PiiMatch`→`Match` 이름을 바꿔 이 절의 후보 Git blob 고정 값은 작업 트리 파일과 다르다. 고정 값은 `git rev-parse dc0ee24:benchmarks/kdpii/finance_v2.py`와 일치한다. 재현에는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 계좌·카드 각각 유형과 양쪽 원문 경계가 일치하는 재현율 99%를 목표로 했다. 동결 제품 코드 `b1faa96`와 기존 정확 일치 채점기를 유지하고 [v2 후보](finance_v2.py)는 벤치마크에만 두었다. KDPII 파일 SHA-256은 앞선 실험과 같다. 숫자 형태와 반복 기관명 후보는 dev에서만 집계하고 실행 메모리에만 보관했다. 20개 변경안을 아래 순서로 고정했고 후보 Git blob은 `9129ea9351096ce0ad996ebda48925f8c7c13891`이다.
 
 dev의 최고 재현율은 계좌 148/150(98.67%), 카드 131/134(97.76%)였다. dev에서 두 유형이 99%에 도달한 버전이 없어 20회에서 버전 업데이트를 끝냈다. 혼동 입력 20건에서 새로 탐지한 사례가 0건인 v2.15를 dev 결과로 선정해 test를 한 번 확인했다. 이어서 같은 test 분할에서 이미 고정한 20개 버전을 모두 사후 비교했다. 이 비교에는 앞선 실험에서도 사용한 KDPII test를 재사용했다.
@@ -248,6 +254,8 @@ python -m benchmarks.kdpii.finance_v2_loop > /tmp/veilkit-finance-v2.json
 
 ## 계좌·카드 v2.21–v2.220 연속 실험
 
+> 0.4에서 `benchmarks/kdpii/finance_v2_refine.py`의 `PiiMatch`→`Match` 이름을 바꿔 이 절에서 그 파일의 SHA-256 고정 값은 작업 트리 파일과 다르다. 그 고정 값은 `dc0ee24`의 같은 경로 파일과 일치한다(`git show dc0ee24:<경로> | shasum -a 256`). 이 절의 다른 고정 값은 바뀌지 않았다. 재현에는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 계좌·카드 각각 정확 일치 재현율 99% 또는 추가 200회에 도달하면 종료한다. 기존 제품 코드, v2.01–v2.20과 정확 일치 채점기를 유지했다. 새 벤치마크는 v2.17을 출발점으로 기관명 경계 8종, 계좌 판정 5종, 카드 판정 5종의 조합을 같은 순서로 평가한다. 숫자 형태와 기관명 근거는 dev에서만 집계했다. 시험 전에 200개 후보와 실행 순서를 고정했다. 후보 소스 SHA-256은 `f0f85bf1341eb12930b1e65b7679dda706758ffc04a26ea3969be13bd7c5ae31`이다. 같은 KDPII test를 후보 비교에 재사용했으므로 아래 최고값은 탐색 결과다.
 
 200회 상한에서 종료했다. v2.191은 넓은 은행명 종결형, 강한 은행 단서가 붙은 긴 계좌, 문맥에 따른 단독 카드 등급명, 유효기간 분리를 결합했다. 개발셋 최고치는 계좌 148/150(98.67%), 카드 133/134(99.25%)였다.
@@ -285,6 +293,8 @@ python -m unittest discover -s benchmarks/kdpii
 
 ## v2.191 동결과 카드 앞·계좌 뒤 경계 실험
 
+> 0.4에서 `benchmarks/kdpii/finance_v2_boundaries.py`, `benchmarks/kdpii/finance_v2_refine.py`의 `PiiMatch`→`Match` 이름을 바꿔 이 절에서 그 파일의 SHA-256 고정 값은 작업 트리 파일과 다르다. 그 고정 값은 `dc0ee24`의 같은 경로 파일과 일치한다(`git show dc0ee24:<경로> | shasum -a 256`). 이 절의 다른 고정 값은 바뀌지 않았다. 재현에는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 동결 기준은 `54cd0fe`의 v2.191 설정 `Trial(7, 4, 3)`이다. 기준 소스 SHA-256 `f0f85bf1341eb12930b1e65b7679dda706758ffc04a26ea3969be13bd7c5ae31`과 제품 코드·채점기를 유지했다. 동일 KDPII test에서 동결 후보를 진단하니 카드 왼쪽 오류 37건과 계좌 오른쪽 오류 12건이 모두 가림 범위가 짧은 사례였다. 개발셋에서만 얻은 숫자 형태와 카드명 어휘를 사용하고, 공개 기관명 조합 10종, 은행명 종결형 5종, 제한적인 카드 본체 복구 4종을 코드에서 미리 고정했다. 새 소스 SHA-256은 `dcda63cb740339ec1391a9a6fe5ea88f4bedd69ede3814afe94e030db111a3d0`이다.
 
 동일 KDPII test를 진단과 후보 비교에 재사용했다. 추가 200개 중 계좌 80개가 단독으로 99%를 넘었고 카드가 99%를 넘은 후보는 없었다. 두 유형을 함께 만족하는 후보 없이 상한에서 종료했다.
@@ -318,6 +328,8 @@ python -m unittest discover -s benchmarks/kdpii
 ```
 
 ## 계좌 잔여와 카드 99% 실험
+
+> 0.4에서 `benchmarks/kdpii/finance_v2_selection.py`, `benchmarks/kdpii/finance_v2_card_residual.py`의 `PiiMatch`→`Match` 이름을 바꿔 이 절에서 그 파일의 SHA-256 고정 값은 작업 트리 파일과 다르다. 그 고정 값은 `dc0ee24`의 같은 경로 파일과 일치한다(`git show dc0ee24:<경로> | shasum -a 256`). 이 절의 다른 고정 값은 바뀌지 않았다. 재현에는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
 
 동결 v2.191과 비교 후보 v2.401을 유지했다. v2.401에서 틀린 계좌 세 건은 모두 번호 앞에 등록 은행명이 있었다. 카드에서 잃었던 정답 11건은 일반 단어 `카드`까지 마스킹한 사례였다. 첫 단계는 일반 카드 라벨을 유지하고 은행 약칭·발급사·결제망·상품명을 구분했다. 계좌는 앞쪽 은행명 복구와 기존 뒤쪽 경계를 함께 적용했다. 소스 SHA-256은 `977300fd7b872ade2ca2ef17f404fba62e70cf6561c3b3a392b61345205fcbeb`이다.
 
@@ -360,7 +372,7 @@ python -m unittest discover -s benchmarks/kdpii
 
 ## 한국 유선전화 탐지 개선
 
-기본 탐지와 KR 정책에서 `070` 인터넷전화의 4+4자리 형식과 `15xx-xxxx`, `16xx-xxxx`, `18xx-xxxx` 전국 대표번호를 `PHONE`으로 찾는다. 인터넷전화는 국내·`+82` 표기를 지원한다. 형식 판정에 [전기통신번호관리세칙](https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000206775)의 번호 구조를 참고했다. 대표번호의 배정 여부를 조회하지 않는다.
+KR 정책(0.3에서는 기본 탐지 포함)에서 `070` 인터넷전화의 4+4자리 형식과 `15xx-xxxx`, `16xx-xxxx`, `18xx-xxxx` 전국 대표번호를 `PHONE`으로 찾는다. 인터넷전화는 국내·`+82` 표기를 지원한다. 형식 판정에 [전기통신번호관리세칙](https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000206775)의 번호 구조를 참고했다. 대표번호의 배정 여부를 조회하지 않는다.
 
 대표번호 모양의 금액·연도 범위, 주문·계좌 등 식별자 필드, 더 긴 숫자열에 붙은 부분을 제외한다. 기존 계좌·카드·우편번호·사번 등 다른 구간과 겹치면 기존 구간을 유지한다. 일반 `NUMBER`로만 잡힌 후보는 `PHONE`으로 분류한다. 합성 텍스트와 XLSX에서 원문 오프셋, 마스킹과 원본 복원을 검증했다.
 

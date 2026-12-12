@@ -408,8 +408,6 @@ class ProsePolisher:
         """Restore exact values, then repair qualified plain-prose neighbors."""
         return self._polish(unveil_with_spans(text, keyset_id, store))
 
-    restore = unveil
-
     def _polish(self, exact: RestoredText) -> str:
         text = exact.text
         spans = tuple(span for span in exact.spans if span.start < span.end)

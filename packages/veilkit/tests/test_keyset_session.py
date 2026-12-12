@@ -199,6 +199,39 @@ class LocalKeysetSessionTests(unittest.TestCase):
             self.assertFalse(session._tasks)
 
     @unittest.skipUnless(find_spec("docx"), "Install the DOCX extra")
+    def test_masked_link_targets_need_no_file_snapshots(self):
+        from docx import Document
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        from veilkit.documents import docx
+
+        document = Document()
+        paragraph = document.add_paragraph("Write to ")
+        relation = paragraph.part.relate_to(
+            f"mailto:{_EMAIL}", RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+        )
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("r:id"), relation)
+        run = OxmlElement("w:r")
+        label = OxmlElement("w:t")
+        label.text = _EMAIL
+        run.append(label)
+        link.append(run)
+        paragraph._p.append(link)
+        buffer = BytesIO()
+        document.save(buffer)
+        source = buffer.getvalue()
+
+        with LocalKeysetSession() as room, room.task() as task:
+            masked = docx.veil(source, task.writer, token_mode="key")
+            masked_link = Document(BytesIO(masked.data)).paragraphs[0].hyperlinks[0]
+            self.assertNotIn(_EMAIL, masked_link.url)
+            self.assertEqual(len(task.reader._load(masked.keyset_id)), 2)
+            restored = docx.unveil(masked.data, masked.keyset_id, task.reader)
+            self.assertEqual(restored, source)
+
+    @unittest.skipUnless(find_spec("docx"), "Install the DOCX extra")
     def test_document_originals_are_opt_in_and_key_mode_still_works(self):
         from docx import Document
         from veilkit.documents import docx

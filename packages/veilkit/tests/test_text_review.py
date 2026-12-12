@@ -6,13 +6,13 @@ from enum import Enum
 from unittest.mock import Mock, patch
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     analyze_text,
     apply_text_review,
     approve_text_review,
     detect,
-    restore,
+    unveil,
     veil,
 )
 
@@ -44,7 +44,7 @@ class TextReviewTests(unittest.TestCase):
         manual_start = first + len(email)
         second = text.index(email, manual_start)
         third = text.index(email, second + len(email))
-        detector = Mock(return_value=[PiiMatch(first, first + len(email), "EMAIL")])
+        detector = Mock(return_value=[Match(first, first + len(email), "EMAIL")])
         for token_mode in ("key", "length"):
             with self.subTest(token_mode=token_mode):
                 store = TestStore()
@@ -63,7 +63,7 @@ class TextReviewTests(unittest.TestCase):
                     plan,
                     policy_version=POLICY_VERSION,
                     keep=[(second, second + len(email))],
-                    add=[PiiMatch(manual_start, manual_start + len(manual), "ORG")],
+                    add=[Match(manual_start, manual_start + len(manual), "ORG")],
                 )
                 self.assertEqual(store.saved, {})
                 with patch("veilkit.review.detect", side_effect=AssertionError("re-detection")):
@@ -71,7 +71,7 @@ class TextReviewTests(unittest.TestCase):
                 detector.assert_called_once_with(text)
                 self.assertEqual(len(store.saved), 1)
                 self.assertEqual(
-                    restore(masked.text, masked.keyset_id, store, token_mode=token_mode), text
+                    unveil(masked.text, masked.keyset_id, store, token_mode=token_mode), text
                 )
                 self.assertEqual(
                     [
@@ -103,11 +103,14 @@ class TextReviewTests(unittest.TestCase):
                         self.assertEqual(replacement, original)
                     elif token_mode == "length":
                         self.assertIsNone(span.ordinal)
-                        self.assertEqual(replacement, "X" * len(original))
+                        expected_mask = "".join(
+                            ch if ch in ("\r", "\n") else "X" for ch in original
+                        )
+                        self.assertEqual(replacement, expected_mask)
                         self.assertEqual(span.output_start, span.source_start)
                     else:
                         self.assertEqual(store.saved[masked.keyset_id][span.ordinal], original)
-                        self.assertEqual(restore(replacement, masked.keyset_id, store), original)
+                        self.assertEqual(unveil(replacement, masked.keyset_id, store), original)
                     original_end, output_end = span.source_end, span.output_end
                 self.assertEqual(masked.text[output_end:], text[original_end:])
                 if token_mode == "key":
@@ -115,13 +118,89 @@ class TextReviewTests(unittest.TestCase):
                 for record in (plan, approval, masked):
                     self.assertNotIn(email, repr(record))
 
+    def test_manual_ranges_can_adjust_kept_candidate_boundaries(self):
+        email = "demo@example.org"
+        text = f"Contact {email} today, {email} later"
+        first = text.index(email)
+        second = text.index(email, first + 1)
+        plan = analyze_text(text, policy_version=POLICY_VERSION)
+        self.assertEqual(
+            [(c.start, c.end, c.kind) for c in plan.candidates],
+            [(first, first + len(email), "EMAIL"), (second, second + len(email), "EMAIL")],
+        )
+        cases = (
+            ("widen", Match(0, first + len(email), "CONTACT")),
+            ("relabel", Match(first, first + len(email), "LOGIN")),
+            ("shift", Match(first + 5, first + len(email) + 6, "HOST")),
+        )
+        for label, manual in cases:
+            with self.subTest(label=label):
+                store = TestStore()
+                approval = approve_text_review(
+                    text,
+                    plan,
+                    policy_version=POLICY_VERSION,
+                    keep=[(first, first + len(email))],
+                    add=[manual],
+                )
+                result = apply_text_review(
+                    text, approval, store, policy_version=POLICY_VERSION
+                )
+                self.assertEqual(unveil(result.text, result.keyset_id, store), text)
+                self.assertEqual(
+                    list(store.saved[result.keyset_id].values()),
+                    list(dict.fromkeys([text[manual.start : manual.end], email])),
+                )
+                self.assertEqual(
+                    [span.source_start for span in result.spans],
+                    sorted(span.source_start for span in result.spans),
+                )
+                (kept,) = [span for span in result.spans if span.decision == "keep"]
+                (added,) = [span for span in result.spans if span.sources == ("manual",)]
+                other = result.spans[-1]
+                self.assertEqual((added.decision, other.decision), ("veil", "veil"))
+                self.assertEqual(other.source_start, second)
+                self.assertEqual((added.kind, added.sources), (manual.kind, ("manual",)))
+                token = result.text[added.output_start : added.output_end]
+                self.assertTrue(token.startswith("[[veilkit:"))
+                self.assertEqual(
+                    result.text[: added.output_start], text[: manual.start]
+                )
+                self.assertEqual(
+                    kept.output_start,
+                    added.output_start if manual.start <= first else first,
+                )
+                self.assertEqual(kept.output_end, added.output_end)
+                self.assertTrue(
+                    result.text[other.output_start : other.output_end].startswith(
+                        "[[veilkit:"
+                    )
+                )
+                self.assertEqual(result.text[other.output_end :], " later")
+
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            approve_text_review(
+                text,
+                plan,
+                policy_version=POLICY_VERSION,
+                add=[Match(0, first + len(email), "CONTACT")],
+            )
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            approve_text_review(
+                text,
+                plan,
+                policy_version=POLICY_VERSION,
+                keep=[(first, first + len(email))],
+                add=[Match(0, second + 1, "CONTACT")],
+            )
+
     def test_custom_overlaps_merge_but_adjacent_candidates_remain_independent(self):
         text = "x demo@example.org 0123"
         email_start, email_end = 2, 18
         detector = Mock(return_value=[
-            PiiMatch(email_end + 1, len(text), "PRIVATE"),
-            PiiMatch(0, email_start + 1, "NAME"),
-            PiiMatch(email_end, email_end + 1, "SEP"),
+            Match(email_end + 1, len(text), "PRIVATE"),
+            Match(0, email_start + 1, "NAME"),
+            Match(email_end, email_end + 1, "SEP"),
         ])
         plan = analyze_text(text, policy_version=POLICY_VERSION, detector=detector)
         self.assertEqual(
@@ -134,10 +213,10 @@ class TextReviewTests(unittest.TestCase):
         )
         expected = detect(text, detector=detector)
         self.assertEqual(
-            [PiiMatch(s.start, s.end, s.kind) for s in plan.candidates], expected
+            [Match(s.start, s.end, s.kind) for s in plan.candidates], expected
         )
         skipped = Mock(side_effect=AssertionError("unselected detector"))
-        plan = analyze_text(text, policy_version=POLICY_VERSION, policy=DetectionPolicy(kinds=()), detector=skipped)
+        plan = analyze_text(text, policy_version=POLICY_VERSION, policy=Policy(kinds=()), detector=skipped)
         self.assertEqual(plan.candidates, ())
 
     def test_re_review_keeps_other_keysets_and_rejects_token_edits(self):
@@ -147,30 +226,30 @@ class TextReviewTests(unittest.TestCase):
         luhn_token = "[[veilkit:4111111111111111abcdefabcdefabcd:1]]"
         text = f"{first.text} / 카드 {luhn_token}\r\n나래"
         end = len(text)
-        for policy in (None, DetectionPolicy()):
+        for policy in (None, Policy()):
             with self.subTest(policy=policy):
-                detector = Mock(return_value=[PiiMatch(text.index(luhn_token) + 10, text.index(luhn_token) + 24, "CARD")])
+                detector = Mock(return_value=[Match(text.index(luhn_token) + 10, text.index(luhn_token) + 24, "CARD")])
                 plan = analyze_text(text, policy_version=POLICY_VERSION, policy=policy, numbers=True, detector=detector)
                 detector.assert_called_once_with(text)
                 self.assertEqual(plan.candidates, ())
                 plan = analyze_text(text, policy_version=POLICY_VERSION, policy=policy)
                 self.assertEqual(plan.candidates, ())
-                crossing = Mock(return_value=[PiiMatch(text.index(luhn_token) - 1, end, "NAME")])
+                crossing = Mock(return_value=[Match(text.index(luhn_token) - 1, end, "NAME")])
                 with self.assertRaisesRegex(ValueError, "crosses an existing"):
                     analyze_text(text, policy_version=POLICY_VERSION, policy=policy, detector=crossing)
                 with self.assertRaisesRegex(ValueError, "overlaps an existing"):
                     approve_text_review(
                         text, plan, policy_version=POLICY_VERSION,
-                        add=[PiiMatch(text.index(luhn_token) - 1, end, "NAME")],
+                        add=[Match(text.index(luhn_token) - 1, end, "NAME")],
                     )
                 approval = approve_text_review(
-                    text, plan, policy_version=POLICY_VERSION, add=[PiiMatch(end - 2, end, "NAME")]
+                    text, plan, policy_version=POLICY_VERSION, add=[Match(end - 2, end, "NAME")]
                 )
                 masked = apply_text_review(text, approval, store, policy_version=POLICY_VERSION)
                 self.assertTrue(masked.text.startswith(text[:-2]))
-                interim = restore(masked.text, masked.keyset_id, store)
+                interim = unveil(masked.text, masked.keyset_id, store)
                 self.assertEqual(interim, text)
-                self.assertEqual(restore(interim, first.keyset_id, store), text.replace(first.text, original))
+                self.assertEqual(unveil(interim, first.keyset_id, store), text.replace(first.text, original))
 
     def test_token_adjacent_email_survives_literal_dictionary_matching(self):
         token = "[[veilkit:4111111111111111abcdefabcdefabcd:1]]"
@@ -181,7 +260,7 @@ class TextReviewTests(unittest.TestCase):
             for term in ("\x00" + email, email):
                 if term in unit:
                     start = unit.index(term)
-                    yield PiiMatch(start, start + len(term), "DICTIONARY")
+                    yield Match(start, start + len(term), "DICTIONARY")
 
         dictionary = Mock()
         dictionary._matches.side_effect = dictionary_matches
@@ -195,7 +274,7 @@ class TextReviewTests(unittest.TestCase):
         masked = apply_text_review(text, approval, store, policy_version=POLICY_VERSION)
         self.assertTrue(masked.text.startswith(token))
         self.assertNotIn(email, masked.text)
-        self.assertEqual(restore(masked.text, masked.keyset_id, store), text)
+        self.assertEqual(unveil(masked.text, masked.keyset_id, store), text)
 
     def test_approval_binds_base_string_contents_and_processing(self):
         class EncodedInput(str):
@@ -214,7 +293,7 @@ class TextReviewTests(unittest.TestCase):
             apply_text_review(changed, approval, store, policy_version=POLICY_VERSION)
         self.assertEqual(store.saved, {})
         result = apply_text_review(source, approval, store, policy_version=POLICY_VERSION)
-        self.assertEqual(restore(result.text, result.keyset_id, store), "ABC")
+        self.assertEqual(unveil(result.text, result.keyset_id, store), "ABC")
 
     def test_kind_values_and_private_representations(self):
         class Kind(str, Enum):
@@ -222,7 +301,7 @@ class TextReviewTests(unittest.TestCase):
 
         source = "Synthetic Private Phrase"
         version = f"policy-{source}"
-        kind_span = PiiMatch(0, len(source), Kind.ORGANIZATION)
+        kind_span = Match(0, len(source), Kind.ORGANIZATION)
         custom = analyze_text(source, policy_version=version, detector=lambda _: [kind_span])
         self.assertEqual(custom.candidates[0].kind, "ORG")
         changed_candidate = replace(custom.candidates[0], kind="NAME")
@@ -234,7 +313,7 @@ class TextReviewTests(unittest.TestCase):
         manual = approve_text_review(source, plan, policy_version=version, add=[kind_span])
         self.assertEqual(manual.added[0].kind, "ORG")
         approval = approve_text_review(
-            source, plan, policy_version=version, add=[PiiMatch(0, len(source), source)]
+            source, plan, policy_version=version, add=[Match(0, len(source), source)]
         )
         changed = replace(approval, added=(replace(approval.added[0], kind="NAME"),))
         store = TestStore()
@@ -243,7 +322,7 @@ class TextReviewTests(unittest.TestCase):
         self.assertEqual(store.saved, {})
         result = apply_text_review(source, approval, store, policy_version=version)
         custom_private = analyze_text(
-            source, policy_version=version, detector=lambda _: [PiiMatch(0, len(source), source)]
+            source, policy_version=version, detector=lambda _: [Match(0, len(source), source)]
         )
         self.assertEqual(result.spans[0].kind, source)
         self.assertNotIn(source, repr(custom_private))
@@ -260,11 +339,11 @@ class TextReviewTests(unittest.TestCase):
             {"keep": [candidate, candidate]},
             {"keep": [(False, 1)]},
             {"keep": [(candidate[0], candidate[1] - 1)]},
-            {"add": [PiiMatch(*candidate, "EMAIL")]},
-            {"add": [PiiMatch(0, 1, "")]},
-            {"add": [PiiMatch(0, 1, "NAME"), PiiMatch(0, 2, "NAME")]},
-            {"add": [PiiMatch(-1, 1, "NAME")]},
-            {"add": [PiiMatch(0, len(text) + 1, "NAME")]},
+            {"add": [Match(*candidate, "EMAIL")]},
+            {"add": [Match(0, 1, "")]},
+            {"add": [Match(0, 1, "NAME"), Match(0, 2, "NAME")]},
+            {"add": [Match(-1, 1, "NAME")]},
+            {"add": [Match(0, len(text) + 1, "NAME")]},
         ]
         for options in bad_decisions:
             with self.subTest(options=options), self.assertRaises(ValueError):
@@ -293,7 +372,7 @@ class TextReviewTests(unittest.TestCase):
         self.assertEqual([(s.kind, s.sources) for s in plan.candidates], [("ALL", ("whole",))])
         approval = approve_text_review(text, plan, policy_version=POLICY_VERSION)
         masked = apply_text_review(text, approval, store, policy_version=POLICY_VERSION)
-        self.assertEqual(restore(masked.text, masked.keyset_id, store), text)
+        self.assertEqual(unveil(masked.text, masked.keyset_id, store), text)
         [span] = masked.spans
         self.assertEqual((span.source_start, span.source_end), (0, len(text)))
         self.assertEqual((span.output_start, span.output_end), (0, len(masked.text)))

@@ -23,7 +23,7 @@ except ModuleNotFoundError as error:
     raise unittest.SkipTest("Install veilkit[pdf] and the dev group") from error
 
 from veilkit import (
-    DetectionPolicy,
+    Policy,
     KeysetNotFoundError,
     LocalKeysetSession,
     SQLiteKeysetStore,
@@ -230,12 +230,13 @@ class PdfTests(unittest.TestCase):
         ):
             with self.subTest(regions=regions), self.assertRaises(ValueError):
                 pdf.redact(_document("text"), regions=regions)
-        with self.assertRaisesRegex(ValueError, "either"):
-            pdf.redact(
-                _document("text"),
-                regions=[pdf.Region(0, 0, 0, 1, 1)],
-                policy=DetectionPolicy(),
-            )
+        # 0.4 allows combining explicit regions with automatic detection (PD-07).
+        mixed = pdf.redact(
+            _document("text", "image"),
+            regions=[pdf.Region(1, 40, 100, 60, 110)],
+            policy=Policy(),
+        )
+        self.assertNotIn(_EMAIL.encode(), mixed)
 
     def test_keyset_restores_exactly_and_is_bound_to_the_masked_pdf(self):
         path = Path(self.enterContext(TemporaryDirectory())) / "keysets.sqlite3"

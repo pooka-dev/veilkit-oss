@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from veilkit import PiiMatch
+from veilkit import Match
 
 from ..generalization.candidates import Candidate
 from ..generalization.holdout.build import agree_particle
@@ -30,14 +30,14 @@ class DraftModel:
 
 def span(text, value, kind="NAME"):
     start = text.index(value)
-    return PiiMatch(start, start + len(value), kind)
+    return Match(start, start + len(value), kind)
 
 
 def run(text, scores, option=None, profile="B-public", *, seeds=()):
     with patch(f"{Candidate.__module__}.Model", return_value=DraftModel(scores, seeds)):
         candidate = Candidate(profile, Path("unused"), fp_reduction=option)
     plan = review_plan(candidate, text, policy_version="test/ranked")
-    return [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates]
+    return [Match(m.start, m.end, m.kind) for m in plan.candidates]
 
 
 class RankedProseTests(unittest.TestCase):
@@ -92,9 +92,9 @@ class RankedProseTests(unittest.TestCase):
             self.assertEqual(
                 public["text"][start:end], person["text"][private_start:private_end]
             )
-            expected = PiiMatch(private_start, private_end, "NAME")
+            expected = Match(private_start, private_end, "NAME")
             self.assertEqual(
-                run(public["text"], {PiiMatch(start, end, "NAME"): 20}, "r3-full"), []
+                run(public["text"], {Match(start, end, "NAME"): 20}, "r3-full"), []
             )
             self.assertEqual(run(person["text"], {expected: 20}, "r3-full"), [expected])
 
@@ -113,7 +113,7 @@ class RankedProseTests(unittest.TestCase):
             for i in range(2)
         ]
         baseline = [
-            assess(row, SimpleNamespace(candidates=[PiiMatch(0, 2, "NAME")]))
+            assess(row, SimpleNamespace(candidates=[Match(0, 2, "NAME")]))
             for row in rows
         ]
         candidate = [baseline[0], assess(rows[1], SimpleNamespace(candidates=[]))]
@@ -144,7 +144,7 @@ class RankedProseTests(unittest.TestCase):
 
     def test_ranked_path_still_rejects_a_model_span_crossing_a_token(self):
         text = "김온[[veilkit:feed0220feed0220feed0220feed0220:1]] 뒤"
-        crossing = PiiMatch(0, text.index("뒤"), "NAME")
+        crossing = Match(0, text.index("뒤"), "NAME")
         with self.assertRaisesRegex(ValueError, "crosses an existing Veilkit token"):
             run(text, {crossing: 4}, "r3-full")
 

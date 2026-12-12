@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from veilkit import DetectionPolicy, PiiMatch, detect
+from veilkit import Policy, Match, detect
 
 REGISTRY = Path(__file__).resolve().parents[1] / "datasets" / "sources.json"
 LABELS = {
@@ -60,15 +60,15 @@ _NUMBER = re.compile(r"[0-9]+(?:[ \t.-]+[0-9]+)*")
 _METRICS = ("exact", "core", "overlap")
 _PROFILES = {
     "default": detect,
-    "kr": partial(detect, policy=DetectionPolicy(regions=("KR",))),
+    "kr": partial(detect, policy=Policy(regions=("KR",))),
     "korean-prose": partial(
-        detect, policy=DetectionPolicy(regions=("KR",), korean_prose=True)
+        detect, policy=Policy(regions=("KR",), korean_prose=True)
     ),
     "kr-finance": partial(
-        detect, policy=DetectionPolicy(regions=("KR",), korean_finance=True)
+        detect, policy=Policy(regions=("KR",), korean_finance=True)
     ),
 }
-Detector = Callable[[str], list[PiiMatch]]
+Detector = Callable[[str], list[Match]]
 
 
 class BenchmarkError(ValueError):
@@ -118,7 +118,7 @@ def wilson(hits: int, total: int) -> list[float] | None:
 
 
 def _pairs(
-    text: str, gold: list[Gold], predictions: list[PiiMatch], metric: str
+    text: str, gold: list[Gold], predictions: list[Match], metric: str
 ) -> set[int]:
     expected = [(span.start, span.end) for span in gold]
     actual = [(span.start, span.end) for span in predictions]
@@ -321,10 +321,10 @@ def _ko_pii() -> tuple[str, Detector] | None:
         "PHONE": "PHONE",
     }
 
-    def predict(text: str) -> list[PiiMatch]:
+    def predict(text: str) -> list[Match]:
         try:
             return [
-                PiiMatch(hit.start, hit.end, kinds.get(hit.label, hit.label))
+                Match(hit.start, hit.end, kinds.get(hit.label, hit.label))
                 for record in engine.process(text).detections
                 if record.action.name == "BLOCK" and (hit := record.detection)
             ]

@@ -6,7 +6,7 @@ The document fixtures were measured on November 27–28, 2026. The Korean detect
 
 ## Korean phone and financial detection
 
-These results use the public Python detector on the pinned KDPII test split. An exact match requires the correct type and both original boundaries. The expanded account and card rules use `DetectionPolicy(regions=("KR",), korean_finance=True)`. Phone coverage applies to both default and opt-in detection.
+These results use the public Python detector on the pinned KDPII test split. An exact match requires the correct type and both original boundaries. The expanded account and card rules use `Policy(regions=("KR",), korean_finance=True)`. In 0.3, phone coverage applied to both default and opt-in detection. From 0.4, the Korean phone rules need `Policy.kr()` or another policy with `KR`.
 
 | Type | Previous KR finance recall | Current KR finance recall | Current exact precision |
 | --- | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ These results use the public Python detector on the pinned KDPII test split. An 
 | Fixed, internet and national service phone | 577/581 (99.31%) | 577/581 (99.31%) | — |
 | Mobile phone | 506/506 (100%) | 506/506 (100%) | — |
 
-The default profile produced the same original spans as before the financial change on all 43,442 test sentences. The expanded profile added 119 exact matches and preserved existing exact matches and non-financial spans. E0, CP-04 and the 22 synthetic confounders produced the same outputs. KDPII was also used during development. [Korean results and reproduction](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
+The default profile, which applied the Korean rules in 0.3, produced the same original spans as before the financial change on all 43,442 test sentences. The expanded profile added 119 exact matches and preserved existing exact matches and non-financial spans. E0, CP-04 and the 22 synthetic confounders produced the same outputs. KDPII was also used during development. [Korean results and reproduction](benchmarks/kdpii/README.ko.md#실제-탐지-경로)
 
 On macOS 26.5.2 ARM64, Apple M2 Pro and CPython 3.12.7, the recheck alternated the opt-in detector at `033b4b5` and `1dd1053` for 25 pairs after two warmups. Time covers detection on in-memory strings. P95 uses nearest rank. Positive changes indicate longer elapsed time.
 
@@ -54,7 +54,7 @@ The first runs measured 8.40 → 7.73 ms p50 and 19.19 → 22.77 ms p95 for one 
 
 The cumulative comparison from before the phone change (`caecc50` → `1dd1053`, 25 pairs) measured default p50 increases of 9.6% on KDPII (165.37 → 181.22 ms) and 6.6% on E0 (264.66 → 282.25 ms). KDPII exact recall for fixed, internet and national service phone went from 540/581 (92.94%) to 577/581 (99.31%). Mobile stayed at 506/506.
 
-The repeated-name Office benchmark times masking and the plaintext SQLite write. Every masked and restored output was checked outside the timer. A separate synthetic workbook contains 20,000 data rows, eight columns, and one email per row in the first column. Its round trip uses `mode="pii"` with only that column selected, and includes encryption, reopening the keyset store, and restoration. Masked and restored cell values were checked outside the timer. [Repeated-name fixtures](benchmarks/office_repeats/measure.py)
+The repeated-name Office benchmark times masking and the plaintext SQLite write. Every masked and restored output was checked outside the timer. A separate synthetic workbook contains 20,000 data rows, eight columns, and one email per row in the first column. Its round trip uses `mode="detect"` with only that column selected, and includes encryption, reopening the keyset store, and restoration. Masked and restored cell values were checked outside the timer. [Repeated-name fixtures](benchmarks/office_repeats/measure.py)
 
 | Workload | Pairs | Previous → current p50 | Previous → current p95 |
 | --- | ---: | ---: | ---: |
@@ -237,7 +237,7 @@ Each round followed two warmups and ran the public detector over in-memory strin
 | XLSX round trip, umya | 5 | 13.04 / 13.73 s | 14.56 s | 7.840 / 8.207 s |
 | Gateway overhead, 32 KiB loopback request | 6 × 60 pairs | 8.60–10.26 / 9.50–18.08 ms | — | 6.41 / 6.97 ms |
 
-The repeated-name rows time masking and the plaintext SQLite write. They used 15 samples on Windows, where the macOS XLSX row used five pairs. [Repeated-name fixtures](benchmarks/office_repeats/measure.py) The XLSX round trip used a synthetic workbook with a header, 20,000 data rows, eight columns and a unique email in the first column. It applied `mode="pii"` to that column with an encrypted SQLite store, and timed masking, reopening the store and restoration after one warmup per engine. Masked emails, the other seven columns and the restored values were checked outside the timer. The table shows a dedicated rerun. In the full pass, samples ranged from 11.9 to 24.8 s. The gateway row gives the range over six processes. [Loopback fixture](benchmarks/llm_gateway/latency.py)
+The repeated-name rows time masking and the plaintext SQLite write. They used 15 samples on Windows, where the macOS XLSX row used five pairs. [Repeated-name fixtures](benchmarks/office_repeats/measure.py) The XLSX round trip used a synthetic workbook with a header, 20,000 data rows, eight columns and a unique email in the first column. It applied `mode="detect"` to that column with an encrypted SQLite store, and timed masking, reopening the store and restoration after one warmup per engine. Masked emails, the other seven columns and the restored values were checked outside the timer. The table shows a dedicated rerun. In the full pass, samples ranged from 11.9 to 24.8 s. The gateway row gives the range over six processes. [Loopback fixture](benchmarks/llm_gateway/latency.py)
 
 | Storage workload | Samples | Windows p50 / p95 | macOS p95 |
 | --- | ---: | ---: | ---: |
@@ -335,3 +335,40 @@ The paired comparison used macOS ARM64, Apple M2 Pro and CPython 3.12.7. Each te
 Peak process RSS across the macOS text workload was 69.81 MiB on baseline and 70.66 MiB on candidate. The separate XLSX candidate run peaked at 113.1 MiB process RSS. The candidate XLSX run also completed with a peak of 79.75 MB cgroup memory in a network-disabled, CPU-only Linux ARM64 container on the same Mac, under a decimal 1 GB cap and a two-core CPU quota.
 
 The opt-in Korean prose profile has a separate same-host comparison for default and multi-region policies. It covers three fixed 1 MiB detection workloads and 10,000 Korean characters. [Korean prose accuracy, timing, and reproduction](benchmarks/ko_prose/README.ko.md#cpu-성능)
+
+## Policy detection pre-scans
+
+On December 11, 2026 (18:57–19:30 UTC), a macOS ARM64 host (Apple M2 Pro) with CPython 3.12.7 ran `benchmarks/ko_prose/benchmark.py --profile default`, `kr`, `us` and `multi` from the 0.4 release candidate working tree, once with the 0.4 package and once with the `v0.3.0` package on `PYTHONPATH`. With a 0.3 package, the script builds the profiles from `DetectionPolicy`, and every result records which API it measured. Each profile ran in its own process, four rounds with the versions interleaved; rounds 2 and 4 ran 0.4 first. Before each process the script waited until the one-minute load average was 2.0 or lower, and it set aside and repeated a round in which a process ended above 2.5. Three rounds were repeated; the kept processes started at loads of 1.88–1.99 and ended at 1.95–2.47. Each 1 MiB clear and late-email row used 60 runs after ten warmups. The others used 20 runs after two warmups. A row gives the mean p50 of the four rounds and the highest p95, and the ratio compares those p95 values. Every row except US log lines is within 1.2 times the 0.3.0 p95, and so is every round of those rows. US log lines have a table ratio of 1.19 and per-round p95 ratios of 1.17, 1.15, 1.15 and 1.21; their per-round p50 ratios are 1.15, 1.15, 1.15 and 1.21. In round 4 the 0.4 US process had a p50 3.9 to 4.8% higher than the mean of the other rounds on dense email, Korean prose, log and CSV inputs, while its paired 0.3.0 process stayed within 0.6%. Four more US-only rounds about 12 minutes later, with the same script limited to the US profile and the same load limits, after changes only to modules that `detect()` does not call (19:42–19:47 UTC, loads 1.59–1.99 at start and 1.97–2.18 at end, none repeated), gave US log p95 ratios of 1.14, 1.15, 1.16 and 1.15 and a table ratio of 1.15. The 0.4 default applies the universal rules, while the 0.3.0 default applied the Korean rules. Default compares 0.3.0 `detect(text)` with 0.4 `detect(text)`; KR compares 0.3.0 `DetectionPolicy()` with 0.4 `Policy.kr()`; US compares 0.3.0 `DetectionPolicy(regions=("US",))` with 0.4 `Policy.us()`; KR, US and UK compares 0.3.0 `DetectionPolicy(regions=("KR", "US", "UK"))` with 0.4 `Policy.for_regions("KR", "US", "UK")`. [Raw results, script and summary](benchmarks/ko_prose/v04-policy-perf/)
+
+| Fixed text workload | Profile | 0.3.0 p50 / p95 | 0.4 p50 / p95 | p95 ratio |
+| --- | --- | ---: | ---: | ---: |
+| 1 MiB, no matches | Default | 5.07 / 5.27 ms | 0.36 / 0.47 ms | 0.09 |
+| 1 MiB, no matches | KR | 97.03 / 97.89 ms | 0.36 / 0.40 ms | 0.00 |
+| 1 MiB, no matches | US | 147.37 / 154.44 ms | 0.36 / 0.37 ms | 0.00 |
+| 1 MiB, no matches | KR, US and UK | 209.50 / 216.83 ms | 0.36 / 0.37 ms | 0.00 |
+| 1 MiB, one late email | Default | 5.10 / 5.54 ms | 0.36 / 0.57 ms | 0.10 |
+| 1 MiB, one late email | KR | 97.02 / 98.03 ms | 0.36 / 0.38 ms | 0.00 |
+| 1 MiB, one late email | US | 147.44 / 153.37 ms | 0.36 / 0.37 ms | 0.00 |
+| 1 MiB, one late email | KR, US and UK | 209.53 / 211.49 ms | 0.36 / 0.38 ms | 0.00 |
+| 1 MiB, dense email | Default | 246.24 / 251.75 ms | 271.95 / 291.99 ms | 1.16 |
+| 1 MiB, dense email | KR | 381.24 / 388.72 ms | 362.18 / 369.52 ms | 0.95 |
+| 1 MiB, dense email | US | 332.43 / 338.65 ms | 341.49 / 361.82 ms | 1.07 |
+| 1 MiB, dense email | KR, US and UK | 519.71 / 538.04 ms | 483.68 / 489.91 ms | 0.91 |
+| Korean prose fixture, 10,000 characters | Default | 1.94 / 2.05 ms | 0.98 / 1.01 ms | 0.49 |
+| Korean prose fixture, 10,000 characters | KR | 2.88 / 3.10 ms | 1.99 / 2.04 ms | 0.66 |
+| Korean prose fixture, 10,000 characters | US | 2.81 / 2.86 ms | 2.14 / 2.24 ms | 0.78 |
+| Korean prose fixture, 10,000 characters | KR, US and UK | 5.04 / 5.11 ms | 3.88 / 3.94 ms | 0.77 |
+| 1 MiB log lines with times and `key=value` pairs | Default | 236.29 / 239.35 ms | 185.50 / 189.11 ms | 0.79 |
+| 1 MiB log lines with times and `key=value` pairs | KR | 297.89 / 302.37 ms | 285.96 / 289.03 ms | 0.96 |
+| 1 MiB log lines with times and `key=value` pairs | US | 225.39 / 229.38 ms | 262.57 / 272.28 ms | 1.19 |
+| 1 MiB log lines with times and `key=value` pairs | KR, US and UK | 439.98 / 443.14 ms | 410.94 / 416.96 ms | 0.94 |
+| 1 MiB CSV rows with dates and amounts | Default | 236.68 / 238.60 ms | 166.29 / 168.03 ms | 0.70 |
+| 1 MiB CSV rows with dates and amounts | KR | 312.88 / 314.30 ms | 256.52 / 258.23 ms | 0.82 |
+| 1 MiB CSV rows with dates and amounts | US | 246.51 / 247.74 ms | 258.01 / 267.90 ms | 1.08 |
+| 1 MiB CSV rows with dates and amounts | KR, US and UK | 467.75 / 472.38 ms | 395.49 / 397.04 ms | 0.84 |
+
+Each row compares the same profile. Code that called 0.3 `detect(text)` without a policy matches the 0.3.0 Default rows. If it passes `Policy.kr()` in 0.4 to keep the Korean rules, compare it with the 0.4 KR rows: 1 MiB dense email p95 went from 251.75 to 369.52 ms (1.47 times), log lines from 239.35 to 289.03 ms (1.21 times) and CSV rows from 238.60 to 258.23 ms (1.08 times). 0.3 skipped form labels and regional rules when no policy was given. US log lines are slower because 0.4 runs the generic account and passport rules and IBAN in every policy, while 0.3 limited a policy without `KR` to the email, card and IP rules next to its regional, form-label and English account rules. On this input the account rule takes the date at the start of every line as a candidate and checks the text before it for an account keyword, and the passport and IBAN scans read the whole input. These four rounds replace the earlier two-round table, whose load was not logged, and the reruns that logged one-minute loads of 2.6 to 4.2. One round of the main run exceeds 1.2. On December 12, 2026 the 0.4 release was approved with this result, because the supplementary rounds show a steady cost of about 1.15 times; an optimization of this path is planned for a 0.4.x release.
+
+Policy detection skips rules that need an ASCII digit when the input has none, skips field labels when no `:`, `=`, `：` or `＝` is present, finds MAC addresses from separator pairs, looks for IBAN check digits before their country letters, and replaces existing tokens only when the input contains a digit and `veilkit`. Randomized comparisons found no difference from the full scans: 200,000 inputs for the MAC search and 50,000 digit-free inputs for the regional rules in ad hoc runs, and 20,000 seeded inputs for the IBAN search in `test_iban_search_matches_a_scan_of_every_country_code`. The dense email row is dominated by per-match field, email and merge work. The 0.4 default also reads the `Email:` labels that the 0.3.0 default skipped.
+
+An ad hoc check on the same host used 1 MiB of contact rows such as `Kim,+82 70 1234 5678,+44 20 7946 0958,ok`, ten runs after two warmups per version, twice. 0.4 masks 51,150 numbers where 0.3.0 masked 25,575, because the universal rule also covers the `+44` numbers. The default took 358–360 ms p50 (0.3.0 default: 600–606 ms) and `Policy.kr()` took 805–808 ms (0.3.0 `DetectionPolicy()`: 669–670 ms, 1.20 to 1.21 times per paired round). In a profile, the Korean account candidates for each spaced number took about 60% of the KR time. Another ad hoc check used 1 MiB of `Card: 4111 1111 1111 1111, jane@example.com` rows: the p50 of ten runs after two warmups, in three rounds that alternated the versions in one session, with a one-minute load average of about 3.2 to 3.3 logged before and after. Each ratio below is the range of the three per-round ratios. `Policy.kr()` took 407.37–409.87 ms against 415.85–416.63 ms for 0.3.0 `DetectionPolicy()` (0.98 times). `Policy.us()` took 387.35–400.36 ms against 341.26–343.26 ms for 0.3.0 `DetectionPolicy(regions=("US",))` (1.13 to 1.17 times). With a policy that does not include `KR`, 0.3 limited its base rule set to the email, card and IP rules, next to the regional, form-label and English account rules, and found IBANs only with `EU` or `UK`. 0.4 also runs the generic account and passport rules and IBAN in every policy, and checks cards before English bank accounts. Without a policy, 0.3.0 took 326.31–328.12 ms and the 0.4 default took 309.68–311.43 ms (0.95 times). Code that switches from 0.3 without a policy to `Policy.kr()` takes 1.25 times as long here, because 0.3 skipped form labels and regional rules when no policy was given.

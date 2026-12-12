@@ -18,3 +18,5 @@ python scripts/lexicons/collect_en_banks.py --snapshots /path/to/snapshots --as-
 ```
 
 The collector lowercases and normalizes names, removes legal suffixes, and deduplicates by region. It emits names up to 36 characters and six words to match the largest supported context window. The manifest records each source checksum and the SHA-256 of the generated TSV.
+
+`strength()` in the collector marks a name as weak when it is a single word, has six characters or fewer, appears in `WEAK`, or has no institution word (`bank`, `banc`, `bancorp`, `bancshares`, `banking`, `banker`, `bankers`, `savings`, `trust`, `credit union`, `fsb`, `fcu`, or `federal`) while it comes from NCUA or contains a one-letter word. A weak name supports an account number only with an attached account or institution cue. The packaged TSV uses the same rule, and a unit test compares them.

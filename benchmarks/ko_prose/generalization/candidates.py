@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from veilkit import DetectionPolicy, PiiMatch, detect
+from veilkit import Policy, Match, detect
 from veilkit._detection import _detect_custom, _merge_matches, _untokenized_ranges
 
 from .fp_reduction import OPTIONS as CONTEXT_OPTIONS, reduce_false_positives
@@ -65,11 +65,11 @@ def decode_bio(tokens):
         prefix, _, raw_kind = label.partition("-")
         kind = LABEL_MAP.get(raw_kind)
         if kind and active and prefix == "I" and active.kind == kind:
-            active = PiiMatch(active.start, max(active.end, end), kind)
+            active = Match(active.start, max(active.end, end), kind)
             continue
         if active:
             yield active
-        active = PiiMatch(start, end, kind) if kind else None
+        active = Match(start, end, kind) if kind else None
     if active:
         yield active
 
@@ -156,7 +156,7 @@ class Model:
     def __call__(self, text):
         for start, end in _untokenized_ranges(text):
             for match in decode_bio(self.tokens(text[start:end])):
-                yield PiiMatch(start + match.start, start + match.end, match.kind)
+                yield Match(start + match.start, start + match.end, match.kind)
 
     def scored(self, text, *, seeds=None):
         for left, right in _untokenized_ranges(text):
@@ -179,7 +179,7 @@ class Model:
                 while index < len(tokens) and tokens[index][1] < match.end:
                     margins.append(tokens[index][3])
                     index += 1
-                yield PiiMatch(left + match.start, left + match.end, match.kind), min(
+                yield Match(left + match.start, left + match.end, match.kind), min(
                     margins
                 )
 
@@ -253,8 +253,8 @@ class Candidate:
             )
         self.profile = profile
         self.fp_reduction = fp_reduction
-        self.rules = DetectionPolicy(regions=REGIONS, korean_prose=True)
-        self.off = DetectionPolicy(regions=REGIONS)
+        self.rules = Policy(regions=REGIONS, korean_prose=True)
+        self.off = Policy(regions=REGIONS)
         if profile in MODEL_PROFILES:
             if bundle is None:
                 raise ValueError(
@@ -266,7 +266,7 @@ class Candidate:
         if self.profile == "default":
             return detect(text)
         if self.profile == "region":
-            return detect(text, policy=DetectionPolicy(regions=(region,)))
+            return detect(text, policy=Policy(regions=(region,)))
         if self.profile == "off":
             return detect(text, policy=self.off)
         if self.profile == "A":

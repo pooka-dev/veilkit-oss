@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from veilkit import PiiMatch, SQLiteKeysetStore, unveil, veil
+from veilkit import Match, SQLiteKeysetStore, unveil, veil
 
 from .candidates import (
     STRIDE,
@@ -22,7 +22,7 @@ from .improved_rules import public_value
 
 def scoring():
     text = "e\u0301 📝 새빛실 203호"
-    matches = [PiiMatch(5, 7, "ADDRESS"), PiiMatch(9, 13, "ORG")]
+    matches = [Match(5, 7, "ADDRESS"), Match(9, 13, "ORG")]
     row = {
         "id": "smoke",
         "text": text,
@@ -38,19 +38,19 @@ def scoring():
     assert result["tp"] == [] and result["fp"] == [("ADDRESS", 5, 7), ("ORG", 9, 13)]
     assert result["fn"] == result["partial"] == [("ADDRESS", 5, 8)]
     assert result["public_hits"] == [("PUBLIC_CODE", 9, 13)]
-    assert assess(row, lambda *_: [PiiMatch(0, 100, "ORG")])["error"] == "offset"
+    assert assess(row, lambda *_: [Match(0, 100, "ORG")])["error"] == "offset"
 
     bio = [("B-ADDR", 5, 6), ("I-ADDR", 6, 7), ("O", 7, 8), ("I-ORG", 9, 13)]
     assert list(decode_bio(bio)) == matches
     rules = [
-        PiiMatch(5, 8, "ADDRESS"),
-        PiiMatch(9, 12, "NAME"),
-        PiiMatch(15, 18, "NAME"),
+        Match(5, 8, "ADDRESS"),
+        Match(9, 12, "NAME"),
+        Match(15, 18, "NAME"),
     ]
     assert merge_hybrid(matches, rules) == [
         rules[0],
         matches[1],
-        PiiMatch(15, 18, "NAME"),
+        Match(15, 18, "NAME"),
     ]
 
 
@@ -76,7 +76,7 @@ def improved_scope():
 
     def span(value, kind):
         start = text.index(value)
-        return PiiMatch(start, start + len(value), kind)
+        return Match(start, start + len(value), kind)
 
     assert public_value(text, span("서울시 새구 언덕길 812", "ADDRESS"))
     assert not public_value(text, span("부산시 솔구 북문길 718", "ADDRESS"))
@@ -84,14 +84,14 @@ def improved_scope():
     assert not public_value(text, span("엄논관", "NAME"))
 
     model = [
-        PiiMatch(8, 10, "ADDRESS"),
-        PiiMatch(14, 16, "ORG"),
-        PiiMatch(19, 20, "NAME"),
+        Match(8, 10, "ADDRESS"),
+        Match(14, 16, "ORG"),
+        Match(19, 20, "NAME"),
     ]
     rules = [
-        PiiMatch(1, 12, "ADDRESS"),
-        PiiMatch(13, 16, "ORG"),
-        PiiMatch(18, 22, "ADDRESS"),
+        Match(1, 12, "ADDRESS"),
+        Match(13, 16, "ORG"),
+        Match(18, 22, "ADDRESS"),
     ]
     assert merge_improved(model, rules) == [rules[0], rules[1], model[2]]
 
@@ -173,10 +173,10 @@ def round_trip(names, bundle, store, review):
                     text, policy_version=version, token_mode=mode, **options
                 )
                 assert [
-                    PiiMatch(p.start, p.end, p.kind) for p in plan.candidates
+                    Match(p.start, p.end, p.kind) for p in plan.candidates
                 ] == matches
                 for proposal in plan.candidates:
-                    match = PiiMatch(proposal.start, proposal.end, proposal.kind)
+                    match = Match(proposal.start, proposal.end, proposal.kind)
                     source = (
                         "custom" if name != "A" and match not in original else "builtin"
                     )

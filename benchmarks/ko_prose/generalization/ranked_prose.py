@@ -4,7 +4,7 @@ import bisect
 import re
 import unicodedata
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit._detection import _untokenized_ranges
 from veilkit._ko_prose import _NONPERSON
 
@@ -76,7 +76,7 @@ def _named_roles(text):
                 start, end = match.span(group)
                 if offsets is not None:
                     start, end = offsets[start], offsets[end]
-                yield PiiMatch(left + start, left + end, "NAME")
+                yield Match(left + start, left + end, "NAME")
 
 
 def _disjoint(start, end, protected, ends):
@@ -139,7 +139,7 @@ def _org_proposals(text, matches):
         start = preceding.start() if preceding else match.start
         org = _ORG_WORD.match(text, start)
         if org is not None and org.end() >= match.end:
-            yield PiiMatch(start, org.end(), "ORG")
+            yield Match(start, org.end(), "ORG")
 
 
 def _score(text, match, margins, designated_public):

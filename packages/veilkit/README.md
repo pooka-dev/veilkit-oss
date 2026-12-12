@@ -1,6 +1,6 @@
 # veilkit
 
-Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. `detect_pii`, `pseudonymize`, and `restore` remain available during migration. The base package uses the Python 3.11+ standard library.
+Use `detect` to find sensitive spans, `veil` to mask them, and `unveil` to recover the originals from a local keyset. The base package uses the Python 3.11+ standard library.
 
 ## Quickstart
 
@@ -11,14 +11,16 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect, unveil, veil
+from veilkit import Policy, SQLiteKeysetStore, detect, unveil, veil
 
-source = "연락처 010-0000-0000, demo@example.com"
+source = "Call +1 202-555-0134 or demo@example.com. 연락처 010-0000-0000"
 assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
+policy = Policy.kr()
+assert [match.kind for match in detect(source, policy=policy)] == ["PHONE", "EMAIL", "PHONE"]
 key = token_bytes(32)
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = veil(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key), policy=policy)
     assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     assert unveil(masked.text, masked.keyset_id, SQLiteKeysetStore(db, key=key)) == source
 ```
@@ -33,27 +35,27 @@ Install `[pdf]` for `veilkit.documents.pdf`. It detects text on supported digita
 
 `docx.preview`, `hwpx.preview` and `xlsx.preview` report locations and categories for review. With Tesseract installed separately, use `pdf.preview_ocr` with `[pdf,image]` or `image.preview_ocr` with `[image]` to locate candidate regions before applying a mask.
 
-SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext and can reopen legacy plaintext files. `migrate_keyset_store(old_path, new_path, key=key)` copies a legacy database into a new encrypted file while preserving keyset IDs.
+SQLite keysets use AES-256-GCM by default. Install `veilkit[encryption]` and open `SQLiteKeysetStore(path, key=key)` with a 32-byte random key from an OS keychain or secrets manager. Use the same key to reopen the store and keep it separate from the database and backups. `SQLiteKeysetStore(path, plaintext=True)` explicitly selects plaintext. Keyset stores written by veilkit 0.3 or earlier cannot be opened by 0.4.
 
-**RocksDB is a single-instance option.** Install `veilkit[rocksdb]` for repeated encrypted reads and writes with `RocksDBKeysetStore(directory, key=key)`. Each database directory supports one open store instance in one process at a time. Threads in that process can share the instance. Use `store.create_checkpoint(backup_directory)` for a point-in-time encrypted backup of an open store. Pass `backend="rocksdb"` to `migrate_keyset_store` to copy and verify an existing SQLite store in a new directory.
+**RocksDB is a single-instance option.** Install `veilkit[rocksdb]` for repeated encrypted reads and writes with `RocksDBKeysetStore(directory, key=key)`. Each database directory supports one open store instance in one process at a time. Threads in that process can share the instance. Use `store.create_checkpoint(backup_directory)` for a point-in-time encrypted backup of an open store.
 
 SQLite is the default storage choice for POOKA. Applications pass a store explicitly to the Veilkit API. Independent local processes can use the same encrypted SQLite keyset file. To use another database, provide an adapter that implements `KeysetStore` and pass it as `store` to the text, document, and image APIs.
 
 For short-lived local chat work, use `LocalKeysetSession` with the encryption extra. Give `veil` a task's `writer` and `unveil` its `reader`. Each task uses an independent, in-memory key and an expiration timer. The default task context destroys the keyset after completion. For `retention="room"`, the application calls `room.close()` when the room closes. Whole-file copies require `allow_file_snapshots=True`. For reversible image masking with covered pixel data only, use `image.veil(..., restore_mode="pixels")`.
 
-Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `kiwipiepy` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
+Use `unveil_with_spans` to get exact text and offsets. Set `numbers=True` to veil digit-based values or install `veilkit[ko]` and set `nouns=True` to veil Korean nouns. For edited prose, `veilkit.prose.ProsePolisher` can optionally repair adjacent particles or articles using confirmed pronunciation.
 
-For position-based review, use `analyze_text(text, policy_version=...)`, `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`, and `apply_text_review(text, approval, store, policy_version=...)`. The result reports half-open Python string offsets into the source and output, kind, origin, and the decision for each reviewed range. A `keep` entry is an exact candidate `(start, end)` and an `add` entry is a `PiiMatch` for a disjoint range. See the [repository guide](https://github.com/pooka-dev/veilkit-oss/blob/develop/GUIDE.md#review-text-before-veiling) for a synthetic example and the review contract.
+For position-based review, use `analyze_text(text, policy_version=...)`, `approve_text_review(text, plan, policy_version=..., keep=..., add=...)`, and `apply_text_review(text, approval, store, policy_version=...)`. The result reports half-open Python string offsets into the source and output, kind, origin, and the decision for each reviewed range. A `keep` entry is an exact candidate `(start, end)` and an `add` entry is a `Match`. Manual ranges may overlap kept candidates to adjust their boundaries, while the ranges that will be veiled must be disjoint. See the [repository guide](https://github.com/pooka-dev/veilkit-oss/blob/develop/GUIDE.md#review-text-before-veiling) for a synthetic example and the review contract.
 
 For caller-owned replacements, use `project_text_review(text, approval, policy_version=..., replace=...)` (unreleased, available from `develop` and the next canary prerelease). The callback receives `(original, candidate)` for each veiled occurrence and returns a string. `TextReviewProjection` contains the projected text and both sets of offsets. Projection validates the approval before calling the callback and performs no keyset or temporary-file writes. It raises `TextReviewValidationError` for failed approval validation and passes callback exceptions through unchanged.
 
 Text and document APIs default to `token_mode="key"`, which uses scoped tokens. For text and adapters that support it, set `token_mode="length"` on `veil` and `unveil` to use one `X` per selected character. Length restoration requires the exact masked text or file bytes and the keyset ID. For documents, this mode stores and restores the whole original file, including metadata. The store's encryption settings apply to both modes.
 
-Pass a `DetectionPolicy` to `detect`, `veil`, or a reversible file adapter to select Korean, EU, US, UK, Canadian, and Australian formats and English or Korean field labels. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through optional Kiwi or NLTK. Use `PII_KINDS` to discover selectable categories.
+Without a policy, detection applies the universal rules: email, IP and MAC addresses, Luhn-valid cards that start with 2–6 or 9, EU, EEA and UK IBANs, phone numbers with a `+` country code, account numbers after cues such as `account` or `계좌`, Korean-format passport numbers after `passport` or `여권`, English and Korean field labels, and labeled national IDs such as `SSN:` and `주민등록번호:`. Pass `Policy.kr()`, `Policy.us()`, `Policy.uk()`, `Policy.eu()`, `Policy.ca()`, `Policy.au()`, or `Policy.for_regions(...)` to `detect`, `veil`, or a reversible file adapter to add national identifiers and local phone formats. The `word_level` settings are `none`, `low`, `medium`, `high`, and `xhigh`. The middle two levels use local part-of-speech analysis through `veilkit[ko]` (Kiwi) or `veilkit[en]` (NLTK). `BUILTIN_KINDS` lists the built-in categories. `kinds` also accepts custom names, such as `PROJECT_CODE`, for matches from a custom detector.
 
-Use `detect(text, policy=DetectionPolicy(korean_prose=True))` to propose Korean `NAME`, `ORG`, and `ADDRESS` ranges for review. This opt-in option applies with both `KR` and `ko` selected and requires no model or dependency. Offsets slice the original string. The candidates exclude existing Veilkit tokens.
+Use `detect(text, policy=Policy.kr(korean_prose=True))` to propose Korean `NAME`, `ORG`, and `ADDRESS` ranges for review. This opt-in option needs the `KR` region and the `ko` language and requires no model or dependency. Offsets slice the original string. The candidates exclude existing Veilkit tokens.
 
-`[phone]` adds the optional `PhoneMatcher("GB")`. Pass a matcher or a callable yielding `PiiMatch` values as `detector=`. The default email and IP rules retain original offsets, including Unicode mailboxes and IPv6. `[pptx]` supports editable slide text, tables and speaker notes in key mode and preserves embedded pictures.
+`[phone]` adds the optional `PhoneMatcher("GB")`. Pass a matcher or a callable yielding `Match` values as `detector=`. The default email and IP rules retain original offsets, including Unicode mailboxes and IPv6. `[pptx]` supports editable slide text, tables and speaker notes in key mode and preserves embedded pictures.
 
 Use `veil(text, store, mode="all")` to veil an entire nonempty string. File adapters provide whole masking within their supported text or field scopes.
 

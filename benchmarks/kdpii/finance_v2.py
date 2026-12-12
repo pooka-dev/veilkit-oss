@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import _untokenized_ranges
 from veilkit._lexicons import _terms
@@ -312,7 +312,7 @@ class DetectorV2:
         elif card:
             start = card.start(1)
         return (
-            PiiMatch(start, end, kind),
+            Match(start, end, kind),
             bool(account_label or card_label),
             bool(known),
         )

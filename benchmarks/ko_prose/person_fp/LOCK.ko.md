@@ -1,5 +1,7 @@
 # 024 한국어 검토 후보 실행 바이트
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 [2차 후보](#2차-후보)도 같은 정책·모델·격리 명령을 사용한다. 후보 선정 근거는 [2차 점검](ROUND2.ko.md)에 있다.
 [3차 후보](#3차-후보)는 [3차 판정과 수치](ROUND3.ko.md)를 따른다.
 
@@ -128,6 +130,8 @@ archive SHA와 `verify_runtime.py`의 import 원점을 먼저 확인한다. `rev
 
 ### 설치 파일과 아카이브 고정
 
+> 0.4에서 `benchmarks/ko_prose/person_fp/v3_freeze_smoke.py`의 `DetectionPolicy`→`Policy` 이름을 바꿔 이 절에서 그 파일의 SHA-256 고정 값은 작업 트리 파일과 다르다. 그 고정 값은 `dc0ee24`의 같은 경로 파일과 일치한다(`git show dc0ee24:<경로> | shasum -a 256`). 이 절의 다른 고정 값은 바뀌지 않았다. 재현에는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 | 실행 바이트 | SHA-256 | 생성·출처 |
 | --- | --- | --- |
 | 019 rc2 wheel `veilkit-0.1.1rc2-py3-none-any.whl` | `2173fa05150d4e6ae26194c38965ccab8f889c3908e868d0e364b8a114983a95` | 013의 `da40500`과 `SOURCE_DATE_EPOCH=1795983719`로 오프라인 재빌드했고 고정 SHA와 일치했다. [013 빌드 절차](../cpu-candidate-261130.ko.md) |
@@ -148,6 +152,8 @@ shasum -a 256 candidate-v3.tar
 ```
 
 ### 공개 스모크와 재점검 다이제스트
+
+> 이 절의 실행자 `benchmarks/ko_prose/person_fp/v3_freeze_smoke.py`는 0.4에서 `DetectionPolicy`→`Policy` 이름을 바꿨다. 기록 당시 대상으로 실행할 때는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 파일을 쓴다. 그 파일은 위 절의 실행자 SHA-256과 일치한다. 이 절의 입력·계획·코퍼스 다이제스트는 바뀌지 않았다.
 
 공개 스모크 입력 SHA-256은 `96f711e3222d329b7a8b7dfba539634e491882fffb8be888e07694da0d15e9d6`다. 세 합성 문서를 `key`·`length`로 각각 계획해 원문 반개구간·유형·출처를 UTF-8 JSONL에 기록하고 SHA-256을 구했다. 네 후보에서 네트워크를 끄고 임시 HOME·`-B -S`로 두 번 실행했을 때 다음 값이 일치했다.
 

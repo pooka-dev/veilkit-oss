@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BytesIO
 from posixpath import join, normpath
 from urllib.parse import unquote, urlsplit
@@ -12,13 +12,24 @@ from zlib import error as ZlibError
 
 from lxml import etree
 
+from .._custom_rules import Allowlist
 from .._detection import Detector, DictionaryMatcher
 from .._edits import EditText
 from .._keyset_store import KeysetReader, KeysetWriter
-from .._policy import DetectionPolicy, MaskMode, _whole_mode
-from .._tokens import TokenMode
-from ..masking import PseudonymizedFile, _Pseudonymizer, _veil_file
+from .._length import LengthWidth
+from .._policy import MaskMode, Policy, _whole_mode
+from .._tokens import TokenMode, TokenProfile
+from ..masking import (
+    RedactStyle,
+    VeiledFile,
+    _Pseudonymizer,
+    _extract_session,
+    _redact_file,
+    _repeat_all,
+    _veil_file,
+)
 from ..restoration import _unveil_file
+from ._office_values import inspect_surfaces
 from ._preview import TextMatch, document_detector, preview_units
 from ._shared import check_zip, open_checked_zip, rewrite_text_nodes, text_groups
 
@@ -220,8 +231,9 @@ def preview(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
+    policy: Policy | None = None,
     detector: Detector | None = None,
+    allowlist: Allowlist | None = None,
 ) -> tuple[TextMatch, ...]:
     """Find matches in OWPML text units without writing a document."""
     detect = document_detector(
@@ -230,6 +242,7 @@ def preview(
         numbers=numbers,
         policy=policy,
         detector=detector,
+        allowlist=allowlist,
     )
     with _load_package(data) as (source, names, _, _, _):
         units = (
@@ -249,11 +262,16 @@ def veil(
     dictionary: DictionaryMatcher | None = None,
     nouns: bool = False,
     numbers: bool = False,
-    policy: DetectionPolicy | None = None,
-    mode: MaskMode = "pii",
-    token_mode: TokenMode = "key",
+    policy: Policy | None = None,
+    mode: MaskMode = "detect",
+    token_mode: TokenMode | None = None,
+    token_profile: TokenProfile | None = None,
+    preserve_newlines: bool = True,
+    width: LengthWidth = "codepoint",
     detector: Detector | None = None,
-) -> PseudonymizedFile:
+    allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
+) -> VeiledFile:
     """Replace detected text in HWPX sections using one persisted keyset."""
     veiler = _Pseudonymizer(
         dictionary=dictionary,
@@ -261,20 +279,75 @@ def veil(
         numbers=numbers,
         policy=policy,
         whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
         token_mode=token_mode,
+        token_profile=token_profile,
+        preserve_newlines=preserve_newlines,
+        width=width,
         detector=detector,
+        allowlist=allowlist,
+        session=_extract_session(store),
     )
-    return _veil_file(data, store, _rewrite, veiler, kind="hwpx")
+    result = _veil_file(data, store, _rewrite, veiler, kind="hwpx")
+    report = inspect_surfaces(
+        data,
+        "hwpx",
+        covered=("sections", "links", "properties"),
+        stripped=("linesegarray",),
+    )
+    return replace(result, surface_report=report)
+
+
+def redact(
+    data: bytes,
+    *,
+    dictionary: DictionaryMatcher | None = None,
+    nouns: bool = False,
+    numbers: bool = False,
+    policy: Policy | None = None,
+    mode: MaskMode = "detect",
+    style: RedactStyle = "length",
+    label: str | None = None,
+    preserve_newlines: bool = True,
+    width: LengthWidth = "codepoint",
+    detector: Detector | None = None,
+    allowlist: Allowlist | None = None,
+    repeat_all: bool = False,
+) -> bytes:
+    """One-way redact detected text in HWPX sections without a keyset store."""
+    redactor = _Pseudonymizer(
+        dictionary=dictionary,
+        nouns=nouns,
+        numbers=numbers,
+        policy=policy,
+        whole=_whole_mode(mode),
+        repeat_whole=_repeat_all(mode, repeat_all),
+        token_mode="length",
+        preserve_newlines=preserve_newlines,
+        width=width,
+        redact_style=style,
+        redact_label=label,
+        detector=detector,
+        allowlist=allowlist,
+    )
+    return _redact_file(data, _rewrite, redactor, kind="hwpx")
 
 
 def unveil(
-    data: bytes, keyset_id: str, store: KeysetReader, *, token_mode: TokenMode = "key"
+    data: bytes,
+    keyset_id: str,
+    store: KeysetReader,
+    *,
+    token_mode: TokenMode = "key",
+    token_profile: TokenProfile | None = None,
 ) -> bytes:
     """Restore HWPX section tokens or recover the original file in length mode."""
     return _unveil_file(
-        data, keyset_id, store, _rewrite, kind="hwpx", token_mode=token_mode
+        data,
+        keyset_id,
+        store,
+        _rewrite,
+        kind="hwpx",
+        token_mode=token_mode,
+        token_profile=token_profile,
     )
-
-
-pseudonymize = veil
-restore = unveil

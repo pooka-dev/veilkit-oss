@@ -73,6 +73,6 @@
   "sha256": {
     "generic.tsv": "5abe01acc326845dd9cf52c90ba3d5b825c0ed9ae9423be23c88bf27f76e1750",
     "kr_financial.tsv": "1768bf26d63b2ab90d19cea5b2840c7fea8b744c299ed7bda88cd30ebecee957",
-    "en_financial.tsv": "889ad1b7e9482f3214a75a58b744e8e319c767cb40a04156af8d66212150562b"
+    "en_financial.tsv": "280b7b79babe1d7d12900a6c432e1cf7ce469939c525d8880d430337aac77c99"
   }
 }

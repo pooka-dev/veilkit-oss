@@ -44,11 +44,60 @@ in the hook environment and update `ANTHROPIC_BASE_URL`. Keep the upstream
 matched to the credentials used by the CLI. The hook runs `python3` unless
 `VEILKIT_PYTHON` is set.
 
+The gateway applies VeilKit's universal rules. Add `--regions KR` or a
+comma-separated list such as `--regions KR,US` to the gateway command for
+national identifiers and local phone formats. Other policy options:
+
+- `--packs secrets,business_finance` turns on built-in non-PII packs
+  (`secrets`, `business_finance`, `url`, `date`, `code`).
+- `--glossary terms.txt` masks the terms in a UTF-8 file with one term per
+  line, or a term, a tab and an uppercase kind such as `PROJECT`. Blank lines
+  and lines starting with `#` are skipped.
+- `--allow allow.txt` never masks the values listed one per line.
+- `--token-mode semantic` sends tokens such as `VK_1a2b3c4d_EMAIL_1` instead of
+  `[[veilkit:...]]` tokens.
+- `--repeat-kinds EMAIL,PERSON` limits which kinds are masked again wherever
+  a masked value reappears without its detection context. The default covers
+  every kind except amounts, rates, fiscal periods, business metrics, dates
+  and bare numbers; `none` turns repeats off.
+
+Invalid values stop the gateway with an argument error. The error names the
+line of a bad glossary entry but never prints file contents.
+
 The default `display` mode keeps tokens in the model's text and restores tool
 inputs locally. The MessageDisplay hook restores terminal text in Claude Code's
-whole-line batches. A failed or unavailable hook leaves the token visible.
-The gateway also handles arbitrary upstream SSE boundaries in `full` mode and
-for tool inputs in `display` mode.
+whole-line batches. It sends the session and message IDs with each batch, so
+the gateway can hold a token cut at a batch boundary until the next batch and
+release it with the final batch. A batch that holds only part of a token is
+shown unchanged, because Claude Code does not document an empty replacement.
+A failed or unavailable hook leaves the token visible. `--mode tools` restores
+tool inputs without the hook. The gateway also handles arbitrary upstream SSE
+boundaries in `full` mode and for tool inputs in `display` and `tools` modes.
+
+### Numbers in tool calls
+
+By default a sensitive number in tool data, such as a card number in a JSON
+tool result, stops the request with a 502. Add `--numeric-args preserve_type`
+to send a synthetic number of the same type, sign, digit count and decimal
+places instead. Add `--numeric-keys amount,*_id` to replace every number under
+matching JSON keys, case-insensitively. The same original keeps the same
+synthetic number for the whole session, and the gateway puts the original back
+only in JSON numbers inside tool inputs. Tool schemas, `metadata` and request
+settings are never changed.
+
+Only JSON numbers in tool inputs are restored. If Claude copies a synthetic
+number into a string, such as a Bash command or the content passed to Write or
+Edit, the tool runs with the synthetic value and reports no error. Use this
+option with tools, such as MCP tools, that take numeric arguments as JSON
+numbers.
+
+Synthetic numbers are not real values. A total or ratio that Claude computes
+from them is not restored, so let a local tool do the arithmetic. A number
+that Claude writes in a tool input from elsewhere is restored if it happens to
+equal a synthetic number, which is more likely for short numbers. Numbers in
+Claude's text stay synthetic in the terminal. A number replaced only because of
+`--numeric-keys` is sent as is under other keys and in prose, unless the policy
+detects it there.
 
 During tool use, Claude Code adds `"caller": {"type": "direct"}` to tool calls.
 It also sends `tool_addition` blocks with a tool definition and `tool_removal`
@@ -89,6 +138,7 @@ turn loaded the tool through tool search, ran one search and cited a source.
 Read on a PNG and a PDF with a synthetic email and phone number returned the
 omission notices by default. With `--attachments mask` and Tesseract 5.4.0,
 Claude described black bars where the values had been, and OCR of the files
-sent upstream found neither value. Check a two-turn round trip on your Claude
+sent upstream found neither value. These checks ran with the Korean phone
+rules, which need `--regions KR` from 0.4. Check a two-turn round trip on your Claude
 Code version before using an existing subscription session. [Gateway setup](https://code.claude.com/docs/en/llm-gateway) ·
 [MessageDisplay hook](https://code.claude.com/docs/en/hooks#messagedisplay)

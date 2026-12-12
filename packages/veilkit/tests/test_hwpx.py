@@ -12,8 +12,11 @@ try:
 except ImportError as error:
     raise unittest.SkipTest("Install veilkit[hwpx]") from error
 
-from veilkit import DetectionPolicy, SQLiteKeysetStore, hwpx
+from veilkit import Policy, SQLiteKeysetStore, hwpx
 from veilkit.documents import TextMatch
+
+# These samples use South Korean phone numbers.
+KR = Policy.kr()
 
 _NS = {
     "hp": "http://www.hancom.co.kr/hwpml/2011/paragraph",
@@ -97,8 +100,8 @@ class HwpxTests(unittest.TestCase):
             "<hp:p><hp:run><hp:t>서버 [::ffff:192.</hp:t></hp:run>"
             "<hp:run><hp:t>0.2.12]:443</hp:t></hp:run></hp:p>"
         ))
-        result = hwpx.pseudonymize(source, self.store)
-        restored = hwpx.restore(result.data, result.keyset_id, self.store)
+        result = hwpx.veil(source, self.store)
+        restored = hwpx.unveil(result.data, result.keyset_id, self.store)
         for data, expected in (
             (result.data, f"서버 [[[veilkit:{result.keyset_id}:1]]]:443"),
             (restored, "서버 [::ffff:192.0.2.12]:443"),
@@ -114,7 +117,7 @@ class HwpxTests(unittest.TestCase):
         source = _make_hwpx(
             _section(f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>")
         )
-        policy = DetectionPolicy(regions=["EU"], languages=["ko"])
+        policy = Policy(regions=["EU"], languages=["ko"])
         result = hwpx.veil(source, self.store, policy=policy, token_mode="length")
         with ZipFile(BytesIO(result.data)) as archive:
             root = etree.fromstring(archive.read(_SECTION))
@@ -128,12 +131,12 @@ class HwpxTests(unittest.TestCase):
     def test_policy_and_full_text_scope_round_trip(self):
         text = "진단명: 예시 상태; 금액: 42"
         data = _make_hwpx(_section(f"<hp:p><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>"))
-        policy = DetectionPolicy(regions=["EU"], languages=["ko"])
-        for mode in ("pii", "all"):
+        policy = Policy(regions=["EU"], languages=["ko"])
+        for mode in ("detect", "all"):
             with self.subTest(mode=mode):
                 result = hwpx.veil(data, self.store, policy=policy, mode=mode)
                 token = f"[[veilkit:{result.keyset_id}:1]]"
-                expected = f"진단명: {token}; 금액: 42" if mode == "pii" else token
+                expected = f"진단명: {token}; 금액: 42" if mode == "detect" else token
                 with ZipFile(BytesIO(result.data)) as archive:
                     root = etree.fromstring(archive.read(_SECTION))
                     self.assertEqual(root.find(".//hp:t", _NS).text, expected)
@@ -151,7 +154,7 @@ class HwpxTests(unittest.TestCase):
                 "<hp:p><hp:run><hp:t>일반 문장</hp:t></hp:run><hp:linesegarray/></hp:p>"
             )
         )
-        result = hwpx.pseudonymize(source, self.store)
+        result = hwpx.veil(source, self.store)
         token = f"[[veilkit:{result.keyset_id}:1]]"
         with ZipFile(BytesIO(result.data)) as archive:
             names = archive.namelist()
@@ -183,7 +186,7 @@ class HwpxTests(unittest.TestCase):
             self.assertIsNone(changed.find("hp:linesegarray", _NS))
             self.assertIsNotNone(unchanged.find("hp:linesegarray", _NS))
 
-        restored = hwpx.restore(
+        restored = hwpx.unveil(
             result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
         )
         with ZipFile(BytesIO(restored)) as archive:
@@ -207,7 +210,7 @@ class HwpxTests(unittest.TestCase):
                 )
             },
         )
-        result = hwpx.pseudonymize(source, self.store)
+        result = hwpx.veil(source, self.store, policy=KR)
         token = f"[[veilkit:{result.keyset_id}:1]]"
         with ZipFile(BytesIO(result.data)) as archive:
             outer = etree.fromstring(archive.read(_SECTION))
@@ -228,7 +231,7 @@ class HwpxTests(unittest.TestCase):
         )
         source = _make_hwpx(valid, **{"Contents/section1.xml": "<broken>"})
         with self.assertRaisesRegex(ValueError, "Invalid HWPX XML"):
-            hwpx.pseudonymize(source, self.store)
+            hwpx.veil(source, self.store)
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(
                 connection.execute("SELECT COUNT(*) FROM keysets").fetchone(), (0,)
@@ -239,7 +242,7 @@ class HwpxTests(unittest.TestCase):
             "<hp:p><hp:run><hp:t>sample@example.org</hp:t></hp:run></hp:p>"
         )
         with self.assertRaisesRegex(ValueError, "DTD"):
-            hwpx.pseudonymize(
+            hwpx.veil(
                 _make_hwpx("<!DOCTYPE sec [<!ELEMENT sec ANY>]>" + valid), self.store
             )
         encrypted = _MANIFEST_XML.replace(
@@ -248,16 +251,16 @@ class HwpxTests(unittest.TestCase):
             "<odf:encryption-data/></odf:file-entry></odf:manifest>",
         )
         with self.assertRaisesRegex(ValueError, "Encrypted"):
-            hwpx.pseudonymize(_make_hwpx(valid, **{_MANIFEST: encrypted}), self.store)
+            hwpx.veil(_make_hwpx(valid, **{_MANIFEST: encrypted}), self.store)
 
     def test_rejects_oversized_member_count_and_wrong_media_type(self):
         valid = _section("<hp:p/>")
         with self.assertRaisesRegex(ValueError, "expansion limits"):
-            hwpx.pseudonymize(
+            hwpx.veil(
                 _make_hwpx(valid, **{f"extra/{index}": b"" for index in range(2049)}),
                 self.store,
             )
         with self.assertRaisesRegex(ValueError, "media type"):
-            hwpx.pseudonymize(
+            hwpx.veil(
                 _make_hwpx(valid, mimetype=b"application/zip"), self.store
             )

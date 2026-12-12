@@ -60,6 +60,8 @@
 
 ## 재현
 
+> 0.4부터 이 디렉터리의 스크립트는 새 공개 이름(`Policy`, `Match`)을 쓴다. 0.4 이전 소스나 wheel을 대상으로 한 아래 명령은 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트로 실행한다.
+
 macOS arm64 26.5.2, Python 3.12.7, NumPy 2.5.5, ONNX Runtime 1.32.0, Tokenizers 0.23.3에서 실행했다. 고정 Pooka CPU 번들의 런타임을 읽기 전용으로 사용했다. 모델 로더는 리비전 `1e75c01e707232401883cf364151bbe2e560c708`과 번들 파일 5개의 크기·SHA-256을 대조한다. 런타임 검사기는 가져오는 패키지 3개의 설치 트리 SHA-256(파일 경로·바이트 기준, 바이트코드 캐시 제외)을 고정한다. [모델 해시](../generalization/candidates.py) · [런타임 해시](verify_runtime.py)
 
 `df42657` 패키지를 단독으로 가져오면 `analyze_text`에서 `ImportError`가 난다. 재현은 011 브랜치의 `8f2c1e9`에서 공개 API 구현 3파일과 테스트를 아카이브 소스 위에 올린다. 오버레이를 `PYTHONPATH`의 첫 경로로 두어 런타임에 설치된 Veilkit 0.1.0보다 먼저 불러오고, 검사기가 실제 모듈 경로를 확인한다. `-S`는 호스트 Python의 자동 사이트 경로 추가와 `.pth` 처리를 건너뛴다.

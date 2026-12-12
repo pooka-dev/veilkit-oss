@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from itertools import product
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit import _financial_recall as rules
 from veilkit._detection import _untokenized_ranges
 from veilkit._lexicons import _terms
@@ -321,7 +321,7 @@ class BoundaryDetector:
                     boundary = self.lexicon.account_right(
                         text, end, right, self.trial.account, context
                     )
-                    return PiiMatch(match.start, max(match.end, boundary), match.kind)
+                    return Match(match.start, max(match.end, boundary), match.kind)
         elif match.kind == "CARD":
             if _REJECT_CARD.search(text, left, start) or _MALFORMED_EXPIRY.match(
                 text, end, right
@@ -336,7 +336,7 @@ class BoundaryDetector:
                 text, left, start, self.trial.card, context
             )
             if boundary is not None and boundary < match.start:
-                return PiiMatch(boundary, match.end, match.kind)
+                return Match(boundary, match.end, match.kind)
         return match
 
     def _new_cards(self, text, origin, stop):
@@ -388,7 +388,7 @@ class BoundaryDetector:
                 ):
                     continue
                 if issuer is not None or (level >= 3 and whole and context):
-                    yield PiiMatch(
+                    yield Match(
                         issuer if issuer is not None else left, right, "CARD"
                     )
 

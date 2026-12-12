@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import veilkit
-from veilkit import DetectionPolicy, analyze_text
+from veilkit import Policy, analyze_text
 from veilkit._detection import _TOKEN
 
 ARMS = {
@@ -37,7 +37,7 @@ def _record(value):
 
 
 def smoke(profile, bundle):
-    policy = DetectionPolicy(regions=("KR", "US", "UK"))
+    policy = Policy(regions=("KR", "US", "UK"))
     if profile != "RC2-OFF":
         from benchmarks.ko_prose.generalization.candidates import Candidate
         from benchmarks.ko_prose.person_fp.review import review_plan

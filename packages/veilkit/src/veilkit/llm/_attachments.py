@@ -9,7 +9,8 @@ from collections.abc import Callable, Iterable
 from hashlib import sha256
 from typing import Any
 
-from .._detection import PiiMatch
+from .._detection import Match
+from .._policy import Policy
 from ..ocr import Recognizer, Word
 from ._conversation import ConversationVeil
 
@@ -29,6 +30,8 @@ _DATA_URL = re.compile(r"data:([a-z]+/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]*)")
 _WORD_ENTRIES = 256
 _OUTPUT_ENTRIES = 64
 _OUTPUT_BYTES = 64 * 1024 * 1024
+# The room's own ranges decide what to cover; built-ins would ignore its policy.
+_ROOM_ONLY = Policy(builtins=False)
 
 
 def _decoded(text: Any) -> bytes | None:
@@ -181,7 +184,9 @@ class _Memo:
 def _image(data: bytes, recognizer: Recognizer, detector) -> bytes:
     from .. import image
 
-    matches = image.preview_ocr(data, recognizer=recognizer, detector=detector)
+    matches = image.preview_ocr(
+        data, recognizer=recognizer, policy=_ROOM_ONLY, detector=detector
+    )
     return image.redact(data, [match.region for match in matches])
 
 
@@ -189,12 +194,15 @@ def _pdf(data: bytes, recognizer: Recognizer, detector) -> bytes:
     from ..documents import pdf
 
     try:
-        masked = pdf.redact(data, detector=detector)
+        masked = pdf.redact(data, policy=_ROOM_ONLY, detector=detector)
     except ValueError:
         # Scanned or unmapped text pages are left to OCR on the original render.
         masked = None
     matches = pdf.preview_ocr(
-        data if masked is None else masked, recognizer=recognizer, detector=detector
+        data if masked is None else masked,
+        recognizer=recognizer,
+        policy=_ROOM_ONLY,
+        detector=detector,
     )
     if masked is not None and not matches:
         return masked
@@ -221,8 +229,8 @@ def mask(
     if key in outputs:
         return outputs[key]
 
-    def detector(text: str) -> list[PiiMatch]:
-        return [PiiMatch(start, end, "VEILED") for start, end in room._ranges(text)]
+    def detector(text: str) -> list[Match]:
+        return [Match(start, end, "VEILED") for start, end in room._ranges(text)]
 
     memo = _Memo(recognizer, room._media["words"])
     masked = (_pdf if pdf else _image)(data, memo, detector)

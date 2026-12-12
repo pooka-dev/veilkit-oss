@@ -8,8 +8,14 @@ from dataclasses import dataclass, field
 from itertools import groupby
 from typing import Generic, Protocol, TypeVar
 
-from ._detection import Detector, DictionaryMatcher, _validate_options, detect
-from ._policy import DetectionPolicy, _check_policy
+from ._detection import (
+    Detector,
+    DictionaryMatcher,
+    _check_builtins,
+    _validate_options,
+    detect,
+)
+from ._policy import Policy, _check_policy
 
 __all__ = ["Match", "OCRError", "Recognizer", "Tesseract", "Word"]
 
@@ -207,11 +213,12 @@ def _matches(
     dictionary: DictionaryMatcher | None,
     nouns: bool,
     numbers: bool,
-    policy: DetectionPolicy | None,
+    policy: Policy | None,
     detector: Detector | None,
 ) -> Iterator[Match[_Region]]:
     _validate_options(nouns, numbers)
     _check_policy(policy)
+    _check_builtins(nouns, numbers, policy)
     if type(padding) is not int or padding < 0:
         raise ValueError("OCR padding must be a nonnegative integer")
     words = _checked_words(recognizer(png), size)

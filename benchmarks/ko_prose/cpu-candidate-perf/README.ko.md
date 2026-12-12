@@ -103,6 +103,8 @@
 
 ## macOS 재현
 
+> 0.4부터 `benchmarks/ko_prose/cpu_candidate_perf.py`의 작업자는 새 공개 이름(`Policy`)을 쓴다. 0.1.1rc1·rc2 venv를 대상으로 한 아래 명령은 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트로 실행한다.
+
 저장소 루트에서 아래 검산 명령으로 추적된 JSON 3개의 해시, 측정 순서, 출력과 요약 통계, 한국어 혼합 B의 민감도를 확인할 수 있다. VeilKit 설치나 재측정은 필요 없다.
 
 ```sh
@@ -161,6 +163,8 @@ perf_run --reverse --output "$perf_dir/macos-arm64-run2.json"
 - 후속 확인은 저부하 창에서 B 한국어 혼합을 독립 실행 단위로 5회 이상 반복해 warm P95 증가율 분포와 예산 여유를 판정한다.
 
 ## Windows x64 인계
+
+> 0.4부터 `benchmarks/ko_prose/cpu_candidate_perf.py`의 작업자는 새 공개 이름(`Policy`)을 쓴다. 0.1.1rc1·rc2 venv로 이 인계를 실행할 때는 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
 
 수동 작업 `261130_023_cpu-candidate-perf-windows-x64`의 담당은 CI다. 네이티브 x64 Windows의 같은 CPython 릴리스 바이너리에서 core-only venv 두 개로 실행한다. wheel과 빌드 캐시를 준비한 다음 오프라인으로 격리한 러너나 VM을 쓴다. PowerShell의 `$PerfWheel`에 고정 rc2 경로를 지정하고 설치 전에 SHA-256을 확인한다.
 

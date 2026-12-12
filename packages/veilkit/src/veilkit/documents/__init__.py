@@ -1,3 +1,3 @@
-"""Format adapters for CSV, DOCX, HWPX, Markdown, PDF, PPTX, and XLSX."""
+"""Format adapters for CSV, DOCX, ENV, HWPX, JSON/JSONL, Markdown, PDF, PPTX, and XLSX."""
 
 from ._preview import TextMatch as TextMatch

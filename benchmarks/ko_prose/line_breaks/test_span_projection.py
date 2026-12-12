@@ -180,8 +180,8 @@ class ProjectionTests(TestCase):
 class ReviewRoundTripTests(TestCase):
     def test_projected_spans_restore_through_011_in_both_modes(self):
         from veilkit import (
-            DetectionPolicy,
-            PiiMatch,
+            Policy,
+            Match,
             SQLiteKeysetStore,
             analyze_text,
             apply_text_review,
@@ -201,8 +201,8 @@ class ReviewRoundTripTests(TestCase):
                 marked = row["spans"][0]
                 kind, start, end, value = marked
                 view, left, right = _analysis_candidate(row, marked)
-                projected = PiiMatch(*view.project(left, right), kind)
-                policy = DetectionPolicy(
+                projected = Match(*view.project(left, right), kind)
+                policy = Policy(
                     regions=(), kinds={kind}, sensitive_fields=False
                 )
 
@@ -245,8 +245,8 @@ class ReviewRoundTripTests(TestCase):
 
     def test_projected_org_merges_with_same_kind_builtin_in_011(self):
         from veilkit import (
-            DetectionPolicy,
-            PiiMatch,
+            Policy,
+            Match,
             SQLiteKeysetStore,
             analyze_text,
             apply_text_review,
@@ -255,7 +255,7 @@ class ReviewRoundTripTests(TestCase):
 
         from ..address_start.review_checks import check_applied
 
-        policy = DetectionPolicy(kinds={"ORG", "EMAIL"}, korean_prose=True)
+        policy = Policy.kr(kinds={"ORG", "EMAIL"}, korean_prose=True)
         for separator in ("\n", "\r\n"):
             value = f"별심지기록{separator}비눗결보존연구소"
             source = f"🪁 비공개 수신처 «{value}» / 022@example.test"
@@ -263,7 +263,7 @@ class ReviewRoundTripTests(TestCase):
             end = start + len(value)
             row = {"text": source, "tokens": []}
             view, left, right = _analysis_candidate(row, ("ORG", start, end, value))
-            projected = PiiMatch(*view.project(left, right), "ORG")
+            projected = Match(*view.project(left, right), "ORG")
             with TemporaryDirectory() as directory:
                 store = SQLiteKeysetStore(
                     Path(directory) / "synthetic.sqlite3", plaintext=True

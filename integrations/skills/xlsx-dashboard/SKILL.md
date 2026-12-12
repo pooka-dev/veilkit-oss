@@ -40,7 +40,7 @@ Python 3.11+ with VeilKit and its `xlsx` and `encryption` extras:
 python3 -m pip install "veilkit[xlsx,encryption] @ https://github.com/pooka-dev/veilkit-oss/archive/refs/heads/develop.zip#subdirectory=packages/veilkit"
 ```
 
-The keyset is encrypted in the state directory, which defaults to `~/.veilkit/dashboards/<hash of the project path>`. Set `VEILKIT_DASHBOARD_KEY` (32 random bytes, base64) to supply the key yourself; otherwise `mask` creates a key file readable only by the current user next to the keyset.
+The keyset is encrypted in the state directory, which defaults to `~/.veilkit/dashboards/<hash of the project path>`. Set `VEILKIT_DASHBOARD_KEY` (32 random bytes, base64) to supply the key yourself; otherwise `mask` creates a key file readable only by the current user next to the keyset. veilkit 0.4 cannot open a keyset that veilkit 0.3 or earlier created there. Restore any dashboard values with the earlier version first, then let the user remove the old state directory and mask again.
 
 ## What stays visible
 

@@ -9,12 +9,12 @@ from tempfile import TemporaryDirectory
 
 from docx import Document
 from openpyxl import Workbook
-from veilkit import PiiMatch, SQLiteKeysetStore, docx, xlsx
+from veilkit import Match, SQLiteKeysetStore, docx, xlsx
 
 
 def detector(text):
     if text.startswith("담당자 "):
-        return [PiiMatch(4, len(text), "PER")]
+        return [Match(4, len(text), "PER")]
     return []
 
 

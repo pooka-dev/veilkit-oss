@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterator
 from itertools import chain, pairwise
 
-from ._regions import REGIONAL_KINDS, valid_labeled_id
+from ._regions import REGIONAL_KINDS, labeled_id_length
 
 # The value ends at the next field or record separator. Commas can be part of it.
 _LABEL = re.compile(
@@ -95,6 +95,14 @@ _FIELDS = {
         "bank account|bank account number|account number",
         "계좌|계좌 번호|계좌번호|은행 계좌",
     ),
+    "BIZNO": (
+        "business registration number|korean business registration number",
+        "사업자등록번호|사업자 등록번호|사업자번호",
+    ),
+    "RRN": (
+        "resident registration number|korean resident registration number",
+        "주민등록번호|주민 등록번호|주민번호|외국인등록번호|외국인 등록번호",
+    ),
     "US_SSN": ("ssn|social security number", "ssn|미국 사회보장번호"),
     "UK_NINO": (
         "nino|national insurance number|ni number",
@@ -169,6 +177,8 @@ def _labels(fields: dict[str, tuple[str, str]]) -> dict[str, dict[str, str]]:
 
 
 FIELD_KINDS = frozenset(_FIELDS) | frozenset(_SENSITIVE_FIELDS)
+# Records repeat a few labels. The bound keeps unique keys from growing the cache.
+_LABEL_CACHE_SIZE = 256
 _LABELS = _labels(_FIELDS)
 _SENSITIVE_LABELS = _labels(_SENSITIVE_FIELDS)
 
@@ -176,13 +186,16 @@ _SENSITIVE_LABELS = _labels(_SENSITIVE_FIELDS)
 def field_matches(
     text: str,
     languages: tuple[str, ...],
-    regions: tuple[str, ...],
     sensitive_fields: bool,
     kinds: frozenset[str] | None,
 ) -> Iterator[tuple[int, int, str]]:
     if not languages or (kinds is not None and FIELD_KINDS.isdisjoint(kinds)):
         return
+    if not ("：" in text or ":" in text or "=" in text or "＝" in text):
+        return
     quoted_until = 0
+    # Labels repeat in records. The cache lives only for this call.
+    label_kinds: dict[str, str | None] = {}
     for field, following in pairwise(chain(_LABEL.finditer(text), (None,))):
         if field.start() < quoted_until:
             continue
@@ -199,18 +212,25 @@ def field_matches(
             if boundary is not None:
                 end = boundary.start()
 
-        label = field["label"].strip().casefold().replace("'", "").replace("’", "")
-        label = _LABEL_SPACE.sub(" ", label)
-        kind = _field_kind(label, languages, sensitive_fields)
+        raw = field["label"]
+        if raw in label_kinds:
+            kind = label_kinds[raw]
+        else:
+            label = raw.strip().casefold().replace("'", "").replace("’", "")
+            label = _LABEL_SPACE.sub(" ", label)
+            kind = _field_kind(label, languages, sensitive_fields)
+            if len(label_kinds) < _LABEL_CACHE_SIZE:
+                label_kinds[raw] = kind
         if kind is None or (kinds is not None and kind not in kinds):
             continue
         original = text[start:end]
         value = original.strip()
         if quoted is None and kind in _IDENTIFIER_FIELDS:
             value = value.removesuffix(".")
-        if value and valid_labeled_id(kind, value, regions):
+        length = labeled_id_length(kind, value) if value else 0
+        if length:
             start += len(original) - len(original.lstrip())
-            yield start, start + len(value), kind
+            yield start, start + length, kind
 
 
 def _field_kind(

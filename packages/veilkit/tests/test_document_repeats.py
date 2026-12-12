@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from veilkit import PiiMatch, SQLiteKeysetStore
+from veilkit import Match, SQLiteKeysetStore
 
 NAME = "정하늘"
 SEED = "담당자 정하늘에게 연락하세요."
@@ -17,7 +17,7 @@ SEED = "담당자 정하늘에게 연락하세요."
 
 def context_detector(text):
     if text == SEED:
-        yield PiiMatch(4, 7, "PER")
+        yield Match(4, 7, "PER")
 
 
 def pinned_detector(manifest):
@@ -60,7 +60,7 @@ def pinned_detector(manifest):
                 spans.append([start, end])
             elif tag == "I-PER" and spans and spans[-1][1] == start:
                 spans[-1][1] = end
-        return [PiiMatch(start, end, "PER") for start, end in spans]
+        return [Match(start, end, "PER") for start, end in spans]
 
     return detect
 
@@ -248,7 +248,7 @@ class OfficeRepeatTests(unittest.TestCase):
         def partial_detector(text):
             yield from context_detector(text)
             if text.startswith("결재"):
-                yield PiiMatch(3, 5, "PER")
+                yield Match(3, 5, "PER")
 
         result = docx.veil(source.getvalue(), self.store, detector=partial_detector)
         masked = Document(BytesIO(result.data))
@@ -298,5 +298,5 @@ class OfficeRepeatTests(unittest.TestCase):
     )
     def test_pinned_cpu_ner(self):
         detector = pinned_detector(Path(os.environ["VEILKIT_NER_MANIFEST"]))
-        self.assertEqual(detector(SEED), [PiiMatch(4, 7, "PER")])
+        self.assertEqual(detector(SEED), [Match(4, 7, "PER")])
         self.exercise(detector)

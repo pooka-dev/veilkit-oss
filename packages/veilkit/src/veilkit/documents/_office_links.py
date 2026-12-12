@@ -8,7 +8,8 @@ from urllib.parse import quote, unquote, unquote_to_bytes
 
 from .._detection import _TOKEN
 from .._edits import apply_edits
-from .._tokens import _stored_value_prefix
+from .._keyset_store import KeysetRecord
+from .._tokens import _semantic_pattern, _semantic_scope
 
 _EXTERNAL = re.compile(r"^(?:mailto:|https?://[^/?#]+)", re.IGNORECASE)
 _ESCAPES = re.compile(r"(?:%[0-9a-fA-F]{2})+")
@@ -122,19 +123,23 @@ def _display_views(text, positions):
         yield _idn_view(text, positions)
 
 
-def _plain_slices(text, decoded, positions, mapped):
+def _plain_slices(text, decoded, positions, mapped, extra_token=None):
     # Scan raw URI spellings outside tokens which are visible after decoding.
+    spans = [(match.start(), match.end()) for match in _TOKEN.finditer(decoded)]
+    if extra_token is not None:
+        spans.extend((match.start(), match.end()) for match in extra_token.finditer(decoded))
+        spans.sort()
     cursor = 0
-    for match in _TOKEN.finditer(decoded):
-        stop = bisect_left(positions, mapped[match.start()], lo=cursor)
+    for left, right in spans:
+        stop = bisect_left(positions, mapped[left], lo=cursor)
         if cursor < stop:
             yield cursor, stop
-        cursor = bisect_left(positions, mapped[match.end()], lo=stop)
+        cursor = bisect_left(positions, mapped[right], lo=stop)
     if cursor < len(text):
         yield cursor, len(text)
 
 
-def _views(text, positions=None, layer=0):
+def _views(text, positions=None, layer=0, extra_token=None):
     """Yield candidate URI interpretations with boundaries in the exact target."""
     if positions is None:
         positions = range(len(text) + 1)
@@ -151,11 +156,11 @@ def _views(text, positions=None, layer=0):
     decoded_views = _percent_views(text, positions, runs)
     decoded, mapped = decoded_views[0]
     # The ASCII token delimiters have the same offsets across decodings.
-    for start, end in _plain_slices(text, decoded, positions, mapped):
+    for start, end in _plain_slices(text, decoded, positions, mapped, extra_token=extra_token):
         for spelling in spellings:
             yield from _display_views(spelling[start:end], positions[start : end + 1])
     for decoded, mapped in decoded_views:
-        yield from _views(decoded, mapped, layer + 1)
+        yield from _views(decoded, mapped, layer + 1, extra_token=extra_token)
 
 
 def _overlap_value(spelling):
@@ -173,10 +178,6 @@ def _overlap_value(spelling):
     return values.pop()
 
 
-def _prefix(keyset_id):
-    return _stored_value_prefix(keyset_id) + "office-link-v1:"
-
-
 def _digest(target):
     return hashlib.sha256(target.encode("utf-8")).hexdigest()
 
@@ -186,7 +187,8 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
     prefix = _EXTERNAL.match(target)
     hits = {}
     partial_escape_edges = set()
-    for view, boundaries in _views(target):
+    extra_token = getattr(veiler, "extra_token_pattern", None)
+    for view, boundaries in _views(target, extra_token=extra_token):
         for start, end in repeats(view):
             left, right = boundaries[start], boundaries[end]
             if left is None or right is None:
@@ -227,28 +229,31 @@ def mask_target(target, member, identifier, repeats, issue, veiler):
         spelling.append((left + shift, left + shift + len(replacement), target[left:right]))
         shift += len(replacement) - (right - left)
     masked = apply_edits(target, edits)
-    if veiler.token_mode == "key":
+    if veiler.token_mode in ("key", "semantic") and not getattr(
+        veiler, "_is_redactor", False
+    ):
         # Store only replaced spellings. The hash binds these offsets to the
         # exact candidate target; unrelated URL query parameters stay out of the vault.
         record = json.dumps([member, identifier, _digest(masked), spelling], ensure_ascii=False)
-        veiler.ordinal(_prefix(veiler.keyset_id) + record)
+        veiler.ordinal(record, data_type="office_link")
     return masked
 
 
-def check_target(target, check_plain):
-    for view, _ in _views(target):
+def check_target(target, check_plain, *, extra_token=None):
+    for view, _ in _views(target, extra_token=extra_token):
         check_plain(view, False)
 
 
-def restorer(keyset_id, originals):
-    prefix = _prefix(keyset_id)
+def restorer(keyset_id: str, saved: KeysetRecord, *, semantic_prefix: str = "VK"):
     records = {}
-    for value in originals.values():
-        if value.startswith(prefix):
-            member, identifier, digest, edits = json.loads(value[len(prefix) :])
+    for entry in saved.entries:
+        if entry.data_type == "office_link":
+            member, identifier, digest, edits = json.loads(entry.original)
             records[member, identifier, digest] = edits
     if not records:
         return None
+    semantic_re = _semantic_pattern(semantic_prefix)
+    scope = _semantic_scope(keyset_id)
 
     def restore(target, member, identifier):
         edits = records.get((member, identifier, _digest(target)))
@@ -257,11 +262,13 @@ def restorer(keyset_id, originals):
         cursor = 0
         for start, end, spelling in edits:
             token = unquote(target[start:end])
-            match = _TOKEN.fullmatch(token)
+            key_match = _TOKEN.fullmatch(token) and token.startswith(
+                f"[[veilkit:{keyset_id}:"
+            )
+            sem_match = (m := semantic_re.fullmatch(token)) is not None and m[1] == scope
             if (
                 not cursor <= start < end <= len(target)
-                or match is None
-                or not token.startswith(f"[[veilkit:{keyset_id}:")
+                or not (key_match or sem_match)
                 or not isinstance(spelling, str)
             ):
                 raise ValueError("Invalid external link restoration record")

@@ -5,12 +5,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from veilkit import DetectionPolicy, SQLiteKeysetStore, detect, unveil, veil
+from veilkit import Policy, SQLiteKeysetStore, detect, unveil, veil
 
 ACCOUNT = "농협 322-66-366729"
 TRANSFER = f"정산은 {ACCOUNT}로 처리하세요."
 CARD = "1000-0000-0000-0000"
 UNVERIFIED_CARD = "4000-0000-0000-0000"
+KR = Policy.kr()
 
 
 class FinancialContextTests(unittest.TestCase):
@@ -30,10 +31,10 @@ class FinancialContextTests(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(
-                    [(m.kind, text[m.start : m.end]) for m in detect(text)],
+                    [(m.kind, text[m.start : m.end]) for m in detect(text, policy=KR)],
                     [("ACCOUNT", expected)],
                 )
-        self.assertEqual(detect(TRANSFER, policy=DetectionPolicy(regions=("US",))), [])
+        self.assertEqual(detect(TRANSFER, policy=Policy(regions=("US",))), [])
 
     def test_account_negatives_keep_ordinary_numbers(self):
         negatives = (
@@ -64,7 +65,7 @@ class FinancialContextTests(unittest.TestCase):
             [
                 (index, match.kind)
                 for index, text in enumerate(negatives)
-                for match in detect(text)
+                for match in detect(text, policy=KR)
                 if match.kind == "ACCOUNT"
             ],
             [],
@@ -79,7 +80,7 @@ class FinancialContextTests(unittest.TestCase):
             ("현대카드 4000-0000-0000-0002", "CARD", "현대카드 4000-0000-0000-0002"),
             (many_candidates + TRANSFER, "ACCOUNT", ACCOUNT),
         ):
-            for policy in (None, DetectionPolicy()):
+            for policy in (KR, Policy.for_regions("KR", "US")):
                 text = prefix + body
                 with self.subTest(body=body, policy=policy):
                     self.assertEqual(
@@ -97,7 +98,7 @@ class FinancialContextTests(unittest.TestCase):
             "카드번호: ٤4000000000000002",
         ):
             with self.subTest(text=text):
-                self.assertEqual(detect(text), [])
+                self.assertEqual(detect(text, policy=KR), [])
 
     def test_invalid_luhn_requires_adjacent_strong_card_cue(self):
         for text, expected in (
@@ -108,16 +109,16 @@ class FinancialContextTests(unittest.TestCase):
             (f"{CARD} KB국민카드에서 결제", f"{CARD} KB국민카드"),
         ):
             self.assertEqual(
-                [(m.kind, text[m.start : m.end]) for m in detect(text)],
+                [(m.kind, text[m.start : m.end]) for m in detect(text, policy=KR)],
                 [("CARD", expected)],
             )
         negatives = (CARD, f"현대 {CARD}", f"현대카드 참고 {CARD}", f"주문 {CARD}")
         self.assertFalse(
-            any(m.kind == "CARD" for text in negatives for m in detect(text))
+            any(m.kind == "CARD" for text in negatives for m in detect(text, policy=KR))
         )
 
     def test_opt_in_financial_recall_marks_complete_financial_spans(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         cases = (
             ("계좌는 시티은행-884-19-004562로", "ACCOUNT", "시티은행-884-19-004562"),
             ("입금은 시티은행88419004562로", "ACCOUNT", "시티은행88419004562"),
@@ -138,14 +139,15 @@ class FinancialContextTests(unittest.TestCase):
                 self.assertEqual(hits, [(kind, value)])
         for policy in (
             None,
-            DetectionPolicy(),
-            DetectionPolicy(korean_finance=True, regions=("EU",)),
-            DetectionPolicy(korean_finance=True, kinds=("ACCOUNT",)),
+            KR,
+            Policy.kr(korean_finance=True, kinds=("ACCOUNT",)),
         ):
             self.assertEqual(detect(UNVERIFIED_CARD, policy=policy), [])
+        with self.assertRaisesRegex(ValueError, "KR region"):
+            Policy.eu(korean_finance=True)
 
     def test_opt_in_financial_recall_respects_record_and_number_boundaries(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         negatives = (
             f"배송 번호 {UNVERIFIED_CARD}",
             f"{UNVERIFIED_CARD}원입니다",
@@ -181,11 +183,11 @@ class FinancialContextTests(unittest.TestCase):
         for text in negatives:
             with self.subTest(text=text):
                 self.assertEqual(
-                    detect(text, policy=policy), detect(text, policy=DetectionPolicy())
+                    detect(text, policy=policy), detect(text, policy=KR)
                 )
 
     def test_financial_recall_keeps_adjacent_spans_separate(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         token = "[[veilkit:0123456789abcdef0123456789abcdef:1]]"
         self.assertEqual(detect(f"4000 0000 {token} 0000 0000", policy=policy), [])
         separated = f"12 {token} {UNVERIFIED_CARD}"
@@ -199,14 +201,14 @@ class FinancialContextTests(unittest.TestCase):
                 ("ACCOUNT", "시티은행 321-54-109876"),
             ],
         )
-        policy_with_numbers = DetectionPolicy(korean_finance=True, numbers=True)
+        policy_with_numbers = Policy.kr(korean_finance=True, numbers=True)
         self.assertEqual(
             [m.kind for m in detect(UNVERIFIED_CARD, policy=policy_with_numbers)],
             ["CARD"],
         )
 
     def test_opt_in_keeps_declared_account_type_and_whole_value(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         for text, value in (
             ("계좌번호: 119-77-123456 예시수취인", "119-77-123456 예시수취인"),
             ('"account number": "4000-0000-0000-0000"', UNVERIFIED_CARD),
@@ -231,13 +233,13 @@ class FinancialContextTests(unittest.TestCase):
                 self.assertEqual(
                     detect(
                         text,
-                        policy=DetectionPolicy(korean_finance=True, kinds=("CARD",)),
+                        policy=Policy.kr(korean_finance=True, kinds=("CARD",)),
                     ),
                     [],
                 )
 
     def test_opt_in_handles_card_expiry_quantity_and_unicode_boundaries(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         cases = (
             ("공개 카드 1000 0000 0000 0000", "1000 0000 0000 0000"),
             ("카드번호: 1000 0000 0000 0000 12/29입니다.", "1000 0000 0000 0000"),
@@ -272,7 +274,7 @@ class FinancialContextTests(unittest.TestCase):
                 self.assertEqual(detect(text, policy=policy), [])
 
     def test_opt_in_masks_account_with_a_final_unicode_group(self):
-        policy = DetectionPolicy(korean_finance=True)
+        policy = Policy.kr(korean_finance=True)
         for digit in ("7", "７", "٧"):
             value = f"국민은행 119 77 123456\u00a0{digit}"
             text = f"계좌번호는 {value}입니다."
@@ -294,7 +296,7 @@ class FinancialContextTests(unittest.TestCase):
                 text,
                 store,
                 token_mode=token_mode,
-                policy=DetectionPolicy(korean_finance=True),
+                policy=Policy.kr(korean_finance=True),
             )
             self.assertNotIn(UNVERIFIED_CARD, masked.text)
             self.assertEqual(
@@ -306,7 +308,7 @@ class FinancialContextTests(unittest.TestCase):
         temporary = self.enterContext(TemporaryDirectory())
         store = SQLiteKeysetStore(Path(temporary) / "keysets.sqlite", plaintext=True)
         for token_mode in ("key", "length"):
-            masked = veil(TRANSFER, store, token_mode=token_mode)
+            masked = veil(TRANSFER, store, token_mode=token_mode, policy=KR)
             self.assertNotIn(ACCOUNT, masked.text)
             self.assertIn("로 처리하세요.", masked.text)
             self.assertEqual(
@@ -364,7 +366,7 @@ class FinancialContextTests(unittest.TestCase):
             for token_mode in ("key", "length"):
                 with self.subTest(adapter=adapter.__name__, token_mode=token_mode):
                     masked = adapter.veil(
-                        source, store, token_mode=token_mode, **options
+                        source, store, token_mode=token_mode, policy=KR, **options
                     )
                     self.assertNotIn("농협", read(masked.data))
                     self.assertNotIn("322-66-366729", read(masked.data))

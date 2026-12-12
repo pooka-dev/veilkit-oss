@@ -1178,6 +1178,9 @@ dictionary = [
 docx = [
     { name = "python-docx" },
 ]
+en = [
+    { name = "nltk" },
+]
 encryption = [
     { name = "cryptography" },
 ]
@@ -1186,6 +1189,9 @@ hwpx = [
 ]
 image = [
     { name = "pillow" },
+]
+ko = [
+    { name = "kiwipiepy" },
 ]
 pdf = [
     { name = "pypdfium2" },
@@ -1220,9 +1226,11 @@ dev = [
 requires-dist = [
     { name = "cryptography", marker = "extra == 'encryption'", specifier = ">=44.0.1" },
     { name = "defusedxml", marker = "extra == 'xlsx'", specifier = ">=0.7.1,<1" },
+    { name = "kiwipiepy", marker = "extra == 'ko'", specifier = ">=0.25.1,<0.26" },
     { name = "lxml", marker = "extra == 'hwpx'", specifier = ">=5.4,<7" },
     { name = "lxml", marker = "extra == 'pptx'", specifier = ">=5.4,<7" },
     { name = "lxml", marker = "extra == 'xlsx'", specifier = ">=5.4,<7" },
+    { name = "nltk", marker = "extra == 'en'", specifier = ">=3.10.4,<4" },
     { name = "openpyxl", marker = "extra == 'xlsx'", specifier = ">=3.1.5,<4" },
     { name = "phonenumberslite", marker = "extra == 'phone'", specifier = ">=9.0.0,<10" },
     { name = "pillow", marker = "extra == 'image'", specifier = ">=13.0" },
@@ -1233,7 +1241,7 @@ requires-dist = [
     { name = "veilkit", extras = ["encryption"], marker = "extra == 'rocksdb'" },
     { name = "veilkit", extras = ["encryption", "xlsx", "docx", "pptx", "hwpx", "image", "pdf"], marker = "extra == 'all'" },
 ]
-provides-extras = ["dictionary", "encryption", "rocksdb", "xlsx", "docx", "pptx", "phone", "hwpx", "image", "pdf", "all"]
+provides-extras = ["dictionary", "encryption", "rocksdb", "xlsx", "docx", "pptx", "phone", "hwpx", "image", "pdf", "ko", "en", "all"]
 
 [package.metadata.requires-dev]
 dev = [

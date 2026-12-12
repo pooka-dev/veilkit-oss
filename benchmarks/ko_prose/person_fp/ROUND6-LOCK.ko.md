@@ -1,5 +1,7 @@
 # 024 6차 후보 실행 LOCK
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 ## v4 실행 선택과 중단 조건
 
 독립 리뷰에서 r5 지적은 모두 해소됐고 blocking·major는 각각 0건이었다. 리뷰어는 LOCK 재현 절차를 모두 확인했고 실제 NER 프로브 37건에서 r4 대비 보호 구간 손실은 0건이었다. 관제는 v4 평가에 `B-public-r3-off`(기준선), `r4-public-body`, `r6-public-institution`을 선정하고 `RC2-OFF`를 대조군으로 지정했다. 공통 정책·기존 후보 소스와 wheel·CPU NER 번들 5개 파일·설치 트리·실행 상한은 [공통 LOCK](LOCK.ko.md)과 [r4 LOCK](ROUND4-LOCK.ko.md)을 따른다. 기존 후보의 바이트는 각 LOCK의 원래 커밋에서 생성한다.
@@ -32,6 +34,8 @@ plan = review_plan(candidate, text, policy_version=revision, token_mode=token_mo
 `revision`에는 공식 정책 버전과 후보 ID를 포함한다. `plan.candidates`의 원문 Python 반개구간을 채점한다. 토큰 모드는 `key`와 `length`다. 초기화 30초·문서당 5초, 좌표·기존 토큰 오류 0건, 019 10,000자 warm P95 ≤3초·피크 RSS ≤1.5 GiB를 적용한다. v4 입력·규약·공식 실행 총 상한은 독립 채점자가 관제 LOCK에 연결한다.
 
 ## 설치 파일과 공개 계획 SHA-256
+
+> 0.4에서 작업 트리 `benchmarks/ko_prose/person_fp/round6_smoke.py`의 `DetectionPolicy`→`Policy` 이름을 바꿨다. 이 절의 `round6_smoke.py` 행 고정 값은 고정 커밋 `15f31f7`의 파일(기록 절차가 tar에 넣는 파일) 값이며 `dc0ee24`의 같은 경로 파일과도 일치한다. 이 절의 다른 고정 값은 바뀌지 않았다. 재현은 기록의 고정 커밋과 tar 절차를 따른다.
 
 | 바이트 또는 계획 | SHA-256 |
 | --- | --- |

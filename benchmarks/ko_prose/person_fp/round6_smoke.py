@@ -50,7 +50,7 @@ def _record(value):
 def smoke(bundle):
     reference = Round4Candidate(bundle)
     candidate = Round6Candidate(bundle)
-    if candidate.off != veilkit.DetectionPolicy(regions=("KR", "US", "UK")):
+    if candidate.off != veilkit.Policy(regions=("KR", "US", "UK")):
         raise ValueError("Candidate policy differs from the common LOCK policy")
     digest = hashlib.sha256()
     changes = 0

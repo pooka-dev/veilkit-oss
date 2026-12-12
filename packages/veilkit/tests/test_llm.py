@@ -18,7 +18,7 @@ except ModuleNotFoundError as error:
     PdfReader = ImageReader = Canvas = None
 
 _HAS_PDF_DEV = PdfReader is not None and ImageReader is not None and Canvas is not None
-from veilkit import DetectionPolicy, KeysetClosedError, PiiMatch, ocr
+from veilkit import Policy, KeysetClosedError, Match, ocr
 from veilkit.llm import (
     ConversationVeil,
     StreamUnveiler,
@@ -83,7 +83,7 @@ class ConversationTests(unittest.TestCase):
         original = "명시 합성값"
         with ConversationVeil(
             detector=lambda source: (
-                [PiiMatch(4, len(source), "NAME")] if source == original else []
+                [Match(4, len(source), "NAME")] if source == original else []
             ),
         ) as room:
             masked = room.veil(original)
@@ -108,7 +108,7 @@ class ConversationTests(unittest.TestCase):
     def test_custom_detector_cannot_silently_cross_prior_token(self):
         def detector(text):
             match = re.search(r"Patient: ([^\n]+)", text)
-            return [PiiMatch(*match.span(1), "NAME")] if match is not None else []
+            return [Match(*match.span(1), "NAME")] if match is not None else []
 
         with ConversationVeil(detector=detector) as room:
             token = room.veil(_EMAIL)
@@ -118,7 +118,7 @@ class ConversationTests(unittest.TestCase):
                 room.veil(f"Patient: Synthetic Person {token}")
 
     def test_explicit_policy_keeps_labeled_field_detection_next_to_token(self):
-        policy = DetectionPolicy(languages=("en",), regions=("EU",))
+        policy = Policy(languages=("en",), regions=("EU",))
         with ConversationVeil(policy=policy) as room:
             token = room.veil(_EMAIL)
             original = f"Patient name: Synthetic Person {token}"
@@ -132,7 +132,7 @@ class ConversationTests(unittest.TestCase):
 
 class RequestTests(unittest.TestCase):
     def test_three_formats_keep_tools_and_redact_text(self):
-        with ConversationVeil() as room:
+        with ConversationVeil(policy=Policy.kr()) as room:
             inputs = {
                 "anthropic": {
                     "model": "demo",
@@ -305,6 +305,31 @@ class RequestTests(unittest.TestCase):
             arguments = accepted["messages"][0]["tool_calls"][0]["function"]["arguments"]
             self.assertEqual(arguments, {"count": 3, "email": room.veil(_EMAIL)})
 
+    def test_default_policy_matches_an_explicit_universal_policy(self):
+        foreign = "[[veilkit:" + "0" * 32 + ":1]]"
+        for policy in (None, Policy()):
+            with self.subTest(policy=policy), ConversationVeil(policy=policy) as room:
+                token = room.veil(_EMAIL)
+                for text in (f"Name: {token} Rowan", f"{foreign} Phone: +1 202 555 0134"):
+                    masked = room.veil(text)
+                    self.assertNotIn("Rowan", masked)
+                    self.assertNotIn("202 555 0134", masked)
+
+    def test_mask_follows_the_conversation_policy(self):
+        def recognize(png):
+            return [ocr.Word(_EMAIL, (10, 5, 150, 20), 1)]
+
+        payload = {
+            "messages": [{"role": "user", "content": [_image_block(_png())]}]
+        }
+        for policy, color in ((Policy(kinds={"PHONE"}), (255, 255, 255)), (None, (0, 0, 0))):
+            with self.subTest(policy=policy), ConversationVeil(policy=policy) as room:
+                (image,) = veil_request(
+                    payload, "anthropic", room, attachments="mask", recognizer=recognize
+                )["messages"][0]["content"]
+                with _pixels(image["source"]["data"]) as pixels:
+                    self.assertEqual(pixels.getpixel((40, 12)), color)
+
     def test_new_value_is_masked_in_earlier_fields_without_context(self):
         account = "119-77-123456"
         identifier = UUID("58de9809801948b09cb0c59e00ef638c")
@@ -442,7 +467,7 @@ class RequestTests(unittest.TestCase):
             "description": f"Read files for {_EMAIL}",
             "input_schema": schema,
         }
-        with ConversationVeil() as room:
+        with ConversationVeil(policy=Policy.kr()) as room:
             result = veil_request(
                 {
                     "messages": [
@@ -667,7 +692,7 @@ class AttachmentTests(unittest.TestCase):
         def names(text):
             label = "Client: "
             if text.startswith(label):
-                return [PiiMatch(len(label), len(text), "NAME")]
+                return [Match(len(label), len(text), "NAME")]
             return []
 
         png = _png()

@@ -4,11 +4,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     SQLiteKeysetStore,
     detect,
-    detect_pii,
     unveil,
     veil,
 )
@@ -16,7 +15,7 @@ from veilkit import (
 
 def _span(text, value, kind):
     start = text.index(value)
-    return PiiMatch(start, start + len(value), kind)
+    return Match(start, start + len(value), kind)
 
 
 class KoreanProseTests(unittest.TestCase):
@@ -35,7 +34,7 @@ class KoreanProseTests(unittest.TestCase):
             _span(text, "수원시 팔달구 달빛동 산7", "ADDRESS"),
         ]
         self.assertEqual(
-            detect(text, policy=DetectionPolicy(korean_prose=True)), expected
+            detect(text, policy=Policy.kr(korean_prose=True)), expected
         )
         for match in expected:
             encoded = text.encode("utf-16-le")
@@ -49,19 +48,23 @@ class KoreanProseTests(unittest.TestCase):
         text = "작성자 한새봄 씨 / 별오름재단 / 서울시 성북구 달빛길 25"
         for policy in (
             None,
-            DetectionPolicy(),
-            DetectionPolicy(korean_prose=True, regions=("US",)),
-            DetectionPolicy(korean_prose=True, languages=("en",)),
-            DetectionPolicy(korean_prose=True, kinds=("EMAIL",)),
+            Policy.kr(),
+            Policy.kr(korean_prose=True, kinds=("EMAIL",)),
         ):
             with self.subTest(policy=policy):
                 self.assertEqual(detect(text, policy=policy), [])
         self.assertEqual(
-            detect(text, policy=DetectionPolicy(korean_prose=True, kinds=("ORG",))),
+            detect(text, policy=Policy.kr(korean_prose=True, kinds=("ORG",))),
             [_span(text, "별오름재단", "ORG")],
         )
         with self.assertRaisesRegex(TypeError, "korean_prose"):
-            DetectionPolicy(korean_prose=1)
+            Policy.kr(korean_prose=1)
+        with self.assertRaisesRegex(ValueError, "KR region"):
+            Policy(korean_prose=True)
+        with self.assertRaisesRegex(ValueError, "KR region"):
+            Policy.us(korean_prose=True)
+        with self.assertRaisesRegex(ValueError, "ko language"):
+            Policy.kr(korean_prose=True, languages=("en",))
 
     def test_protected_numbers_and_false_name_context(self):
         text = (
@@ -70,7 +73,7 @@ class KoreanProseTests(unittest.TestCase):
             "안내센터와 정기 회의에 대한 수량 42, 날짜 2026-11-30. "
             "서울시 성북구 달빛길 2026-11-30은 날짜 예시다."
         )
-        self.assertEqual(detect(text, policy=DetectionPolicy(korean_prose=True)), [])
+        self.assertEqual(detect(text, policy=Policy.kr(korean_prose=True)), [])
 
     def test_legacy_field_and_custom_merge_semantics_with_prose(self):
         text = "주소: 서울시 성북구 달빛길 25\n작성자 김다온 님"
@@ -78,7 +81,7 @@ class KoreanProseTests(unittest.TestCase):
         self.assertEqual(
             detect(
                 text,
-                policy=DetectionPolicy(korean_prose=True),
+                policy=Policy.kr(korean_prose=True),
                 detector=lambda _: (custom,),
             ),
             [
@@ -86,7 +89,7 @@ class KoreanProseTests(unittest.TestCase):
                 _span(text, "김다온 님", "NAME"),
             ],
         )
-        numbers = DetectionPolicy(korean_prose=True, numbers=True)
+        numbers = Policy.kr(korean_prose=True, numbers=True)
         address = "서울시 성북구 달빛길 25"
         self.assertEqual(
             detect(address, policy=numbers), [_span(address, "25", "NUMBER")]
@@ -100,7 +103,7 @@ class KoreanProseTests(unittest.TestCase):
             f"e\u0301📝 김다온님 {previous.text} 박새봄 팀장 "
             f"서울시 {previous.text} 성북구 달빛길 25. 주소는 서울시 성북구 달빛길 42이다."
         )
-        policy = DetectionPolicy(korean_prose=True)
+        policy = Policy.kr(korean_prose=True)
         self.assertEqual(
             detect(text, policy=policy),
             [
@@ -131,7 +134,7 @@ class KoreanProseTests(unittest.TestCase):
         ):
             with self.subTest(token=token):
                 text = f"📝 e\u0301 김다온님{token}박새봄 팀장 자료 42"
-                policy = DetectionPolicy(korean_prose=True, numbers=True)
+                policy = Policy.kr(korean_prose=True, numbers=True)
                 expected = [
                     _span(text, "김다온", "NAME"),
                     _span(text, "박새봄", "NAME"),
@@ -142,7 +145,7 @@ class KoreanProseTests(unittest.TestCase):
                     detect(text, policy=policy, detector=Mock(return_value=(inner,))),
                     expected,
                 )
-                crossing = PiiMatch(text.index(token) - 1, inner.end, "NAME")
+                crossing = Match(text.index(token) - 1, inner.end, "NAME")
                 with self.assertRaisesRegex(
                     ValueError, "crosses an existing Veilkit token"
                 ):
@@ -152,18 +155,24 @@ class KoreanProseTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     detect(text, policy=policy, mode="all", detector=detector),
-                    [PiiMatch(0, len(text), "ALL")],
+                    [Match(0, len(text), "ALL")],
                 )
                 detector.assert_not_called()
 
-    def test_legacy_one_argument_detect_pii_keeps_pooka_call_contract(self):
+    def test_one_argument_detect_uses_universal_rules(self):
         text = (
             "김다온님은 별오름재단에 서울시 성북구 달빛길 25를 확인했다. "
             "user@example.org 010-0000-1234 계좌: 000-2300-999999 901201-1999999"
         )
-        self.assertIs(detect_pii, detect)
         self.assertEqual(
-            detect_pii(text),
+            detect(text),
+            [
+                _span(text, "user@example.org", "EMAIL"),
+                _span(text, "000-2300-999999", "ACCOUNT"),
+            ],
+        )
+        self.assertEqual(
+            detect(text, policy=Policy.kr()),
             [
                 _span(text, "user@example.org", "EMAIL"),
                 _span(text, "010-0000-1234", "PHONE"),

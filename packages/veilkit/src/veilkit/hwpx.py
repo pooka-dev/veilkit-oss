@@ -1,12 +1,11 @@
-"""Compatibility imports for the HWPX adapter."""
+"""Short import path for the HWPX adapter."""
 
 from .documents.hwpx import (
-    PseudonymizedFile,
+    VeiledFile,
     preview,
-    pseudonymize,
-    restore,
+    redact,
     unveil,
     veil,
 )
 
-__all__ = ["PseudonymizedFile", "preview", "pseudonymize", "restore", "unveil", "veil"]
+__all__ = ["VeiledFile", "preview", "redact", "unveil", "veil"]

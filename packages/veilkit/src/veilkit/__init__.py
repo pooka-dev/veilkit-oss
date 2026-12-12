@@ -1,17 +1,44 @@
 """Detect, veil, and unveil local content."""
 
-from ._detection import Detector, DictionaryMatcher, PiiMatch, detect, detect_pii
+from ._custom_rules import Allowlist, GlossaryMatcher, RegexMatcher, RegexRule
+from ._detection import Detector, DictionaryMatcher, Match, detect
+from ._filenames import veil_filename
+from ._keyset_copy import copy_keysets
 from ._keyset_crypto import KeysetAuthenticationError
-from ._keyset_migration import migrate_keyset_store
-from ._keyset_store import KeysetNotFoundError, KeysetReader, KeysetStore, KeysetWriter
+from ._keyset_store import (
+    KeysetEntry,
+    KeysetNotFoundError,
+    KeysetReader,
+    KeysetStore,
+    KeysetWriter,
+)
+from ._packs import PACK_NAMES
 from ._phone import PhoneMatcher
-from ._policy import PII_KINDS, DetectionPolicy
+from ._policy import BUILTIN_KINDS, Policy
+from ._review_plan import (
+    ReviewAddition,
+    ReviewApproval,
+    ReviewCandidate,
+    ReviewOutcome,
+    ReviewPlan,
+    ReviewRegion,
+    ReviewResult,
+)
 from ._rocks_store import RocksDBKeysetStore
 from ._store import SQLiteKeysetStore
+from ._surfaces import SurfaceReport
+from ._tokens import TokenProfile
 from .keyset_session import KeysetClosedError, LocalKeysetSession
 from .known_values import KnownValueMatcher, ValueNormalization
-from .masking import PseudonymizedFile, PseudonymizedText, veil
-from .restoration import RestoredSpan, RestoredText, unveil, unveil_with_spans
+from .masking import VeiledFile, VeiledText, redact, veil
+from .restoration import (
+    RestoredSpan,
+    RestoredText,
+    UnrestoredToken,
+    UnveilReport,
+    unveil,
+    unveil_with_spans,
+)
 from .review import (
     ApprovedTextReview,
     TextReviewCandidate,
@@ -25,51 +52,64 @@ from .review import (
     approve_text_review,
     project_text_review,
 )
-
-pseudonymize = veil
-restore = unveil
-restore_with_spans = unveil_with_spans
+from .session import VeilSession
 
 __all__ = [
-    "PII_KINDS",
+    "Allowlist",
     "ApprovedTextReview",
-    "DetectionPolicy",
+    "BUILTIN_KINDS",
     "Detector",
     "DictionaryMatcher",
+    "GlossaryMatcher",
     "KeysetAuthenticationError",
     "KeysetClosedError",
+    "KeysetEntry",
     "KeysetNotFoundError",
     "KeysetReader",
     "KeysetStore",
     "KeysetWriter",
     "KnownValueMatcher",
     "LocalKeysetSession",
+    "Match",
+    "PACK_NAMES",
     "PhoneMatcher",
-    "PiiMatch",
-    "PseudonymizedFile",
-    "PseudonymizedText",
+    "Policy",
+    "RegexMatcher",
+    "RegexRule",
     "RestoredSpan",
     "RestoredText",
+    "ReviewAddition",
+    "ReviewApproval",
+    "ReviewCandidate",
+    "ReviewOutcome",
+    "ReviewPlan",
+    "ReviewRegion",
+    "ReviewResult",
     "RocksDBKeysetStore",
     "SQLiteKeysetStore",
+    "SurfaceReport",
     "TextReviewCandidate",
     "TextReviewPlan",
     "TextReviewProjection",
     "TextReviewResult",
     "TextReviewSpan",
     "TextReviewValidationError",
+    "TokenProfile",
+    "UnrestoredToken",
+    "UnveilReport",
     "ValueNormalization",
+    "VeilSession",
+    "VeiledFile",
+    "VeiledText",
     "analyze_text",
     "apply_text_review",
     "approve_text_review",
+    "copy_keysets",
     "detect",
-    "detect_pii",
-    "migrate_keyset_store",
     "project_text_review",
-    "pseudonymize",
-    "restore",
-    "restore_with_spans",
+    "redact",
     "unveil",
     "unveil_with_spans",
     "veil",
+    "veil_filename",
 ]

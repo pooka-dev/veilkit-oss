@@ -4,12 +4,13 @@ from base64 import b64decode
 from hashlib import sha256
 from hmac import compare_digest
 
-from .._keyset_store import KeysetNotFoundError, KeysetReader, _validate_keyset_id
-from .._tokens import (
-    _artifact_keyset_digest,
-    _image_pixel_value_prefix,
-    _image_value_prefix,
+from .._keyset_store import (
+    KeysetNotFoundError,
+    KeysetReader,
+    _load_typed_record,
+    _validate_keyset_id,
 )
+from .._tokens import _artifact_keyset_digest
 from ._pixels import _PATCH_LIMIT, _restore_patch
 from .parsing import _FILE_LIMIT
 
@@ -48,28 +49,29 @@ def unveil(data: bytes, keyset_id: str, store: KeysetReader) -> bytes:
     digest = _artifact_keyset_digest(keyset_id, data, kind="image")
     storage_id = digest[:32]
     try:
-        originals = store._load(storage_id)
+        saved = _load_typed_record(store, storage_id)
     except (KeysetNotFoundError, KeyError):
         raise KeysetNotFoundError(
             "No image keyset matches the supplied PNG and keyset ID."
         ) from None
-    record = originals.get("1")
-    prefix = _image_value_prefix(storage_id)
+    if len(saved.entries) != 1:
+        raise ValueError("The keyset does not contain an image")
+    entry = saved.entries[0]
+    record = entry.original
     if (
-        len(originals) != 1
+        entry.ordinal != 1
+        or entry.data_type not in ("image_original", "image_pixels")
         or not isinstance(record, str)
-        or not record.startswith(prefix)
     ):
         raise ValueError("The keyset does not contain an image")
 
-    pixel_prefix = _image_pixel_value_prefix(storage_id)
-    if record.startswith(pixel_prefix):
-        return _unveil_pixels(data, record[len(pixel_prefix) :], digest)
+    if entry.data_type == "image_pixels":
+        return _unveil_pixels(data, record, digest)
 
-    end = len(prefix) + len(digest)
+    end = len(digest)
     if not end < len(record) <= end + _ENCODED_LIMIT:
         raise ValueError(_INVALID_RECORD)
-    saved_digest = record[len(prefix) : end]
+    saved_digest = record[:end]
     if not saved_digest.isascii():
         raise ValueError(_INVALID_RECORD)
     if not compare_digest(saved_digest, digest):

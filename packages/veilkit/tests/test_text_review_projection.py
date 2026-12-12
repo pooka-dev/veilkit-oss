@@ -27,7 +27,7 @@ class TextReviewProjectionTests(unittest.TestCase):
         first = len(prefix)
         manual = first + len(email)
         second = manual + len(extra) + len(gap)
-        detector = Mock(return_value=[veilkit.PiiMatch(first, first + 1, "NAME")])
+        detector = Mock(return_value=[veilkit.Match(first, first + 1, "NAME")])
         first_token, manual_token = "🔒[EMAIL]", "🧩"
         for token_mode in ("key", "length"):
             with self.subTest(token_mode=token_mode):
@@ -40,7 +40,7 @@ class TextReviewProjectionTests(unittest.TestCase):
                     plan,
                     policy_version=POLICY_VERSION,
                     keep=[(second, len(text))],
-                    add=[veilkit.PiiMatch(manual, second - len(gap), "ORG")],
+                    add=[veilkit.Match(manual, second - len(gap), "ORG")],
                 )
                 callback = Mock(side_effect=[first_token, manual_token])
                 forbidden = AssertionError("projection tried to create or save VeilKit tokens")
@@ -102,13 +102,13 @@ class TextReviewProjectionTests(unittest.TestCase):
                     text,
                     plan,
                     policy_version=POLICY_VERSION,
-                    add=[veilkit.PiiMatch(0, 2, "TERM"), veilkit.PiiMatch(other_start, 2, "TERM")],
+                    add=[veilkit.Match(0, 2, "TERM"), veilkit.Match(other_start, 2, "TERM")],
                 )
         approval = veilkit.approve_text_review(
             text,
             plan,
             policy_version=POLICY_VERSION,
-            add=[veilkit.PiiMatch(2, 4, "LAST"), veilkit.PiiMatch(0, 2, "FIRST")],
+            add=[veilkit.Match(2, 4, "LAST"), veilkit.Match(0, 2, "FIRST")],
         )
         callback = Mock(side_effect=["", "Z"])
         result = veilkit.project_text_review(

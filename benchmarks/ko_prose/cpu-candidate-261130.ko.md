@@ -1,5 +1,7 @@
 # 261130_013 CPU 후보 로컬 검증
 
+> 0.4부터 이 기록이 실행한 작업 트리 벤치마크 스크립트는 새 공개 이름(`Policy`, `Match` 등)을 쓴다. 기록 당시의 커밋·wheel로 재현할 때는 절의 안내와 기록에 적힌 고정 커밋·tar 절차를 먼저 따르고, 그런 안내나 절차가 없으면 `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트를 쓰고, 기록의 wheel이나 venv가 없으면 그 체크아웃의 `packages/veilkit/src`를 `PYTHONPATH`에 둔다.
+
 `a96cf108b06dab45e0419ab0d2abb6546e3fec8d`에 011, 010, 017을 순서대로 통합한 커밋은 `769ef1d2b91ca94c353fe76b1e11cc04be59c60b`다. 버전 `0.1.1rc2`를 적용한 후보 소스는 `da40500172f5410915a5a7b45bdba6ced5aedd55`이고 제안 태그명은 `v0.1.1rc2`다. 로컬 배포물은 POOKA 008 검토를 위한 CPU 후보이며 `DetectionPolicy.korean_prose`의 기본값은 `False`다. `True`는 KR·ko 조건의 별도 승인 검토에만 사용한다. 015의 A′·C′는 통합 범위에서 제외했다.
 
 | 대상 | 원본 순서 | 통합 커밋 순서 |
@@ -50,7 +52,7 @@ E0 시드 `261130`의 기존 합성 홀드아웃 2,160건과 CP-04 120건을 사
 
 ## 017 및 POOKA 008 인계
 
-- 017은 `2c1c5c5`에서 합성 기본·비기본 여섯 필드 정책을 별도 프로세스로 protocol 0–5에 직렬화했다. 세 wheel 설치본마다 12개를 열어 여섯 필드와 정책 해시, 기본 `False`, 구형 `detect` 위치를 대조했다. `key`·`length`의 `analyze_text` 계획 24개는 새 끔 정책의 계획과 일치했다. [검증 스크립트](cpu-candidate-261130/check_pickle.py) · [고정 구형 fixture](../../packages/veilkit/tests/test_detection_policy_pickle.py)
+- 017은 `2c1c5c5`에서 합성 기본·비기본 여섯 필드 정책을 별도 프로세스로 protocol 0–5에 직렬화했다. 세 wheel 설치본마다 12개를 열어 여섯 필드와 정책 해시, 기본 `False`, 구형 `detect` 위치를 대조했다. `key`·`length`의 `analyze_text` 계획 24개는 새 끔 정책의 계획과 일치했다. 검증 스크립트(`dc0ee24:benchmarks/ko_prose/cpu-candidate-261130/check_pickle.py`, 0.4에서 삭제) · 고정 구형 fixture(`dc0ee24:packages/veilkit/tests/test_detection_policy_pickle.py`, 0.4에서 삭제)
 - 011 인계의 `text-review-pin-check.py`를 사용했다. 기존 macOS POOKA 번들 Python이 합성 토큰 3개를 만들었고, 후보 `[encryption]` wheel 설치본이 네트워크 차단 상태에서 기존 암호화 SQLite 키셋 1개와 토큰 3/3을 복원했다. 잘못된 키, 손상 암호문, 깨진 토큰 및 미등록 순번에서 원값을 반환하지 않았다.
 - 비교·복구 기준은 기존 pin `0.1.0` / `7b319f1c8e42866a6da25e860f037b8df1818f21`이다. 이번에 사용한 기존 macOS 번들의 `veilkit-bundle.json`에 기록된 wheel SHA-256은 `aae658a09bb020ed43ced5fd308c27470de5b912dbc18a2f55ed5068c4d60544`다. 008은 기존 pin을 기록해 두고 동일 005 입력·CPU NER·정책에서 기존 pin → 후보 pin off → 011 승인 적용 순으로 비교한다. 010 켬은 격리된 한 쌍의 비교로 기록한다. `stage-veilkit.cjs`가 다시 빌드한 OS별 wheel과 설치 번들은 위 로컬 wheel 해시와 별도로 식별하고 각 OS에서 `verify_bundle.py`로 확인한다.
 - Desktop의 실제 UTF-16 유틸리티와 005의 합성 `mixed-minutes`를 이용한 011 예제는 같은 설치 wheel에서 통과했다. 가림 범위 4/4가 부분에서 전체로 바뀌었고 공개 코드·기존 토큰을 보존했다. 원문과 출력의 UTF-16 강조 위치가 일치했고 탐지 콜백은 처음 한 번만 호출됐다. 이는 소비자 API 스모크 결과다.
@@ -64,6 +66,8 @@ E0 시드 `261130`의 기존 합성 홀드아웃 2,160건과 CP-04 120건을 사
 스모크 요약, 체크섬, SBOM과 재실행 스크립트를 Git에 보관했다. 배포물 바이트와 전체 로그는 저장소 밖의 로컬 보관본에 있다. [검증 요약 로그](cpu-candidate-261130/verification.txt)
 
 ## 기본 경로·pickle 검증 재실행
+
+> 0.4에서 정책 pickle 복원과 `cpu-candidate-261130/check_pickle.py`를 제거했고, `compare.py` 등 남은 스크립트는 새 공개 이름을 쓴다. 아래 명령은 `0.1.1rc2` 후보를 재현할 때만 쓰며, `git worktree add <경로> dc0ee24`로 만든 체크아웃의 스크립트로 실행한다.
 
 저장소 루트에서 `e0_corpus`를 고정 E0 `corpus.jsonl`, `candidate_python`을 `0.1.1rc2` wheel이 설치된 새 venv의 Python 절대경로로 설정한다. 이 명령은 macOS에서 검증 프로세스의 네트워크를 차단하고, 별도 프로세스에서 만든 합성 정책 pickle만 사용한다.
 

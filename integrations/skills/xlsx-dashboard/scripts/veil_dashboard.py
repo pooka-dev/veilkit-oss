@@ -41,8 +41,7 @@ from pathlib import Path
 
 try:
     import openpyxl
-    from veilkit import SQLiteKeysetStore, unveil
-    from veilkit.documents import xlsx
+    from veilkit import SQLiteKeysetStore, VeilSession, unveil
 except ImportError as error:  # pragma: no cover - environment guard
     sys.exit(f"Install VeilKit with the xlsx and encryption extras: {error}")
 
@@ -186,26 +185,14 @@ def _synthetic_number(value):
 def _tokens(texts: set[str], store) -> tuple[str, dict[str, str]]:
     """Veil every distinct text in one keyset so equal texts share one token."""
     if len(texts) > MAX_DISTINCT_TEXTS:
-        raise DashboardError("the sheet has more distinct text values than one keyset workbook can hold")
-    ordered = list(texts)
-    _rng.shuffle(ordered)  # token numbers must not reveal the sort order of the values
-    book = openpyxl.Workbook()
-    sheet = book.active
-    sheet.append(["value"])
-    for row, text in enumerate(ordered, start=2):
-        cell = sheet.cell(row=row, column=1, value=text)
-        cell.data_type = "s"  # text such as "=..." must stay text, not become a formula
-    buffer = io.BytesIO()
-    book.save(buffer)
-    veiled = xlsx.veil(buffer.getvalue(), store, header_rows=1, mode="all")
-    masked = openpyxl.load_workbook(io.BytesIO(veiled.data), read_only=True)
-    try:
-        values = [row[0] for row in masked.active.iter_rows(min_row=2, values_only=True)]
-    finally:
-        masked.close()
-    if len(values) != len(ordered) or not all(isinstance(v, str) and TOKEN_TEXT.fullmatch(v) for v in values):
+        raise DashboardError("the sheet has more distinct text values than one keyset can hold")
+    session = VeilSession(store)
+    mapping = session.veil_values(texts, kind="CELL", shuffle=True)
+    if len(mapping) != len(texts) or not all(
+        isinstance(v, str) and TOKEN_TEXT.fullmatch(v) for v in mapping.values()
+    ):
         raise DashboardError("VeilKit did not return one token per text value")
-    return veiled.keyset_id, dict(zip(ordered, values, strict=True))
+    return session.keyset_id, mapping
 
 
 def _timed_columns(rows: list[list]) -> list[bool]:

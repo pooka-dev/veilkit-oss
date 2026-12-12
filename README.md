@@ -26,7 +26,7 @@ Measured on macOS ARM64 (Apple M2 Pro), CPython 3.12.7, CPU only. P95 latency, r
 
 | Workload | P95 |
 | --- | ---: |
-| Detection, ~1 MiB text with no matches | 5.4 ms |
+| Detection, ~1 MiB text with no matches | 0.38 ms |
 | DOCX round trip, 200 paragraphs | 31.8 ms |
 | PPTX round trip, 25 slides | 35.1 ms |
 | XLSX values-only export, 20,000 rows (Rust) | 1.38 s |
@@ -46,15 +46,18 @@ from pathlib import Path
 from secrets import token_bytes
 from tempfile import TemporaryDirectory
 
-from veilkit import SQLiteKeysetStore, detect, unveil, veil
+from veilkit import Policy, SQLiteKeysetStore, detect, unveil, veil
 
-source = "연락처 010-0000-0000, demo@example.com"
+source = "Call +1 202-555-0134 or demo@example.com. 연락처 010-0000-0000"
 assert [match.kind for match in detect(source)] == ["PHONE", "EMAIL"]
+# The default rules are universal. Policy.kr() adds Korean phone and ID formats.
+policy = Policy.kr()
+assert [match.kind for match in detect(source, policy=policy)] == ["PHONE", "EMAIL", "PHONE"]
 key = token_bytes(32)
 
 with TemporaryDirectory() as directory:
     db = Path(directory) / "keysets.sqlite3"
-    masked = veil(source, SQLiteKeysetStore(db, key=key))
+    masked = veil(source, SQLiteKeysetStore(db, key=key), policy=policy)
     assert "010-0000-0000" not in masked.text and "demo@example.com" not in masked.text
     print(masked.text)
 
@@ -67,7 +70,7 @@ Keep the masked output, keyset ID, and database. Store the key separately, for e
 
 ### Documents
 
-Requires `[docx]`. `store` is an open keyset store, such as `SQLiteKeysetStore("keysets.sqlite3", key=key)`. XLSX, PPTX, HWPX, PDF, CSV, and Markdown adapters follow the same `veil` / `unveil` pattern.
+Requires `[docx]`. `store` is an open keyset store, such as `SQLiteKeysetStore("keysets.sqlite3", key=key)`. XLSX, PPTX, HWPX, PDF, CSV, and Markdown adapters follow the same `veil` / `unveil` pattern. Adapters apply the universal rules by default; pass `policy=Policy.kr()` to also mask Korean phone and ID formats.
 
 ```python
 from pathlib import Path

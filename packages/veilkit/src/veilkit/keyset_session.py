@@ -7,7 +7,7 @@ from threading import TIMEOUT_MAX, Lock, Timer
 from time import monotonic, time
 from typing import Literal, Self
 
-from ._keyset_store import KeysetReader, KeysetWriter
+from ._keyset_store import KeysetEntry, KeysetReader, KeysetRecord, KeysetWriter
 from ._memory_keysets import _MemoryKeysets
 
 __all__ = ["KeysetClosedError", "LocalKeysetSession"]
@@ -103,8 +103,13 @@ class _TaskWriter:
     def allow_file_snapshots(self) -> bool:
         return self.__task._allow_file_snapshots
 
-    def _save(self, keyset_id: str, originals: tuple[str, ...]) -> None:
+    def _save(
+        self, keyset_id: str, originals: tuple[str | KeysetEntry, ...]
+    ) -> None:
         self.__task._save(keyset_id, originals)
+
+    def _save_record(self, record: KeysetRecord) -> None:
+        self.__task._save_record(record)
 
 
 class _TaskReader:
@@ -115,6 +120,9 @@ class _TaskReader:
 
     def _load(self, keyset_id: str) -> dict[str, str]:
         return self.__task._load(keyset_id)
+
+    def _load_record(self, keyset_id: str) -> KeysetRecord:
+        return self.__task._load_record(keyset_id)
 
 
 class _LocalKeysetTask:
@@ -156,7 +164,9 @@ class _LocalKeysetTask:
             raise KeysetClosedError("This local keyset task is closed or expired.")
         return self._keysets
 
-    def _save(self, keyset_id: str, originals: tuple[str, ...]) -> None:
+    def _save(
+        self, keyset_id: str, originals: tuple[str | KeysetEntry, ...]
+    ) -> None:
         self._session._check_process()
         with self._session._lock:
             keysets = self._require_active_locked()
@@ -167,12 +177,30 @@ class _LocalKeysetTask:
             )
             self._require_active_locked()
 
+    def _save_record(self, record: KeysetRecord) -> None:
+        self._session._check_process()
+        with self._session._lock:
+            keysets = self._require_active_locked()
+            if self._finished:
+                raise PermissionError("This local keyset task has finished writing.")
+            keysets.save_record(
+                record, allow_file_snapshots=self._allow_file_snapshots
+            )
+            self._require_active_locked()
+
     def _load(self, keyset_id: str) -> dict[str, str]:
         self._session._check_process()
         with self._session._lock:
             originals = self._require_active_locked().load(keyset_id)
             self._require_active_locked()
             return originals
+
+    def _load_record(self, keyset_id: str) -> KeysetRecord:
+        self._session._check_process()
+        with self._session._lock:
+            record = self._require_active_locked().load_record(keyset_id)
+            self._require_active_locked()
+            return record
 
     def _destroy_locked(self) -> None:
         if self._keysets is not None:

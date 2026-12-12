@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 
-from veilkit import DetectionPolicy, PiiMatch, analyze_text, detect
+from veilkit import Policy, Match, analyze_text, detect
 
 from .candidates import comparison_extras
 from .corpora import CORPORA, load_corpus
@@ -28,7 +28,7 @@ def _slice(text, match):
 
 def score(row, predictions):
     text = row["text"]
-    truth = {PiiMatch(start, end, kind) for kind, start, end, _ in row["spans"]}
+    truth = {Match(start, end, kind) for kind, start, end, _ in row["spans"]}
     results = set(predictions)
     counts = Counter()
     for correct in truth:
@@ -65,7 +65,7 @@ def score(row, predictions):
 
 
 def compare(rows):
-    policy = DetectionPolicy()
+    policy = Policy.kr()
     scores = {path: Counter() for path in PATHS}
     diagnostic = {path: Counter() for path in PATHS}
     for row in rows:
@@ -77,7 +77,7 @@ def compare(rows):
                 source, policy_version=f"022/{path}", policy=policy,
                 detector=lambda _: extras,
             )
-            actual = [PiiMatch(match.start, match.end, match.kind) for match in plan.candidates]
+            actual = [Match(match.start, match.end, match.kind) for match in plan.candidates]
             scores[path].update(score(row, actual))
             diagnostic[path].update(counters)
     return {

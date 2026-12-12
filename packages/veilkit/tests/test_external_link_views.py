@@ -15,7 +15,7 @@ try:
 except ImportError as exc:
     raise unittest.SkipTest("Install the DOCX extra") from exc
 
-from veilkit import PiiMatch, SQLiteKeysetStore, docx
+from veilkit import Match, SQLiteKeysetStore, docx
 from veilkit.documents import _office_links
 
 
@@ -33,7 +33,7 @@ class ExternalLinkTests(unittest.TestCase):
         document.save(data)
 
         def detect(text):
-            return [PiiMatch(0, len(text), "ID")] if text in values else []
+            return [Match(0, len(text), "ID")] if text in values else []
 
         return data.getvalue(), rel, detect
 
@@ -117,10 +117,12 @@ class ExternalLinkTests(unittest.TestCase):
                     with (
                         patch.object(_office_links, "mask_target", side_effect=rewrite),
                         patch.object(self.store, "_save") as save,
+                        patch.object(self.store, "_save_record") as save_record,
                         self.assertRaisesRegex(ValueError, reason),
                     ):
                         docx.veil(data, self.store, detector=detect)
                     save.assert_not_called()
+                    save_record.assert_not_called()
 
     def test_western_link_names_are_masked_and_restored(self):
         cases = [
@@ -157,10 +159,12 @@ class ExternalLinkTests(unittest.TestCase):
                 with (
                     patch.object(_office_links, "mask_target", side_effect=lambda t, *args: t),
                     patch.object(self.store, "_save") as save,
+                    patch.object(self.store, "_save_record") as save_record,
                     self.assertRaisesRegex(ValueError, "residual original"),
                 ):
                     docx.veil(data, self.store, detector=detect)
                 save.assert_not_called()
+                save_record.assert_not_called()
 
     def test_public_legacy_link_is_preserved_next_to_encoded_identity(self):
         prefix = "https://sample.test/?q=%B0%CB%BB%F6&name="
@@ -209,10 +213,12 @@ class ExternalLinkTests(unittest.TestCase):
         data, _, detect = self.source(f"https://sample.test/{raw}%20Kim", (raw, "홍철 Kim"))
         with (
             patch.object(self.store, "_save") as save,
+            patch.object(self.store, "_save_record") as save_record,
             self.assertRaisesRegex(ValueError, "decode overlapping values unambiguously"),
         ):
             docx.veil(data, self.store, detector=detect)
         save.assert_not_called()
+        save_record.assert_not_called()
 
     def test_unrepresentable_cuts_and_uninspectable_encodings_are_rejected(self):
         for target, value, reason in (
@@ -256,6 +262,12 @@ class ExternalLinkTests(unittest.TestCase):
         first_end = len(prefix) + len(first)
         edits = [(first_end + 1, len(target), "second"), (len(prefix), first_end, "first")]
         record = json.dumps(["part", "rId1", _office_links._digest(target), edits])
-        restore = _office_links.restorer(keyset, {0: _office_links._prefix(keyset) + record})
+        from veilkit._keyset_store import KeysetEntry, KeysetRecord
+
+        saved = KeysetRecord(
+            keyset_id=keyset,
+            entries=(KeysetEntry(ordinal=1, original=record, data_type="office_link"),),
+        )
+        restore = _office_links.restorer(keyset, saved)
         with self.assertRaisesRegex(ValueError, "Invalid external link restoration record"):
             restore(target, "part", "rId1")

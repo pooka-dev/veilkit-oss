@@ -3,7 +3,7 @@
 import bisect
 import re
 
-from veilkit import PiiMatch
+from veilkit import Match
 
 from .improved_rules import _ORG_SUFFIX, _PARTICLE, _PERSON, _SENTENCE, _TITLE_AFTER
 
@@ -59,7 +59,7 @@ def _name_correction(text, match, start):
         return None
     proposal = _ACTOR_NAME.match(text, start)
     if proposal and match.end <= proposal.end():
-        return PiiMatch(start, proposal.end(), "NAME")
+        return Match(start, proposal.end(), "NAME")
     return None
 
 

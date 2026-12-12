@@ -12,8 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from veilkit import SQLiteKeysetStore
-from veilkit._tokens import _image_value_prefix
+from veilkit import KeysetEntry, Policy, SQLiteKeysetStore
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -24,6 +23,9 @@ from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Font
 from veilkit.documents import xlsx, xlsx_bulk
+
+# These samples use South Korean phone numbers.
+KR = Policy.kr()
 
 _NATIVE_WHEEL = find_spec("veilkit_native_xlsx")
 _EMAIL = "bulk-pseudonymization-marker@example.invalid"
@@ -110,14 +112,51 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 r"download the veilkit-native-xlsx wheel for v\S+ from "
                 r"https://github\.com/pooka-dev/veilkit-oss/releases/tag/v\S+",
             ):
-                xlsx_bulk.pseudonymize(self.data, self.store)
+                xlsx_bulk.veil(self.data, self.store)
             self._assert_empty_store()
-            result = xlsx.pseudonymize(self.data, self.store)
+            result = xlsx.veil(self.data, self.store)
         self.assertEqual(self.store._load(result.keyset_id), {"1": _EMAIL})
+
+    def test_numeric_masking_requests_fail_before_native_read(self):
+        from veilkit import Policy
+
+        backend = SimpleNamespace(mask=lambda *_args: self.fail("native read"))
+        requests = (
+            {"numbers": True},
+            {"numbers": True, "mode": "detect"},
+            {"policy": Policy(numbers=True)},
+        )
+        with patch.object(xlsx_bulk, "_backend", return_value=backend):
+            for options in requests:
+                with (
+                    self.subTest(options=options),
+                    self.assertRaisesRegex(ValueError, "numeric cells"),
+                ):
+                    xlsx_bulk.veil(self.data, self.store, **options)
+        self._assert_empty_store()
+        for options, error in (
+            ({"policy": {}}, TypeError),
+            ({"numbers": 1}, TypeError),
+            ({"numbers": True, "policy": Policy(builtins=False)}, ValueError),
+        ):
+            with self.subTest(options=options), self.assertRaises(error):
+                xlsx_bulk.veil(self.data, self.store, **options)
+        builtins_off = {"numbers": True, "policy": Policy(builtins=False)}
+        with self.assertRaisesRegex(ValueError, "builtins"):
+            xlsx.veil(self.data, self.store, **builtins_off)
+        with self.assertRaisesRegex(ValueError, "builtins"):
+            xlsx.preview(self.data, **builtins_off)
+        self._assert_empty_store()
+        policy = Policy(numbers=True, kinds=("EMAIL",))
+        with patch.object(xlsx_bulk, "_backend", side_effect=ImportError("stop")):
+            with self.assertRaisesRegex(ImportError, "stop"):
+                xlsx_bulk.veil(self.data, self.store, policy=policy, mode="detect")
 
     def test_image_keyset_is_not_forwarded_to_the_text_engine(self):
         keyset_id = "a" * 32
-        self.store._save(keyset_id, (_image_value_prefix(keyset_id) + "snapshot",))
+        self.store._save(
+            keyset_id, (KeysetEntry(1, "snapshot", data_type="image_original"),)
+        )
         with (
             patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
             self.assertRaisesRegex(ValueError, r"require image\.unveil"),
@@ -135,7 +174,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
             patch.object(xlsx_bulk, "_backend", return_value=native),
             self.assertRaises(ValueError),
         ):
-            xlsx_bulk.pseudonymize(self.data, self.store)
+            xlsx_bulk.veil(self.data, self.store)
         self._assert_empty_store()
 
     def test_malformed_dimensions_and_shared_string_table_fail_before_native_read(self):
@@ -158,7 +197,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
                 self.assertRaisesRegex(ValueError, error),
             ):
-                xlsx_bulk.pseudonymize(data, self.store)
+                xlsx_bulk.veil(data, self.store)
         self._assert_empty_store()
 
     def test_scalar_markup_fails_before_native_read(self):
@@ -179,7 +218,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
                 self.assertRaisesRegex(ValueError, "scalar value encoding"),
             ):
-                xlsx_bulk.pseudonymize(changed, self.store)
+                xlsx_bulk.veil(changed, self.store)
         self._assert_empty_store()
 
     def test_inconsistent_workbook_relationships_fail_before_native_read(self):
@@ -209,7 +248,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
                 self.assertRaisesRegex(ValueError, message),
             ):
-                xlsx_bulk.pseudonymize(data, self.store)
+                xlsx_bulk.veil(data, self.store)
         self._assert_empty_store()
 
     def test_default_date_style_fails_before_native_read(self):
@@ -236,7 +275,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
                 self.assertRaisesRegex(ValueError, "default date or duration style"),
             ):
-                xlsx_bulk.pseudonymize(styled, self.store)
+                xlsx_bulk.veil(styled, self.store)
         self._assert_empty_store()
 
     def test_date_style_with_noncanonical_numeric_attributes_is_rejected(self):
@@ -261,7 +300,7 @@ class BulkWheelBoundaryTests(unittest.TestCase):
                 patch.object(xlsx_bulk, "_backend", return_value=SimpleNamespace()),
                 self.assertRaisesRegex(ValueError, "without dates or durations"),
             ):
-                xlsx_bulk.pseudonymize(styled, self.store)
+                xlsx_bulk.veil(styled, self.store)
         self._assert_empty_store()
 
 
@@ -289,7 +328,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.sheet.append(["Header", "Amount"])
         self.sheet.append(["연락 " + _EMAIL, 42])
         source = _serialize(self.source)
-        for mode in ("all", "pii"):
+        for mode in ("all", "detect"):
             with self.subTest(mode=mode):
                 result = xlsx_bulk.veil(
                     source, self.store, mode=mode, token_mode="length"
@@ -322,7 +361,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.source.create_sheet("Empty")
         data = _serialize(self.source)
 
-        result = xlsx_bulk.pseudonymize(
+        result = xlsx_bulk.veil(
             data,
             self.store,
             sheet="Contacts",
@@ -354,7 +393,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.assertTrue(
             all(_EMAIL.encode() not in p for p in _archive_parts(result.data).values())
         )
-        restored = xlsx_bulk.restore(result.data, result.keyset_id, self.store)
+        restored = xlsx_bulk.unveil(result.data, result.keyset_id, self.store)
         contacts = self._open_result(restored)["Contacts"]
         self.assertEqual(contacts["A2"].value, _EMAIL)
         self.assertEqual(contacts["A1048576"].value, _EMAIL)
@@ -370,7 +409,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.sheet["A1030"] = f"반복 {_EMAIL} 및 010-0000-0000"
         data = _serialize(self.source)
 
-        result = xlsx_bulk.pseudonymize(data, self.store, mode="pii")
+        result = xlsx_bulk.veil(data, self.store, mode="detect", policy=KR)
         masked = self._open_result(result.data).active
         email = _token(result.keyset_id, 1)
         phone = _token(result.keyset_id, 2)
@@ -381,7 +420,7 @@ class XlsxBulkTests(unittest.TestCase):
             self.store._load(result.keyset_id), {"1": _EMAIL, "2": "010-0000-0000"}
         )
 
-        restored = xlsx_bulk.restore(result.data, result.keyset_id, self.store)
+        restored = xlsx_bulk.unveil(result.data, result.keyset_id, self.store)
         contacts = self._open_result(restored).active
         self.assertEqual(contacts["A2"].value, f"접수 🧪 {_EMAIL}")
         self.assertEqual(contacts["A1030"].value, f"반복 {_EMAIL} 및 010-0000-0000")
@@ -393,7 +432,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.assertEqual(sample["A3"].value, _ALIASED_EMAIL)
         self.assertEqual(sample["B2"].value, _EMAIL)
 
-        result = xlsx_bulk.pseudonymize(data, self.store, rows=(2, 2))
+        result = xlsx_bulk.veil(data, self.store, rows=(2, 2))
         protected = self._open_result(result.data).active
         self.assertEqual(protected["A2"].value, _token(result.keyset_id, 1))
         self.assertEqual(protected["B2"].value, _token(result.keyset_id, 2))
@@ -404,7 +443,7 @@ class XlsxBulkTests(unittest.TestCase):
                 for part in _archive_parts(result.data).values()
             )
         )
-        restored = xlsx_bulk.restore(result.data, result.keyset_id, self.store)
+        restored = xlsx_bulk.unveil(result.data, result.keyset_id, self.store)
         self.assertEqual(self._open_result(restored).active["B2"].value, _EMAIL)
 
     def test_malformed_shared_string_index_leaves_no_keyset(self):
@@ -415,7 +454,7 @@ class XlsxBulkTests(unittest.TestCase):
             lambda part: part.replace(b"<v>1</v>", b"<v>999</v>"),
         )
         with self.assertRaises(ValueError):
-            xlsx_bulk.pseudonymize(malformed, self.store)
+            xlsx_bulk.veil(malformed, self.store)
         self.assertEqual(self._keyset_count(), 0)
 
     def test_empty_inline_string_is_exported_as_a_blank(self):
@@ -428,13 +467,13 @@ class XlsxBulkTests(unittest.TestCase):
                 b'<c r="B2" t="inlineStr"><is><t></t></is></c>',
             ),
         )
-        result = xlsx_bulk.pseudonymize(data, self.store)
+        result = xlsx_bulk.veil(data, self.store)
         self.assertIsNone(self._open_result(result.data).active["B2"].value)
 
     def test_rejects_text_that_could_not_be_restored_to_an_xlsx_cell(self):
         self.sheet["A2"] = "😀" * 16_384
         with self.assertRaisesRegex(ValueError, "text limit"):
-            xlsx_bulk.pseudonymize(_serialize(self.source), self.store)
+            xlsx_bulk.veil(_serialize(self.source), self.store)
         self.assertEqual(self._keyset_count(), 0)
 
     @unittest.skipUnless(find_spec("cryptography"), "Install the encryption extra")
@@ -449,17 +488,17 @@ class XlsxBulkTests(unittest.TestCase):
         encrypted_path = self.path.with_name("encrypted.sqlite3")
         encrypted = SQLiteKeysetStore(encrypted_path, key=key)
 
-        result = xlsx_bulk.pseudonymize(_serialize(self.source), encrypted)
+        result = xlsx_bulk.veil(_serialize(self.source), encrypted)
         self.assertNotIn(_EMAIL.encode(), encrypted_path.read_bytes())
         reopened = SQLiteKeysetStore(encrypted_path, key=key)
-        recovered = xlsx_bulk.restore(result.data, result.keyset_id, reopened)
+        recovered = xlsx_bulk.unveil(result.data, result.keyset_id, reopened)
         sheet = self._open_result(recovered).active
         self.assertEqual(sheet["A2"].value, _EMAIL)
         self.assertEqual((sheet["B2"].value, sheet["B2"].data_type), ("=literal", "s"))
         self.assertEqual((sheet["C2"].value, sheet["C2"].data_type), ("#REF!", "s"))
         self.assertEqual(sheet["D2"].value, 'literal <value> & "quoted" text')
 
-        default_recovered = xlsx.restore(result.data, result.keyset_id, reopened)
+        default_recovered = xlsx.unveil(result.data, result.keyset_id, reopened)
         default_sheet = self._open_result(default_recovered).active
         self.assertEqual(default_sheet["A2"].value, _EMAIL)
         self.assertEqual(default_sheet["B2"].data_type, "s")
@@ -480,7 +519,7 @@ class XlsxBulkTests(unittest.TestCase):
         self.sheet["A2"] = unknown
         self.source.create_sheet("Archive")["A1"] = nested
 
-        restored = xlsx_bulk.restore(_serialize(self.source), keyset_id, self.store)
+        restored = xlsx_bulk.unveil(_serialize(self.source), keyset_id, self.store)
         workbook = self._open_result(restored)
         self.assertEqual(workbook.active["A1"].value, f"prefix {nested} tail text")
         self.assertEqual(workbook.active["A2"].value, unknown)
@@ -494,7 +533,7 @@ class XlsxBulkTests(unittest.TestCase):
                 archive["B2"].number_format = "General"
                 archive["B2"] = content
                 with self.assertRaises(ValueError) as error:
-                    xlsx_bulk.pseudonymize(
+                    xlsx_bulk.veil(
                         _serialize(self.source), self.store, sheet="Contacts"
                     )
                 self.assertNotIn(_EMAIL, str(error.exception))
@@ -511,7 +550,7 @@ class XlsxBulkTests(unittest.TestCase):
             {"mode": "unknown"},
         ):
             with self.subTest(options=options), self.assertRaises(ValueError):
-                xlsx_bulk.pseudonymize(data, self.store, **options)
+                xlsx_bulk.veil(data, self.store, **options)
 
         dtd = _replace_part(
             data,
@@ -520,12 +559,12 @@ class XlsxBulkTests(unittest.TestCase):
         )
         for invalid in (b"invalid zip", dtd):
             with self.assertRaises(ValueError):
-                xlsx_bulk.pseudonymize(invalid, self.store)
+                xlsx_bulk.veil(invalid, self.store)
         self.assertEqual(self._keyset_count(), 0)
 
     def test_failed_output_write_leaves_no_keyset(self):
         self.sheet["A2"] = "a" * (32767 - len(_EMAIL) - 1) + " " + _EMAIL
         with self.assertRaises(ValueError) as error:
-            xlsx_bulk.pseudonymize(_serialize(self.source), self.store, mode="pii")
+            xlsx_bulk.veil(_serialize(self.source), self.store, mode="detect")
         self.assertNotIn(_EMAIL, str(error.exception))
         self.assertEqual(self._keyset_count(), 0)

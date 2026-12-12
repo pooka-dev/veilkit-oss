@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterator
 
-from veilkit import PiiMatch
+from veilkit import Match
 from veilkit._detection import _untokenized_ranges
 from veilkit._ko_prose import _GENERIC_ORG, _NONPERSON, _SURNAMES, prose_matches
 
@@ -133,7 +133,7 @@ def _names(text):
         for match in rule.finditer(text):
             value = match["value"]
             if value not in _NONPERSON:
-                yield PiiMatch(*match.span("value"), "NAME")
+                yield Match(*match.span("value"), "NAME")
 
 
 def _organizations(text):
@@ -145,7 +145,7 @@ def _organizations(text):
                     if _ORG_CONNECTIVE.search(token[0].rstrip()):
                         start = token.end()
             if text[start:end] not in _GENERIC_ORG:
-                yield PiiMatch(start, end, "ORG")
+                yield Match(start, end, "ORG")
 
 
 def _addresses(text, address_prefix_start=None):
@@ -165,10 +165,10 @@ def _addresses(text, address_prefix_start=None):
             continue
         if address_prefix_start is not None:
             start = address_prefix_start(text, match.start())
-        yield PiiMatch(start, end, "ADDRESS")
+        yield Match(start, end, "ADDRESS")
 
 
-def improved_matches(text: str, *, address_prefix_start=None) -> Iterator[PiiMatch]:
+def improved_matches(text: str, *, address_prefix_start=None) -> Iterator[Match]:
     if text.isascii() or not re.search(r"[가-힣]", text):
         return
     for start, end in _untokenized_ranges(text):
@@ -182,17 +182,17 @@ def improved_matches(text: str, *, address_prefix_start=None) -> Iterator[PiiMat
         )
         proposals = [*_names(unit), *_organizations(unit), *addresses]
         proposals.extend(
-            PiiMatch(left, right, kind)
+            Match(left, right, kind)
             for left, right, kind in prose_matches(unit, None)
             if kind != "ADDRESS" or right not in corrected_ends
         )
         for match in sorted(
             proposals, key=lambda span: (span.start, -span.end, span.kind)
         ):
-            yield PiiMatch(start + match.start, start + match.end, match.kind)
+            yield Match(start + match.start, start + match.end, match.kind)
 
 
-def public_value(text: str, match: PiiMatch) -> bool:
+def public_value(text: str, match: Match) -> bool:
     start, end, kind = match.start, match.end, match.kind
     before = _SENTENCE.split(text[max(0, start - 56) : start])[-1]
     after = text[end : end + 56]

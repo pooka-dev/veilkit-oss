@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from veilkit import PiiMatch
+from veilkit import Match
 
 from ..cpu_candidate_perf import offline_evidence
 from ..generalization import round7_policy
@@ -68,7 +68,7 @@ def run(bundle):
             }
             for name, arm in (("r6", baseline), ("r7", candidate))
         }
-        mocked = PiiMatch(start, gold[2], "ORG")
+        mocked = Match(start, gold[2], "ORG")
         _, reason = next(round7_policy.decisions(text, [mocked]))
         report.append(
             {

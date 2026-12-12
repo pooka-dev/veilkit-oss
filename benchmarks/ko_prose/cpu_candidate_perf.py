@@ -216,14 +216,14 @@ def elapsed_ms(start):
 
 def worker(*arms):
     start = time.perf_counter_ns()
-    from veilkit import DetectionPolicy, detect
+    from veilkit import Policy, detect
 
     policies = {}
     for arm in arms:
         policies[arm] = (
             None
             if arm.endswith("_default")
-            else DetectionPolicy(
+            else Policy(
                 regions=REGIONS, languages=LANGUAGES, korean_prose=arm.endswith("_on")
             )
         )

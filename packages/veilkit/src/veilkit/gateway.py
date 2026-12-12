@@ -8,13 +8,21 @@ import http.client
 import json
 import os
 import re
+from collections import OrderedDict
+from collections.abc import Collection, Sequence
 from contextlib import closing
+from dataclasses import dataclass, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
+from typing import Literal
 from urllib.parse import urlsplit
 
-from .llm import ConversationVeil, veil_request
+from ._custom_rules import Allowlist, GlossaryMatcher, _validate_kind
+from ._packs import PACK_NAMES, PackName
+from ._policy import Policy, Region, _check_policy
+from .llm import ConversationVeil, StreamUnveiler, veil_request
 from .llm._attachments import check
+from .llm._conversation import NumericMode
 from .llm._requests import Attachments, Provider, remember_response
 from .llm._responses import Mode, ResponseStream, restore_response
 from .ocr import Recognizer, Tesseract
@@ -24,6 +32,10 @@ _LIMIT = 4 * 1024 * 1024
 _REQUEST_LIMIT = 32 * 1024 * 1024
 _STREAM_LIMIT = 8 * _LIMIT
 _DISPLAY_ENV = "VEILKIT_DISPLAY_TOKEN"
+_MODES = ("display", "tools", "full", "none")
+# Open MessageDisplay streams per gateway; the oldest is dropped first.
+_DISPLAY_STREAMS = 64
+_STREAM_ID = re.compile(r"[!-~]{1,256}")
 _MODEL_PATHS: dict[str, dict[str, Provider]] = {
     "anthropic": {
         "/v1/messages": "anthropic",
@@ -90,6 +102,13 @@ def _events(response: http.client.HTTPResponse):
         raise ValueError("The upstream stream ended in an incomplete event.")
 
 
+@dataclass(slots=True, eq=False)
+class _DisplayStream:
+    room: ConversationVeil
+    unveiler: StreamUnveiler
+    index: int
+
+
 class Gateway(ThreadingHTTPServer):
     """Serve one conversation over loopback with an explicit upstream."""
 
@@ -105,7 +124,13 @@ class Gateway(ThreadingHTTPServer):
         display_token: str | None = None,
         attachments: Attachments = "omit",
         recognizer: Recognizer | None = None,
+        policy: Policy | None = None,
+        token_mode: Literal["key", "semantic"] = "key",
+        numeric_mode: NumericMode = "reject",
+        numeric_keys: Collection[str] = (),
+        repeat_kinds: Collection[str] | None = None,
     ) -> None:
+        _check_policy(policy)
         if provider not in _MODEL_PATHS:
             raise ValueError("Unsupported model provider.")
         if attachments not in ("omit", "reject", "mask"):
@@ -117,12 +142,15 @@ class Gateway(ThreadingHTTPServer):
         mode = (
             mode
             if mode is not None
-            else ("display" if provider == "anthropic" else "none")
+            else ("display" if provider == "anthropic" else "tools")
         )
-        if mode not in ("display", "full", "none") or (
+        if mode not in _MODES or (
             mode == "display" and provider != "anthropic"
         ):
             raise ValueError("Invalid response mode for this provider.")
+        if numeric_mode == "preserve_type" and mode == "none":
+            # Local tools would otherwise run with synthetic numbers.
+            raise ValueError("Synthetic numbers need a mode that restores tool inputs.")
         if mode == "display" and (
             display_token is None or not re.fullmatch(r"[!-~]{32,128}", display_token)
         ):
@@ -146,17 +174,66 @@ class Gateway(ThreadingHTTPServer):
         self.display_token = display_token
         self.attachments = attachments
         self.recognizer = recognizer
-        self.room = ConversationVeil()
+        self.policy = policy
+        self.room = ConversationVeil(
+            policy=policy,
+            token_mode=token_mode,
+            numeric_mode=numeric_mode,
+            numeric_keys=numeric_keys,
+            repeat_kinds=repeat_kinds,
+        )
+        self.room_options = {
+            "policy": policy,
+            "token_mode": token_mode,
+            "numeric_mode": numeric_mode,
+            "numeric_keys": tuple(numeric_keys),
+            "repeat_kinds": None if repeat_kinds is None else tuple(repeat_kinds),
+        }
         self.request_lock = Lock()
+        self.display_lock = Lock()
+        self.display_streams: OrderedDict[str, _DisplayStream] = OrderedDict()
         super().__init__(("127.0.0.1", port), _Handler)
 
     def clear_room(self) -> None:
-        self.room.close()
-        self.room = ConversationVeil()
+        with self.display_lock:
+            self.display_streams.clear()
+            self.room.close()
+            self.room = ConversationVeil(**self.room_options)
 
     def server_close(self) -> None:
+        with self.display_lock:
+            self.display_streams.clear()
         self.room.close()
         super().server_close()
+
+    def display_text(
+        self, stream: str | None, index: int | None, text: str, final: bool
+    ) -> str:
+        """Restore one display batch, keeping a cut token for the next batch."""
+        if stream is None:
+            # Display text stays on screen; the client history keeps the tokens.
+            return self.room._restore(text, _promote=False)
+        with self.display_lock:
+            state = self.display_streams.pop(stream, None)
+            if (
+                state is None
+                or state.room is not self.room
+                or (index is not None and index != state.index)
+            ):
+                # A missing or skipped batch was shown unchanged; start over.
+                state = _DisplayStream(self.room, StreamUnveiler(self.room, _promote=False), 0)
+            restored = state.unveiler.feed(text, final=final)
+            if not final and text and not restored:
+                # Claude Code documents omitting displayContent, not an empty one,
+                # so a batch that is only a cut token is shown as it arrived.
+                restored = state.unveiler._pending
+                state.unveiler = StreamUnveiler(self.room, _promote=False)
+            if not final:
+                state.index = (index if index is not None else state.index) + 1
+                self.display_streams[stream] = state
+                while len(self.display_streams) > _DISPLAY_STREAMS:
+                    self.display_streams.popitem(last=False)
+            return restored
 
     def handle_error(self, request, client_address) -> None:
         # The default BaseServer traceback can include data from an upstream protocol error.
@@ -235,9 +312,18 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             body = self._read()
             text = body.get("text")
-            if not isinstance(text, str):
-                raise TypeError("Expected text.")
-            result = self.server.room.restore(text)
+            stream = body.get("stream")
+            index = body.get("index")
+            final = body.get("final", True)
+            if (
+                not isinstance(text, str)
+                or not (stream is None or isinstance(stream, str))
+                or (stream is not None and not _STREAM_ID.fullmatch(stream))
+                or not (index is None or (type(index) is int and index >= 0))
+                or type(final) is not bool
+            ):
+                raise TypeError("Invalid display batch.")
+            result = self.server.display_text(stream, index, text, final)
             self._send(200, {"text": result})
         except (TypeError, ValueError, RuntimeError):
             self._send(
@@ -422,17 +508,186 @@ class _Handler(BaseHTTPRequestHandler):
             raise ValueError("The upstream stream ended before a terminal event.")
 
 
-def main() -> None:
+def _regions(value: str) -> tuple[Region, ...]:
+    regions = tuple(part.strip().upper() for part in value.split(",") if part.strip())
+    try:
+        Policy.for_regions(*regions)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "Choose regions from KR, US, UK, EU, CA, and AU."
+        ) from None
+    return regions
+
+
+def _packs(value: str) -> tuple[PackName, ...]:
+    packs = tuple(
+        dict.fromkeys(part.strip().lower() for part in value.split(",") if part.strip())
+    )
+    if any(pack not in PACK_NAMES for pack in packs):
+        raise argparse.ArgumentTypeError(
+            f"Choose packs from {', '.join(PACK_NAMES)}."
+        )
+    return packs  # type: ignore[return-value]
+
+
+def _key_patterns(value: str) -> tuple[str, ...]:
+    patterns = tuple(
+        dict.fromkeys(part.strip() for part in value.split(",") if part.strip())
+    )
+    if not patterns:
+        raise argparse.ArgumentTypeError("List at least one key pattern.")
+    return patterns
+
+
+def _repeat_kinds(value: str) -> tuple[str, ...]:
+    if value.strip().lower() == "none":
+        return ()
+    try:
+        kinds = tuple(
+            dict.fromkeys(
+                _validate_kind(part.strip().upper(), "repeat kind")
+                for part in value.split(",")
+                if part.strip()
+            )
+        )
+        if "NONE" in kinds:
+            raise ValueError
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "List kinds such as EMAIL,PHONE,DATE, or none."
+        ) from None
+    if not kinds:
+        raise argparse.ArgumentTypeError("List at least one kind, or none.")
+    return kinds
+
+
+def _entries(path: str, name: str) -> list[tuple[int, str]]:
+    """Return numbered lines other than blank lines and # comments."""
+    try:
+        with open(path, "rb") as file:
+            text = file.read().decode("utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        raise argparse.ArgumentTypeError(
+            f"Could not read the {name} file as UTF-8 text."
+        ) from None
+    entries = []
+    for number, line in enumerate(text.split("\n"), start=1):
+        line = line.rstrip("\r")
+        if line.strip() and not line.strip().startswith("#"):
+            entries.append((number, line))
+    return entries
+
+
+def _glossary(path: str) -> GlossaryMatcher:
+    terms: list[str | tuple[str, str]] = []
+    for number, line in _entries(path, "glossary"):
+        term, tab, kind = line.partition("\t")
+        term, kind = term.strip(), kind.strip()
+        try:
+            if not term or "\t" in kind:
+                raise ValueError
+            terms.append((term, _validate_kind(kind)) if tab else term)
+        except ValueError:
+            # Name the line, never its content.
+            raise argparse.ArgumentTypeError(
+                f"Glossary line {number} must be a term, optionally followed by "
+                "a tab and an uppercase kind such as PROJECT."
+            ) from None
+    if not terms:
+        raise argparse.ArgumentTypeError("The glossary file has no terms.")
+    return GlossaryMatcher(terms)
+
+
+def _allowlist(path: str) -> Allowlist | None:
+    terms = [line.strip() for _, line in _entries(path, "allowlist")]
+    return Allowlist(terms) if terms else None
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=tuple(_MODEL_PATHS), required=True)
     parser.add_argument("--upstream", required=True)
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--mode", choices=("display", "full", "none"))
+    parser.add_argument(
+        "--mode",
+        choices=_MODES,
+        help="Restore mode: display (Anthropic default), tools (OpenAI default), "
+        "full, or none.",
+    )
     parser.add_argument(
         "--attachments", choices=("omit", "reject", "mask"), default="omit"
     )
     parser.add_argument("--ocr-languages", default="eng")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--regions",
+        type=_regions,
+        default=(),
+        help="Comma-separated regions to add to the universal rules, such as KR,US.",
+    )
+    parser.add_argument(
+        "--packs",
+        type=_packs,
+        default=(),
+        help=f"Comma-separated non-PII packs: {', '.join(PACK_NAMES)}.",
+    )
+    parser.add_argument(
+        "--glossary",
+        type=_glossary,
+        metavar="PATH",
+        help="UTF-8 file with one term per line, or a term, a tab and a kind.",
+    )
+    parser.add_argument(
+        "--allow",
+        type=_allowlist,
+        metavar="PATH",
+        help="UTF-8 file with one value per line that is never masked.",
+    )
+    parser.add_argument("--token-mode", choices=("key", "semantic"), default="key")
+    parser.add_argument(
+        "--numeric-args",
+        choices=("reject", "preserve_type"),
+        default="reject",
+        help="How to handle sensitive numbers in tool-call data.",
+    )
+    parser.add_argument(
+        "--numeric-keys",
+        type=_key_patterns,
+        default=(),
+        metavar="GLOB,GLOB",
+        help="Tool-data keys whose numbers are always replaced, such as amount,*_id.",
+    )
+    parser.add_argument(
+        "--repeat-kinds",
+        type=_repeat_kinds,
+        default=None,
+        metavar="KIND,KIND",
+        help="Kinds whose masked values are masked again wherever they reappear, "
+        "or none. The default is every kind except amounts, rates, fiscal "
+        "periods, business metrics, dates and bare numbers.",
+    )
+    return parser
+
+
+def _settings(argv: Sequence[str] | None = None) -> tuple[argparse.Namespace, Policy]:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.mode == "display" and args.provider != "anthropic":
+        parser.error("--mode display needs --provider anthropic.")
+    if args.numeric_keys and args.numeric_args != "preserve_type":
+        parser.error("--numeric-keys needs --numeric-args preserve_type.")
+    if args.numeric_args == "preserve_type" and args.mode == "none":
+        parser.error("--numeric-args preserve_type needs a mode that restores tools.")
+    policy = replace(
+        Policy.for_regions(*args.regions),
+        packs=args.packs,
+        detectors=(args.glossary,) if args.glossary is not None else (),
+        allowlist=args.allow,
+    )
+    return args, policy
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args, policy = _settings(argv)
     with Gateway(
         args.port,
         provider=args.provider,
@@ -445,6 +700,11 @@ def main() -> None:
             if args.attachments == "mask"
             else None
         ),
+        policy=policy,
+        token_mode=args.token_mode,
+        numeric_mode=args.numeric_args,
+        numeric_keys=args.numeric_keys,
+        repeat_kinds=args.repeat_kinds,
     ) as gateway:
         print(f"VeilKit listening on 127.0.0.1:{gateway.server_port}.")
         try:

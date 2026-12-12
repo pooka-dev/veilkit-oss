@@ -28,7 +28,7 @@ def configure(e0, profile):
         }[profile]
 
     def load_tool(name):
-        from veilkit import DetectionPolicy, detect
+        from veilkit import Policy, detect
 
         _, mapping, languages = original("veilkit")
         prose = name.startswith("veilkit-ko-prose-")
@@ -38,7 +38,7 @@ def configure(e0, profile):
 
         def call(row):
             regions = APP_REGIONS if name.endswith("-multi") else (row["region"],)
-            policy = DetectionPolicy(regions=regions, languages=("ko", "en"), **options)
+            policy = Policy(regions=regions, languages=("ko", "en"), **options)
             return (
                 (match.kind, match.start, match.end, None)
                 for match in detect(row["text"], policy=policy)

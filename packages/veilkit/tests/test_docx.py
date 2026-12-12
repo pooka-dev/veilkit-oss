@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from veilkit import DetectionPolicy, SQLiteKeysetStore
+from veilkit import Policy, SQLiteKeysetStore
 
 try:
     from docx import Document
@@ -20,6 +20,9 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from veilkit import docx
 from veilkit.documents import TextMatch
+
+# These samples use South Korean phone numbers.
+KR = Policy.kr()
 
 
 def _serialize(document):
@@ -69,10 +72,12 @@ class DocxTests(unittest.TestCase):
         with (
             patch("veilkit.documents.docx._save", side_effect=OSError("write failed")),
             patch.object(self.store, "_save") as persist,
+            patch.object(self.store, "_save_record") as persist_record,
             self.assertRaisesRegex(OSError, "write failed"),
         ):
             docx.veil(source, self.store)
         persist.assert_not_called()
+        persist_record.assert_not_called()
 
     def test_unicode_mailbox_across_runs_with_korean_prose(self):
         original = "연락 e\u0301lise@bücher.de로 보냈습니다"
@@ -81,10 +86,10 @@ class DocxTests(unittest.TestCase):
         paragraph.add_run("\u0301lise@bü")
         paragraph.add_run("cher.de로 보냈습니다")
 
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store)
         masked = Document(BytesIO(result.data)).paragraphs[0]
         self.assertEqual(masked.text, f"연락 [[veilkit:{result.keyset_id}:1]]로 보냈습니다")
-        restored = docx.restore(result.data, result.keyset_id, self.store)
+        restored = docx.unveil(result.data, result.keyset_id, self.store)
         self.assertEqual(Document(BytesIO(restored)).paragraphs[0].text, original)
 
 
@@ -93,7 +98,7 @@ class DocxTests(unittest.TestCase):
         paragraph.add_run("홍")
         paragraph.add_run("예시; Amount: 42").bold = True
         source = _serialize(self.document)
-        policy = DetectionPolicy(kinds=["NAME"])
+        policy = Policy(kinds=["NAME"])
         result = docx.veil(source, self.store, policy=policy, token_mode="length")
         self.assertEqual(
             Document(BytesIO(result.data)).paragraphs[0].text, "Name: XXX; Amount: 42"
@@ -122,13 +127,13 @@ class DocxTests(unittest.TestCase):
         paragraph = self.document.add_paragraph("Name: ")
         paragraph.add_run("Avery Example; Amount: 42")
         source = _serialize(self.document)
-        policy = DetectionPolicy(regions=["EU"], kinds=["NAME"])
-        for mode in ("pii", "all"):
+        policy = Policy(regions=["EU"], kinds=["NAME"])
+        for mode in ("detect", "all"):
             with self.subTest(mode=mode):
                 result = docx.veil(source, self.store, policy=policy, mode=mode)
                 token = f"[[veilkit:{result.keyset_id}:1]]"
                 masked = Document(BytesIO(result.data)).paragraphs[0].text
-                self.assertEqual(masked, f"Name: {token}; Amount: 42" if mode == "pii" else token)
+                self.assertEqual(masked, f"Name: {token}; Amount: 42" if mode == "detect" else token)
                 restored = docx.unveil(result.data, result.keyset_id, self.store)
                 self.assertEqual(Document(BytesIO(restored)).paragraphs[0].text, text)
 
@@ -138,7 +143,7 @@ class DocxTests(unittest.TestCase):
         paragraph.add_run("user").bold = True
         paragraph.add_run("@example.org today").italic = True
 
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store)
         masked = Document(BytesIO(result.data)).paragraphs[0]
         token = f"[[veilkit:{result.keyset_id}:1]]"
         self.assertEqual(masked.text, f"연락 {token} today")
@@ -148,7 +153,7 @@ class DocxTests(unittest.TestCase):
         self.assertTrue(masked.runs[2].italic)
         self.assertEqual(masked.runs[2]._r[1].get(qn("xml:space")), "preserve")
 
-        restored = docx.restore(
+        restored = docx.unveil(
             result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
         )
         reopened = Document(BytesIO(restored)).paragraphs[0]
@@ -164,7 +169,7 @@ class DocxTests(unittest.TestCase):
         section = self.document.sections[0]
         section.header.paragraphs[0].text = value
         section.footer.paragraphs[0].text = "010-0000-0000"
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store, policy=KR)
         masked = Document(BytesIO(result.data))
         token = f"[[veilkit:{result.keyset_id}:1]]"
         self.assertEqual(masked.tables[0].cell(0, 0).tables[0].cell(0, 0).text, token)
@@ -173,7 +178,7 @@ class DocxTests(unittest.TestCase):
             masked.sections[0].footer.paragraphs[0].text,
             f"[[veilkit:{result.keyset_id}:2]]",
         )
-        restored = docx.restore(result.data, result.keyset_id, self.store)
+        restored = docx.unveil(result.data, result.keyset_id, self.store)
         reopened = Document(BytesIO(restored))
         self.assertEqual(reopened.tables[0].cell(0, 0).tables[0].cell(0, 0).text, value)
         self.assertEqual(reopened.sections[0].header.paragraphs[0].text, value)
@@ -197,11 +202,11 @@ class DocxTests(unittest.TestCase):
             link.append(run)
         paragraph._p.append(link)
 
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store)
         masked = Document(BytesIO(result.data)).paragraphs[0].hyperlinks[0]
         self.assertEqual(masked.text, f"[[veilkit:{result.keyset_id}:1]]")
         self.assertEqual(masked.url, target)
-        restored = docx.restore(result.data, result.keyset_id, self.store)
+        restored = docx.unveil(result.data, result.keyset_id, self.store)
         reopened = Document(BytesIO(restored)).paragraphs[0].hyperlinks[0]
         self.assertEqual(reopened.text, "user@example.org")
         self.assertEqual(reopened.url, target)
@@ -212,7 +217,7 @@ class DocxTests(unittest.TestCase):
         paragraph.add_run("@example.org\n")
         paragraph.add_run("second").add_break()
         paragraph.add_run("@example.org")
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store)
         self.assertEqual(
             Document(BytesIO(result.data)).paragraphs[0].text, paragraph.text
         )
@@ -229,14 +234,14 @@ class DocxTests(unittest.TestCase):
         middle._r.append(OxmlElement("w:noBreakHyphen"))
         paragraph.add_run("0000")
 
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store, policy=KR)
         masked = Document(BytesIO(result.data)).paragraphs[0]
         token = f"[[veilkit:{result.keyset_id}:1]]"
         self.assertEqual(masked.text, f"follow-up {token}")
         self.assertEqual(masked.runs[1].text, token)
         self.assertEqual(len(list(masked._p.iter(qn("w:noBreakHyphen")))), 1)
 
-        data = docx.restore(
+        data = docx.unveil(
             result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
         )
         restored = Document(BytesIO(data)).paragraphs[0]
@@ -271,7 +276,7 @@ class DocxTests(unittest.TestCase):
         original = "Label [holdout@example.test] public"
         self.assertEqual(paragraph.text, original)
 
-        result = docx.pseudonymize(_serialize(self.document), self.store)
+        result = docx.veil(_serialize(self.document), self.store)
         token = f"[[veilkit:{result.keyset_id}:1]]"
         masked = Document(BytesIO(result.data)).paragraphs[0]
         self.assertEqual(masked.text, f"Label [{token}] public")
@@ -279,7 +284,7 @@ class DocxTests(unittest.TestCase):
         self.assertEqual(
             marker_offsets(masked), [len("Label ["), len("Label [") + len(token)]
         )
-        restored = docx.restore(
+        restored = docx.unveil(
             result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True)
         )
         reopened = Document(BytesIO(restored)).paragraphs[0]
@@ -302,11 +307,11 @@ class DocxTests(unittest.TestCase):
         )
 
         with self.assertRaisesRegex(ValueError, "ZIP"):
-            docx.pseudonymize(b"not a ZIP", self.store)
+            docx.veil(b"not a ZIP", self.store)
         with self.assertRaisesRegex(ValueError, "DTDs"):
-            docx.pseudonymize(with_dtd, self.store)
+            docx.veil(with_dtd, self.store)
         with self.assertRaisesRegex(ValueError, "one body"):
-            docx.pseudonymize(no_body, self.store)
+            docx.veil(no_body, self.store)
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(
                 connection.execute("SELECT count(*) FROM keysets").fetchone(), (0,)

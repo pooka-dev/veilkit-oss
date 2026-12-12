@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from veilkit import PiiMatch, SQLiteKeysetStore, apply_text_review, approve_text_review
+from veilkit import Match, SQLiteKeysetStore, apply_text_review, approve_text_review
 
 from ..address_start.review_checks import check_applied
 from ..generalization.candidates import Candidate
@@ -14,11 +14,11 @@ from .review import review_plan
 
 def match(text, value, kind="NAME"):
     start = text.index(value)
-    return PiiMatch(start, start + len(value), kind)
+    return Match(start, start + len(value), kind)
 
 
 def plan_spans(plan):
-    return [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates]
+    return [Match(m.start, m.end, m.kind) for m in plan.candidates]
 
 
 class PersonFalsePositiveTests(unittest.TestCase):

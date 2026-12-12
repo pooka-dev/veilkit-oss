@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from veilkit import (
-    DetectionPolicy,
-    PiiMatch,
+    Policy,
+    Match,
     SQLiteKeysetStore,
     apply_text_review,
     approve_text_review,
@@ -30,7 +30,7 @@ IDENTIFIERS = (
 
 def span(text, kind, value):
     start = text.index(value)
-    return PiiMatch(start, start + len(value), kind)
+    return Match(start, start + len(value), kind)
 
 
 class Round7Tests(unittest.TestCase):
@@ -163,7 +163,7 @@ class Round7Tests(unittest.TestCase):
         ]
         public = span(text, "ORG", "충청북도교육감")
         candidate = Round7Candidate.__new__(Round7Candidate)
-        candidate.off = DetectionPolicy(regions=("KR", "US", "UK"))
+        candidate.off = Policy(regions=("KR", "US", "UK"))
         version = "024-r7/synthetic"
         with (
             patch.object(

@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-from veilkit import PiiMatch
+from veilkit import Match
 
 from .improved_rules import _COMPOUND, _PARTICLE, _PERSON, _TITLE
 
@@ -61,7 +61,7 @@ def compound_extension(text, match, proposal):
         return proposal
     for width in range(1, 4):
         if unicodedata.normalize("NFC", raw[-width:]) == particle:
-            return PiiMatch(proposal.start, proposal.end - width, "NAME")
+            return Match(proposal.start, proposal.end - width, "NAME")
     return proposal
 
 
@@ -76,4 +76,4 @@ def secondary_people(text, seeds):
             continue
         consonant = (ord(proposal["value"][-1]) - 0xAC00) % 28 != 0
         if consonant == (proposal["particle"] in "이은"):
-            yield PiiMatch(*proposal.span("value"), "NAME")
+            yield Match(*proposal.span("value"), "NAME")

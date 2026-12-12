@@ -8,7 +8,10 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from veilkit import SQLiteKeysetStore
+from veilkit import Policy, SQLiteKeysetStore
+
+# These samples use South Korean phone numbers.
+KR = Policy.kr()
 
 try:
     from veilkit import pptx
@@ -106,7 +109,7 @@ class PptxTests(unittest.TestCase):
     def test_split_runs_notes_groups_tables_masters_images_and_cached_title(self):
         parts = fixture()
         source = package(parts)
-        result = pptx.pseudonymize(source, self.store)
+        result = pptx.veil(source, self.store, policy=KR)
         with ZipFile(BytesIO(result.data)) as out:
             texts = paragraphs(out, SLIDE) + paragraphs(out, NOTES)
             self.assertEqual(texts[0], f"🙂 contact [[veilkit:{result.keyset_id}:1]] now")
@@ -118,7 +121,7 @@ class PptxTests(unittest.TestCase):
             self.assertNotIn(b"TitlesOfParts", out.read("docProps/app.xml"))
             self.assertFalse(any(b"example.org" in out.read(n) for n in out.namelist()))
             self.assertEqual(out.read(SLIDE).count(b'b="1"'), parts[SLIDE].count('b="1"'))
-        restored = pptx.restore(result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True))
+        restored = pptx.unveil(result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True))
         with ZipFile(BytesIO(restored)) as out, ZipFile(BytesIO(source)) as original:
             for name in (SLIDE, NOTES, "ppt/master.xml", "ppt/layout.xml"):
                 self.assertEqual(paragraphs(out, name), paragraphs(original, name))
@@ -128,13 +131,13 @@ class PptxTests(unittest.TestCase):
         parts = fixture()
         broken = "<a:p><a:r><a:t>word@</a:t></a:r><a:br/><a:r><a:t>example.org</a:t></a:r></a:p>"
         parts[SLIDE] = story("sld", shape(broken) + shape(paragraph("a@")) + shape(paragraph("example.org")))
-        with ZipFile(BytesIO(pptx.pseudonymize(package(parts), self.store).data)) as out:
+        with ZipFile(BytesIO(pptx.veil(package(parts), self.store).data)) as out:
             self.assertEqual(out.read(SLIDE), parts[SLIDE].encode())
 
     def test_shared_preview_and_slide_picture_survives(self):
         parts = fixture()
         parts["_rels/.rels"] = parts["_rels/.rels"].replace(THUMB, MEDIA.upper())
-        with ZipFile(BytesIO(pptx.pseudonymize(package(parts), self.store).data)) as out:
+        with ZipFile(BytesIO(pptx.veil(package(parts), self.store).data)) as out:
             self.assertEqual(out.read(MEDIA), parts[MEDIA])
             self.assertNotIn(THUMB, out.namelist())
 
@@ -143,10 +146,10 @@ class PptxTests(unittest.TestCase):
         para = ("<a:p><a:r><a:t>user<!--creator-->@</a:t></a:r>"
                 "<!--layout--><?editor ignore?><a:r><a:t>example.org</a:t></a:r></a:p>")
         parts[SLIDE] = story("sld", shape(para))
-        result = pptx.pseudonymize(package(parts), self.store)
+        result = pptx.veil(package(parts), self.store)
         with ZipFile(BytesIO(result.data)) as out:
             self.assertEqual(paragraphs(out, SLIDE), [f"[[veilkit:{result.keyset_id}:1]]"])
-        with ZipFile(BytesIO(pptx.restore(result.data, result.keyset_id, self.store))) as out:
+        with ZipFile(BytesIO(pptx.unveil(result.data, result.keyset_id, self.store))) as out:
             self.assertEqual(paragraphs(out, SLIDE), ["user@example.org"])
 
     @unittest.skipUnless(find_spec("pptx"), "Install python-pptx for the independent reader test")
@@ -173,8 +176,8 @@ class PptxTests(unittest.TestCase):
         source = BytesIO()
         deck.save(source)
 
-        result = pptx.pseudonymize(source.getvalue(), self.store)
-        restored = pptx.restore(result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True))
+        result = pptx.veil(source.getvalue(), self.store, policy=KR)
+        restored = pptx.unveil(result.data, result.keyset_id, SQLiteKeysetStore(self.path, plaintext=True))
         originals = ["Contact user@example.org", "192.0.2.1", "Phone 010-0000-0000"]
         for data, masked in ((result.data, True), (restored, False)):
             slide = Presentation(BytesIO(data)).slides[0]
@@ -216,6 +219,6 @@ class PptxTests(unittest.TestCase):
                 else:
                     parts[NOTES] = "<!DOCTYPE notes>" + parts[NOTES]
                 with self.assertRaises(ValueError):
-                    pptx.pseudonymize(package(parts), self.store)
+                    pptx.veil(package(parts), self.store)
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM keysets").fetchone()[0], 0)

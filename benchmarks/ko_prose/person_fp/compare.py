@@ -7,7 +7,7 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-from veilkit import DetectionPolicy, detect
+from veilkit import Policy, detect
 from veilkit._detection import _TOKEN
 
 from ..address_start.compare import load_corpus as load_021
@@ -160,7 +160,7 @@ def verify_structured(text, plan):
     def structured(matches):
         return {(m.kind, m.start, m.end) for m in matches if m.kind in STRUCTURED}
 
-    baseline = detect(text, policy=DetectionPolicy(regions=("KR", "US", "UK")))
+    baseline = detect(text, policy=Policy(regions=("KR", "US", "UK")))
     if structured(plan.candidates) != structured(baseline):
         raise ValueError("011 review altered builtin structured spans")
 

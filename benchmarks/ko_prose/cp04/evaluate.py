@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from veilkit import DetectionPolicy, detect, detect_pii
+from veilkit import Policy, detect
 
 POSITIVE_KINDS = ("PERSON", "ORG", "ADDRESS")
 PUBLIC_KINDS = ("PUBLIC_CODE", "PUBLIC_TITLE", "PUBLIC_PLACE", "COMMON", "NONPERSON")
@@ -67,8 +67,8 @@ def summary(rows, policy, *, default_alias=False):
 
     for case_id, genre, text, expected, public in rows:
         matches = detect(text, policy=policy)
-        if default_alias and matches != detect_pii(text):
-            raise ValueError(f"detect_pii(text) and detect(text) differ in {case_id}")
+        if default_alias and matches != detect(text):
+            raise ValueError(f"detect(text) and detect(text) differ in {case_id}")
         predicted = checked_spans(matches, text)
         tp = predicted & expected
         fp = predicted - expected
@@ -120,8 +120,8 @@ def main():
     rows = list(parse(corpus.decode("utf-8")))
     profiles = {
         "default": summary(rows, None, default_alias=True),
-        "multi": summary(rows, DetectionPolicy(regions=REGIONS)),
-        "ko_prose": summary(rows, DetectionPolicy(regions=REGIONS, korean_prose=True)),
+        "multi": summary(rows, Policy(regions=REGIONS)),
+        "ko_prose": summary(rows, Policy(regions=REGIONS, korean_prose=True)),
     }
     report = {"corpus_sha256": hashlib.sha256(corpus).hexdigest(), "profiles": profiles}
     print(json.dumps(report, ensure_ascii=False, indent=2))

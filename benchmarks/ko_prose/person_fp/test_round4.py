@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from veilkit import DetectionPolicy, PiiMatch, detect
+from veilkit import Policy, Match, detect
 
 from ..generalization.round4_policy import Round4Candidate, public_ranges
 from .calibration import ignore_allowed, read_split
@@ -11,11 +11,11 @@ from .review import review_plan
 
 def match(text, value, kind):
     start = text.index(value)
-    return PiiMatch(start, start + len(value), kind)
+    return Match(start, start + len(value), kind)
 
 
 class FakeParent:
-    off = DetectionPolicy(regions=("KR", "US", "UK"))
+    off = Policy(regions=("KR", "US", "UK"))
 
     def __init__(self, matches):
         self.matches = matches
@@ -31,7 +31,7 @@ def analyze(text, matches):
     ):
         candidate = Round4Candidate(None)
     plan = review_plan(candidate, text, policy_version="test/r4")
-    return [PiiMatch(m.start, m.end, m.kind) for m in plan.candidates]
+    return [Match(m.start, m.end, m.kind) for m in plan.candidates]
 
 
 class Round4Tests(unittest.TestCase):
@@ -83,7 +83,7 @@ class Round4Tests(unittest.TestCase):
         text = "민원인 환경부 씨에게 환경부가 회신했다."
         name = match(text, "환경부", "NAME")
         start = text.rindex("환경부")
-        office = PiiMatch(start, start + len("환경부"), "ORG")
+        office = Match(start, start + len("환경부"), "ORG")
         self.assertEqual(analyze(text, [name, office]), [name])
 
     def test_long_office_fragment_does_not_affect_adjacent_person(self):

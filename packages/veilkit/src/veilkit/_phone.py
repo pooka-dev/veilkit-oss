@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-from ._detection import PiiMatch
+from ._detection import Match
 
 
 class PhoneMatcher:
@@ -18,7 +18,7 @@ class PhoneMatcher:
         self._region = region
         self._library = phonenumbers
 
-    def __call__(self, text: str) -> Iterator[PiiMatch]:
+    def __call__(self, text: str) -> Iterator[Match]:
         for match in self._library.PhoneNumberMatcher(text, self._region):
             start, end = match.start, match.end
             while start < end and text[start] == "[":
@@ -32,4 +32,4 @@ class PhoneMatcher:
             if text[start:start + 1] in ("+", "＋") or (
                 self._region is not None and self._library.is_valid_number_for_region(match.number, self._region)
             ):
-                yield PiiMatch(start, end, "PHONE")
+                yield Match(start, end, "PHONE")

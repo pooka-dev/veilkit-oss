@@ -1,6 +1,6 @@
 """Run a benchmark candidate through the 011 text-review entry point."""
 
-from veilkit import PiiMatch, analyze_text, detect
+from veilkit import Match, analyze_text, detect
 
 
 def review_plan(candidate, text, *, policy_version, token_mode="key"):
@@ -16,7 +16,7 @@ def review_plan(candidate, text, *, policy_version, token_mode="key"):
     if any(
         ("builtin",) != match.sources
         for match in plan.candidates
-        if PiiMatch(match.start, match.end, match.kind) in builtins
+        if Match(match.start, match.end, match.kind) in builtins
     ):
         raise ValueError("Unexpected builtin candidate provenance")
     return plan
